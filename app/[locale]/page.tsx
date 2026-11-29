@@ -206,14 +206,15 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
     // The rest of the homepage remains available when the selection cannot load.
   }
 
-  let instagramFeedPosts: { id: string; url: string; caption: string | null }[] = [];
+  let instagramFeedPosts: { id: string; url: string; caption: string | null; coverToken: string | null }[] = [];
   let instagramHighlightPosts: { id: string; url: string; caption: string | null; coverToken: string | null }[] = [];
   if (instagramEnabled) {
     try {
       const posts = await prisma.instagramPost.findMany({ orderBy: { order: "asc" } });
-      instagramFeedPosts = posts.filter((p) => p.section === "feed").map((post) => ({
+      instagramFeedPosts = await Promise.all(posts.filter((p) => p.section === "feed").map(async (post) => ({
         id: post.id, url: post.url, caption: locale === "en" ? post.captionEn || post.caption : post.caption,
-      }));
+        coverToken: await protectedCover(post.coverImageUrl).catch(() => null),
+      })));
       instagramHighlightPosts = await Promise.all(posts.filter((p) => p.section === "highlight").map(async (post) => ({
         id: post.id, url: post.url, caption: locale === "en" ? post.captionEn || post.caption : post.caption, coverToken: await protectedCover(post.coverImageUrl),
       })));

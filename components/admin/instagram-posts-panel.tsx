@@ -207,7 +207,7 @@ export function InstagramPostsPanel({
                       className="min-w-[10rem] flex-1 rounded-lg border border-[var(--glass-border)] bg-transparent px-2 py-1.5 text-sm" />
                     {(
                       <label className="flex items-center gap-2 font-mono text-[11px] text-[var(--ink-muted)]">
-                        {isHighlight ? "Reemplazar portada" : "Portada para Trabajos seleccionados (opcional)"}
+                        {isHighlight ? "Reemplazar portada" : "Portada opcional para Trabajos seleccionados y para el feed si Instagram no carga"}
                         <input type="file" name="image" accept="image/*" className="text-xs" />
                       </label>
                     )}
@@ -255,7 +255,7 @@ export function InstagramPostsPanel({
           />
           {(
             <label className="flex items-center gap-2 font-mono text-[11px] text-[var(--ink-muted)]">
-              {isHighlight ? "Portada (círculo)" : "Portada para Trabajos seleccionados (opcional)"}
+              {isHighlight ? "Portada (círculo)" : "Portada opcional para Trabajos seleccionados y para el feed si Instagram no carga"}
               <input type="file" name="image" accept="image/*" required={isHighlight} className="text-xs" />
             </label>
           )}

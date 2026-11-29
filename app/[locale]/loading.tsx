@@ -5,8 +5,7 @@ import { Suspense } from "react";
 
 export default function Loading() {
   return <div data-route-fallback>
-    <NavigationBadge />
-    <Suspense fallback={null}><CustomLoading /></Suspense>
+    <Suspense fallback={<NavigationBadge />}><CustomLoading /></Suspense>
   </div>;
 }
 
@@ -24,7 +23,7 @@ async function CustomLoading() {
     // El indicador de navegación se muestra sin consultar la base.
   }
 
-  if (!settings.loadingAnimationUrl) return null;
+  if (!settings.loadingAnimationUrl) return <NavigationBadge />;
   return (
     <FullscreenLoading
       customUrl={settings.loadingAnimationUrl}

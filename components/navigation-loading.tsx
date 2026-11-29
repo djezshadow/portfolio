@@ -5,10 +5,16 @@ import { usePathname, useSearchParams } from "next/navigation";
 
 export function NavigationBadge({ pending = false }: { pending?: boolean }) {
   return <div role="status" aria-live="polite"
-    className={`${pending ? "djez-route-pending " : ""}pointer-events-none fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-[360] flex items-center gap-2.5 rounded-xl border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-3 py-2 font-mono text-xs tracking-wide text-[var(--ink)] shadow-lg`}>
-    <span aria-hidden="true" className="size-4 rounded-full border-2 border-[var(--glass-border)] border-t-[var(--accent)] motion-safe:animate-spin" />
-    <span className="djez-loading-es">Cargando…</span>
-    <span className="djez-loading-en">Loading…</span>
+    className={`${pending ? "djez-route-pending " : ""}pointer-events-none fixed inset-0 z-[360] grid place-items-center p-4`}>
+    <div className="flex min-w-40 flex-col items-center gap-3 rounded-2xl border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-7 py-5 text-[var(--ink)] shadow-2xl">
+      <div aria-hidden="true" className="djez-loading-frames flex h-5 items-center gap-1.5 text-accent">
+        <span /><span /><span />
+      </div>
+      <p className="font-mono text-sm font-medium tracking-wide">
+        <span className="djez-loading-es">Cargando…</span>
+        <span className="djez-loading-en">Loading…</span>
+      </p>
+    </div>
   </div>;
 }
 

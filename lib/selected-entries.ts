@@ -20,6 +20,22 @@ export const selectedWorkLayouts = {
 
 export type SelectedWorkLayout = keyof typeof selectedWorkLayouts;
 
+export const selectedWorkCueSizes = {
+  original: "Original · texto y flecha",
+  compact: "Vidrio · chico",
+  medium: "Vidrio · mediano",
+  large: "Vidrio · grande",
+} as const;
+
+export type SelectedWorkCueSize = keyof typeof selectedWorkCueSizes;
+
+export function readSelectedWorkCueSize(input: unknown): SelectedWorkCueSize {
+  const cueSize = input && typeof input === "object" && "cueSize" in input ? input.cueSize : undefined;
+  return typeof cueSize === "string" && Object.hasOwn(selectedWorkCueSizes, cueSize)
+    ? cueSize as SelectedWorkCueSize
+    : "medium";
+}
+
 export function readSelectedWorkLayout(input: unknown): SelectedWorkLayout {
   const layout = input && typeof input === "object" && "layout" in input ? input.layout : undefined;
   return typeof layout === "string" && Object.hasOwn(selectedWorkLayouts, layout)

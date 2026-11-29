@@ -1,7 +1,7 @@
 import { isAdmin } from "@/lib/private-albums";
 import { protectedCover } from "@/lib/protected-cover";
 import { AdminEditLink } from "@/components/admin-edit-link";
-import { readSelectedEntries, readSelectedWorkLayout, type SelectedEntry, type SelectedWorkLayout } from "@/lib/selected-entries";
+import { readSelectedEntries, readSelectedWorkCueSize, readSelectedWorkLayout, type SelectedEntry, type SelectedWorkCueSize, type SelectedWorkLayout } from "@/lib/selected-entries";
 import { SelectedWork, type WorkCard } from "@/components/selected-work";
 import { projectPoster, publicProjectWhere, toWorkCard, workCardSelect } from "@/lib/public-projects";
 import { parseVideoUrl, type ParsedVideo } from "@/lib/video-url";
@@ -92,6 +92,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   let reel: ParsedVideo | null = null;
   let selectedEntries: SelectedEntry[] = [];
   let selectedWorkLayout: SelectedWorkLayout = "editorial";
+  let selectedWorkCueSize: SelectedWorkCueSize = "medium";
   let homeSectionOrder: string | null = null;
   try {
     const [settings, profile] = await Promise.all([getSiteSettings(), getProfile()]);
@@ -99,6 +100,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
     reel = parseVideoUrl(settings.showreelUrl ?? "");
     selectedEntries = readSelectedEntries(settings.selectedWorkEntries);
     selectedWorkLayout = readSelectedWorkLayout(settings.selectedWorkEntries);
+    selectedWorkCueSize = readSelectedWorkCueSize(settings.selectedWorkEntries);
     heroTitle1 = locOrNull(settings.heroTitle1, settings.heroTitle1En, locale) || dict.hero.title1;
     heroTitle2 = locOrNull(settings.heroTitle2, settings.heroTitle2En, locale) || dict.hero.title2;
     heroSubtitle = locOrNull(settings.heroSubtitle, settings.heroSubtitleEn, locale) || dict.hero.subtitle;
@@ -418,6 +420,13 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
     colaboradores: colaboradoresSection,
     instagram: instagramSection,
   };
+  const sectionLabels: Record<string, string> = {
+    hero: locale === "en" ? "Introduction" : "Presentación",
+    categorias: locale === "en" ? "Categories" : "Categorías",
+    novedades: updatesFeedTitle,
+    colaboradores: locale === "en" ? "Who I've worked with" : "Con quién trabajé",
+    instagram: instagramTitle,
+  };
   const defaultOrder = ["seleccion", "hero", "categorias", "novedades", "colaboradores", "instagram"];
   const savedOrder = homeSectionOrder ? homeSectionOrder.split(",").filter((k) => defaultOrder.includes(k)) : [];
   // Por si en el futuro se agrega una sección nueva y el orden guardado
@@ -468,7 +477,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
         return <div key={key} id={`home-section-${key}`} className={`home-section-${key} min-w-0 scroll-mt-24`}>
           {key === "seleccion"
             ? <SelectedWork work={work} locale={locale} reel={reel} admin={admin} layout={selectedWorkLayout}
-                nextSection={next ? `home-section-${next}` : undefined} />
+                cueSize={selectedWorkCueSize} nextSection={next ? { id: `home-section-${next}`, label: sectionLabels[next] } : undefined} />
             : sectionsByKey[key]}
         </div>;
       })}

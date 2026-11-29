@@ -7,7 +7,7 @@ import { isAdmin } from "@/lib/private-albums";
 import { prisma } from "@/lib/prisma";
 import { parseVideoUrl } from "@/lib/video-url";
 import { isManagedBlob } from "@/lib/managed-blob";
-import { isSelectedWorkDate, readSelectedEntries, readSelectedWorkLayout, type SelectedEntry } from "@/lib/selected-entries";
+import { isSelectedWorkDate, readSelectedEntries, readSelectedWorkCueSize, readSelectedWorkLayout, type SelectedEntry } from "@/lib/selected-entries";
 
 function managedCover(url: string) {
   return isManagedBlob(url) && new URL(url).pathname.startsWith("/selected-work/");
@@ -92,7 +92,11 @@ export async function saveSelectedEntries(data: FormData) {
       }
       entries.push(coverUrl ? { ...entry, coverUrl } : entry);
     }
-    const selection = { entries, layout: readSelectedWorkLayout({ layout: data.get("selectedWorkLayout") }) };
+    const selection = {
+      entries,
+      layout: readSelectedWorkLayout({ layout: data.get("selectedWorkLayout") }),
+      cueSize: readSelectedWorkCueSize({ cueSize: data.get("selectedWorkCueSize") }),
+    };
     await prisma.siteSettings.upsert({
       where: { id: "default" },
       update: { selectedWorkEntries: selection },

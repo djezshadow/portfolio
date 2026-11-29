@@ -6,7 +6,37 @@ import { protectedCover } from "@/lib/protected-cover";
 import { ProtectedCover } from "./protected-cover";
 import { AdminEditLink } from "./admin-edit-link";
 import { SelectedWorkRail } from "./selected-work-rail";
-import type { SelectedWorkLayout } from "@/lib/selected-entries";
+import type { SelectedWorkCueSize, SelectedWorkLayout } from "@/lib/selected-entries";
+
+const cueStyles = {
+  compact: { body: "gap-3 py-2 pe-2 ps-4 text-sm", icon: "size-9 text-lg" },
+  medium: { body: "gap-4 py-3 pe-3 ps-5 text-base", icon: "size-11 text-xl" },
+  large: { body: "gap-5 py-4 pe-4 ps-6 text-lg", icon: "size-14 text-2xl" },
+};
+
+function ExploreCue({ target, size, en }: { target: { id: string; label: string }; size: SelectedWorkCueSize; en: boolean }) {
+  const label = en ? "Keep exploring" : "Seguí explorando";
+  const href = `#${target.id}`;
+  if (size === "original") return (
+    <a href={href} className="group flex min-h-11 flex-col items-center gap-2 rounded-full px-5 py-2 text-sm hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2">
+      {label}
+      <span aria-hidden="true" className="grid size-9 place-items-center rounded-full border border-current text-lg text-accent motion-safe:transition-transform motion-safe:group-hover:translate-y-1">↓</span>
+    </a>
+  );
+
+  const { body, icon } = cueStyles[size];
+  return (
+    <a href={href} className={`glass glass-distort group inline-flex max-w-full items-center rounded-[2rem] font-medium focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent ${body}`}>
+      <span className="flex min-w-0 flex-col items-start gap-1.5 leading-tight">
+        <span>{label}</span>
+        <span className="glass max-w-full break-words rounded-full px-3 py-1 text-xs font-normal text-[var(--ink-muted)]">
+          <span className="sr-only">{en ? "Next: " : "Siguiente: "}</span>{target.label}
+        </span>
+      </span>
+      <span aria-hidden="true" className={`glass grid shrink-0 place-items-center rounded-full text-accent motion-safe:transition-transform motion-safe:group-hover:translate-y-0.5 ${icon}`}>↓</span>
+    </a>
+  );
+}
 
 function CoverLabel({ children }: { children: React.ReactNode }) {
   return <span aria-hidden="true" className="pointer-events-none inline-flex min-h-11 items-center rounded-full border border-white/55 bg-black/35 px-5 group-hover:bg-black/70">
@@ -54,8 +84,9 @@ function WorkAction({ work, locale }: { work: WorkCard; locale: string }) {
   </>;
 }
 
-export async function SelectedWork({ work, locale, reel, layout, nextSection, admin = false }: {
-  work: WorkCard[]; locale: string; reel: ParsedVideo | null; layout: SelectedWorkLayout; nextSection?: string; admin?: boolean;
+export async function SelectedWork({ work, locale, reel, layout, nextSection, cueSize, admin = false }: {
+  work: WorkCard[]; locale: string; reel: ParsedVideo | null; layout: SelectedWorkLayout;
+  nextSection?: { id: string; label: string }; cueSize: SelectedWorkCueSize; admin?: boolean;
 }) {
   if (!work.length && !reel) return null;
   const en = locale === "en";
@@ -115,10 +146,7 @@ export async function SelectedWork({ work, locale, reel, layout, nextSection, ad
       {!useEditorial && reel && <div className="mt-5 flex justify-center"><ReelTrigger video={reel} en={en} /></div>}
       {nextSection && !supporting.length && (
         <div className="mt-8 flex justify-center sm:mt-14">
-          <a href={`#${nextSection}`} className="group flex min-h-11 flex-col items-center gap-2 rounded-full px-5 py-2 text-sm hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2">
-            {en ? "Keep exploring" : "Seguí explorando"}
-            <span aria-hidden="true" className="grid size-9 place-items-center rounded-full border border-current text-lg text-accent motion-safe:transition-transform motion-safe:group-hover:translate-y-1">↓</span>
-          </a>
+          <ExploreCue target={nextSection} size={cueSize} en={en} />
         </div>
       )}
     </section>

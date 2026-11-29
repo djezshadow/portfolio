@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { usePathname } from "next/navigation";
 
 const DIRECTIONS = ["up", "up", "down", "down", "left", "right", "left", "right"] as const;
@@ -20,7 +20,9 @@ const SWIPE_AXIS_RATIO = 1.4;
 const SWIPE_IDLE_MS = 4500;
 const ACHIEVEMENT_DISPLAY_MS = 20_000;
 const SAVE_DISPLAY_MS = 6_000;
-const FILE_HIGHLIGHT_MS = 850;
+const FILE_GUIDE_DELAY_MS = 8_000;
+const FILE_GUIDE_DURATION_MS = 4_000;
+const MOBILE_FILE_CLASS = "hidden max-md:block [@media(pointer:coarse)]:block";
 const SAVE_UNLOCK_KEY = "djezshadow:konami-save-unlocked";
 const ANCHOR_HOLD_MS = 300;
 const ANCHOR_DRIFT_PX = 24;
@@ -33,7 +35,8 @@ export function KonamiEasterEgg({ locale, soundUrl }: { locale: string; soundUrl
   const [achievementAt, setAchievementAt] = useState<Date | null>(null);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [saveStatus, setSaveStatus] = useState<"locked" | "ready" | "saved">("locked");
-  const [fileHighlightAt, setFileHighlightAt] = useState<Date | null>(null);
+  const [fileGuideRequestedAt, setFileGuideRequestedAt] = useState<Date | null>(null);
+  const [showFileGuide, setShowFileGuide] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [showBA, setShowBA] = useState(false);
   const [locked, setLocked] = useState(false);
@@ -41,6 +44,7 @@ export function KonamiEasterEgg({ locale, soundUrl }: { locale: string; soundUrl
   const preloadedSound = useRef<{ url: string; audio: HTMLAudioElement } | null>(null);
   const saveUnlocked = saveStatus !== "locked";
   const pathname = usePathname();
+  const reducedMotion = useReducedMotion();
   const isHome = /^\/(?:es|en)\/?$/.test(pathname);
   const isEn = locale === "en";
   const defaultMessage = isEn ? "Cut. This scene isn’t in the script." : "Corte. Esta escena no estaba en el guion.";
@@ -74,10 +78,14 @@ export function KonamiEasterEgg({ locale, soundUrl }: { locale: string; soundUrl
   }, [savedAt]);
 
   useEffect(() => {
-    if (!fileHighlightAt) return;
-    const timer = window.setTimeout(() => setFileHighlightAt(null), FILE_HIGHLIGHT_MS);
-    return () => window.clearTimeout(timer);
-  }, [fileHighlightAt]);
+    if (!fileGuideRequestedAt || saveStatus !== "ready") return;
+    const start = window.setTimeout(() => setShowFileGuide(true), FILE_GUIDE_DELAY_MS);
+    const end = window.setTimeout(() => setShowFileGuide(false), FILE_GUIDE_DELAY_MS + FILE_GUIDE_DURATION_MS);
+    return () => {
+      window.clearTimeout(start);
+      window.clearTimeout(end);
+    };
+  }, [fileGuideRequestedAt, saveStatus]);
 
   useEffect(() => {
     try {
@@ -92,6 +100,8 @@ export function KonamiEasterEgg({ locale, soundUrl }: { locale: string; soundUrl
   const saveProject = useCallback(() => {
     setSavedAt(new Date());
     setSaveStatus("saved");
+    setShowFileGuide(false);
+    setFileGuideRequestedAt(null);
     try { localStorage.setItem(SAVE_UNLOCK_KEY, "saved"); } catch { /* Disponible durante esta visita. */ }
   }, []);
 
@@ -126,13 +136,14 @@ export function KonamiEasterEgg({ locale, soundUrl }: { locale: string; soundUrl
         const data = await res.json();
         if (disposed) return;
         setSaveStatus("ready");
-        setFileHighlightAt(new Date());
         try { localStorage.setItem(SAVE_UNLOCK_KEY, "yes"); } catch { /* Disponible durante esta visita. */ }
         if (data.alreadySeen) return;
 
         const custom = isEn ? data.messageEn : data.message;
         setMessage((custom || data.message || data.messageEn || "").trim() || null);
         setAchievementAt(new Date());
+        setShowFileGuide(false);
+        setFileGuideRequestedAt(new Date());
 
         if (data.soundUrl) {
           try {
@@ -385,13 +396,18 @@ export function KonamiEasterEgg({ locale, soundUrl }: { locale: string; soundUrl
         </AnimatePresence>
       </div>
 
-      {saveStatus === "ready" && fileHighlightAt && <motion.div key={fileHighlightAt.getTime()} aria-hidden="true"
-        initial={{ opacity: 0 }} animate={{ opacity: [0, 0.55, 0.55, 0] }}
-        transition={{ duration: FILE_HIGHLIGHT_MS / 1000, times: [0, 0.24, 0.48, 1] }}
-        className="pointer-events-none fixed inset-0 z-[224] hidden bg-black motion-safe:max-md:block motion-safe:[@media(pointer:coarse)]:block" />}
+      {saveStatus === "ready" && showFileGuide && !reducedMotion && <motion.div aria-hidden="true"
+        initial={{ opacity: 0 }} animate={{ opacity: [0, 0.36, 0.36, 0] }}
+        transition={{ duration: FILE_GUIDE_DURATION_MS / 1000, times: [0, 0.12, 0.72, 1] }}
+        className={`pointer-events-none fixed inset-0 z-[224] bg-black ${MOBILE_FILE_CLASS}`} />}
       {saveStatus === "ready" && <details
-        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-[225] hidden max-md:block [@media(pointer:coarse)]:block">
-        <summary className={`nav-surface flex min-h-11 min-w-14 cursor-pointer list-none items-center justify-center rounded-xl px-3 font-mono text-xs font-medium tracking-widest [&::-webkit-details-marker]:hidden ${fileHighlightAt ? "outline-2 outline-offset-4 outline-accent" : ""}`}>
+        onToggle={(event) => {
+          if (!event.currentTarget.open) return;
+          setFileGuideRequestedAt(null);
+          setShowFileGuide(false);
+        }}
+        className={`fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-[225] ${MOBILE_FILE_CLASS}`}>
+        <summary className={`nav-surface flex min-h-11 min-w-14 cursor-pointer list-none items-center justify-center rounded-xl px-3 font-mono text-xs font-medium tracking-widest [&::-webkit-details-marker]:hidden ${showFileGuide ? "outline-2 outline-offset-4 outline-accent" : ""}`}>
           FILE
         </summary>
         <div className="nav-surface absolute bottom-full right-0 mb-2 rounded-xl p-1.5 shadow-lg">
@@ -402,6 +418,16 @@ export function KonamiEasterEgg({ locale, soundUrl }: { locale: string; soundUrl
           </button>
         </div>
       </details>}
+      {saveStatus === "ready" && showFileGuide && (
+        <div aria-hidden="true" className={`pointer-events-none fixed inset-0 z-[226] ${MOBILE_FILE_CLASS}`}>
+          <div className="konami-file-guide absolute -translate-x-1/2 -translate-y-1/2"
+            style={{ animationDuration: `${FILE_GUIDE_DURATION_MS}ms` }}>
+            <span className="nav-surface flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-2 text-sm">
+              {isEn ? "Tap FILE" : "Tocá FILE"} <span className="text-accent">↘</span>
+            </span>
+          </div>
+        </div>
+      )}
 
       {/* Popup B/A — pedido: "en celular debe aparecer un popup con los
           botones B y A cuando hiciste lo de las flechas deslizando". */}

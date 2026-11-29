@@ -494,6 +494,28 @@ body[data-lightbox-open="true"] [data-floating-nav] {
 
 
 /* Freeze the page while the last four Konami swipes are entered. */
+.konami-file-guide {
+  --guide-top: calc(100% - max(1rem, env(safe-area-inset-bottom)) - 4.75rem);
+  --guide-left: calc(100% - max(1rem, env(safe-area-inset-right)) - 4.25rem);
+  top: var(--guide-top);
+  left: var(--guide-left);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .konami-file-guide {
+    animation-name: konami-guide-to-file;
+    animation-timing-function: ease-in-out;
+    animation-fill-mode: both;
+  }
+}
+
+@keyframes konami-guide-to-file {
+  0% { top: 50%; left: 50%; opacity: 0; }
+  8% { top: 50%; left: 50%; opacity: 1; }
+  33%, 85% { top: var(--guide-top); left: var(--guide-left); opacity: 1; }
+  100% { top: var(--guide-top); left: var(--guide-left); opacity: 0; }
+}
+
 html.konami-touch-hold,
 html.konami-touch-hold .djez-public-layout * {
   -webkit-user-select: none !important;

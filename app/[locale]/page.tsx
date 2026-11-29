@@ -157,18 +157,18 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
           const project = projects.find(({ id }) => id === entry.value);
           if (!project) return [];
           const card = toWorkCard(project, locale, index === 0 ? "feature" : undefined);
-          return [{ ...card, title: entry.title || card.title }];
+          return [{ ...card, title: entry.title || card.title, poster: entry.coverUrl ?? card.poster }];
         }
         if (entry.kind === "instagram") {
           const post = instagram.find(({ id }) => id === entry.value);
           if (!post) return [];
           return [{ id: `instagram:${post.id}`, title: entry.title || (locale === "en" ? "Instagram post" : "Publicación de Instagram"),
-            role: "Instagram", poster: post.coverImageUrl, video: false, source: { kind: "instagram", url: post.url } }];
+            role: "Instagram", poster: entry.coverUrl ?? post.coverImageUrl, video: false, source: { kind: "instagram", url: post.url } }];
         }
         const video = parseVideoUrl(entry.value);
         if (video?.provider !== "youtube") return [];
         return [{ id: `youtube:${video.videoId}`, title: entry.title || (locale === "en" ? "Selected video" : "Video seleccionado"),
-          role: "YouTube", video: true, poster: `https://img.youtube.com/vi/${video.videoId}/hqdefault.jpg`,
+          role: "YouTube", video: true, poster: entry.coverUrl ?? `https://img.youtube.com/vi/${video.videoId}/hqdefault.jpg`,
           source: { kind: "youtube", videoId: video.videoId } }];
       });
     }

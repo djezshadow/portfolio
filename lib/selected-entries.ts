@@ -3,6 +3,7 @@ export type SelectedEntry = {
   value: string;
   title?: string;
   internalName?: string;
+  coverUrl?: string;
 };
 
 export function readSelectedEntries(input: unknown): SelectedEntry[] {
@@ -13,6 +14,7 @@ export function readSelectedEntries(input: unknown): SelectedEntry[] {
       kind: entry.kind, value: entry.value,
       title: typeof entry.title === "string" ? entry.title : undefined,
       internalName: typeof entry.internalName === "string" ? entry.internalName : undefined,
+      coverUrl: typeof entry.coverUrl === "string" ? entry.coverUrl : undefined,
     }];
   });
 }

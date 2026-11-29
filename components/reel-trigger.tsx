@@ -4,7 +4,7 @@ import { useState } from "react";
 import { PortfolioDialog } from "./portfolio-dialog";
 import type { ParsedVideo } from "@/lib/video-url";
 
-export function ReelTrigger({ video, en, label: customLabel }: { video: ParsedVideo; en: boolean; label?: string }) {
+export function ReelTrigger({ video, en, label: customLabel, hitArea = "" }: { video: ParsedVideo; en: boolean; label?: string; hitArea?: string }) {
   const [open, setOpen] = useState(false);
   const label = customLabel ?? (en ? "Play showreel" : "Ver reel");
   const youtube = video.provider === "youtube";
@@ -15,7 +15,7 @@ export function ReelTrigger({ video, en, label: customLabel }: { video: ParsedVi
   const watchUrl = youtube ? `https://www.youtube.com/watch?v=${id}` : `https://vimeo.com/${id}`;
   return <>
     <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}
-      className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 font-medium text-black focus-visible:outline-2 focus-visible:outline-offset-4">
+      className={`inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 font-medium text-black focus-visible:outline-2 focus-visible:outline-offset-4 ${hitArea}`}>
       <span aria-hidden="true">▶</span>{label}
     </button>
     {open && <PortfolioDialog title={label} closeLabel={en ? "Close" : "Cerrar"} onClose={() => setOpen(false)} wide>

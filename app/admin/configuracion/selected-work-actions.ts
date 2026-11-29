@@ -1,14 +1,21 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { del, put } from "@vercel/blob";
+import sharp from "sharp";
 import { isAdmin } from "@/lib/private-albums";
 import { prisma } from "@/lib/prisma";
 import { parseVideoUrl } from "@/lib/video-url";
-import { type SelectedEntry } from "@/lib/selected-entries";
+import { isManagedBlob } from "@/lib/managed-blob";
+import { readSelectedEntries, type SelectedEntry } from "@/lib/selected-entries";
+
+function managedCover(url: string) {
+  return isManagedBlob(url) && new URL(url).pathname.startsWith("/selected-work/");
+}
 
 export async function saveSelectedEntries(data: FormData) {
   if (!(await isAdmin())) throw new Error("No autorizado");
-  const entries: SelectedEntry[] = [];
+  const pending: { entry: SelectedEntry; file?: File; remove: boolean }[] = [];
   const keys = new Set<string>();
   for (let index = 0; index < 3; index++) {
     const kind = data.get(`kind-${index}`);
@@ -32,14 +39,57 @@ export async function saveSelectedEntries(data: FormData) {
     const key = `${kind}:${value}`;
     if (keys.has(key)) return { error: "Elegí un contenido distinto para cada posición." };
     keys.add(key);
-    entries.push({ kind, value, ...(title ? { title } : {}), ...(internalName ? { internalName } : {}) });
+    const file = data.get(`cover-${index}`);
+    if (file instanceof File && file.size > 1_350_000) {
+      return { error: `La portada de la posición ${index + 1} es demasiado pesada. Probá con otro archivo.` };
+    }
+    pending.push({
+      entry: { kind, value, ...(title ? { title } : {}), ...(internalName ? { internalName } : {}) },
+      file: file instanceof File && file.size ? file : undefined,
+      remove: data.get(`removeCover-${index}`) === "on",
+    });
   }
-  await prisma.siteSettings.upsert({
-    where: { id: "default" },
-    update: { selectedWorkEntries: entries },
-    create: { id: "default", selectedWorkEntries: entries },
-  });
+  const baseline = await prisma.siteSettings.findUnique({ where: { id: "default" }, select: { selectedWorkEntries: true } });
+  const previous = readSelectedEntries(baseline?.selectedWorkEntries);
+  const uploaded: string[] = [];
+  const entries: SelectedEntry[] = [];
+  try {
+    for (const { entry, file, remove } of pending) {
+      let coverUrl = remove ? undefined : previous.find((item) => item.kind === entry.kind && item.value === entry.value)?.coverUrl;
+      if (file) {
+        const webp = await sharp(Buffer.from(await file.arrayBuffer()), { limitInputPixels: 20_000_000 })
+          .rotate().resize({ width: 1920, height: 1920, fit: "inside", withoutEnlargement: true })
+          .webp({ quality: 88, effort: 4 }).toBuffer();
+        const blob = await put("selected-work/cover.webp", webp, { access: "public", contentType: "image/webp", addRandomSuffix: true });
+        coverUrl = blob.url;
+        uploaded.push(blob.url);
+      }
+      entries.push(coverUrl ? { ...entry, coverUrl } : entry);
+    }
+    await prisma.siteSettings.upsert({
+      where: { id: "default" },
+      update: { selectedWorkEntries: entries },
+      create: { id: "default", selectedWorkEntries: entries },
+    });
+  } catch (error) {
+    console.error("No se pudieron guardar las portadas seleccionadas", error);
+    await deleteUnusedCovers(uploaded);
+    return { error: "No se pudo guardar la selección. Revisá que las portadas sean imágenes válidas." };
+  }
+  await deleteUnusedCovers(previous.flatMap(({ coverUrl }) => coverUrl ? [coverUrl] : []));
   revalidatePath("/admin/configuracion");
   revalidatePath("/", "layout");
   return { error: null };
+}
+
+async function deleteUnusedCovers(urls: string[]) {
+  if (!urls.length) return;
+  try {
+    const settings = await prisma.siteSettings.findUnique({ where: { id: "default" }, select: { selectedWorkEntries: true } });
+    const inUse = new Set(readSelectedEntries(settings?.selectedWorkEntries).map((entry) => entry.coverUrl));
+    const unused = [...new Set(urls)].filter((url) => managedCover(url) && !inUse.has(url));
+    if (unused.length) await del(unused);
+  } catch (error) {
+    console.error("Quedaron portadas por limpiar", error);
+  }
 }

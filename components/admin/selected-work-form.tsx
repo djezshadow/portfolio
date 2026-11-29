@@ -5,6 +5,7 @@ import { saveSelectedEntries } from "@/app/admin/configuracion/selected-work-act
 import type { SelectedEntry } from "@/lib/selected-entries";
 import { SubmitButton } from "./submit-button";
 import { getVideoThumbnail, parseVideoUrl } from "@/lib/video-url";
+import { compressImageForUpload } from "@/lib/compress-image";
 
 type Option = { id: string; label: string; detail: string; poster: string | null; editUrl?: string; originalUrl?: string };
 const field = "block w-full min-w-0 rounded-lg border border-[var(--glass-border)] bg-[var(--bg)] px-3 py-2 text-sm";
@@ -38,6 +39,20 @@ export function SelectedWorkForm({ entries, projects, instagram }: {
   return <form action={async (data) => {
     setMessage("");
     try {
+      for (let index = 0; index < 3; index++) {
+        const key = `cover-${index}`;
+        const file = data.get(key);
+        if (!(file instanceof File) || !file.size) continue;
+        let cover = await compressImageForUpload(file, { maxWidth: 1920, maxHeight: 1920, quality: 0.9, requireWebp: true });
+        if (cover.size > 1_300_000) {
+          cover = await compressImageForUpload(file, { maxWidth: 1920, maxHeight: 1920, quality: 0.78, requireWebp: true });
+        }
+        if (cover.size > 1_300_000) {
+          setMessage(`Elegí una portada más liviana en la posición ${index + 1}.`);
+          return;
+        }
+        data.set(key, cover);
+      }
       const result = await saveSelectedEntries(data);
       setMessage(result.error ?? "Selección guardada.");
     } catch {
@@ -80,7 +95,7 @@ export function SelectedWorkForm({ entries, projects, instagram }: {
           </select>
         </label>}
         {reference && <div className="flex min-w-0 flex-wrap items-center gap-3 rounded-lg border border-[var(--glass-border)] p-3">
-          {reference.poster && <img src={reference.poster} alt="" loading="lazy" className="aspect-video w-24 shrink-0 rounded-md object-cover" />}
+          {(saved?.coverUrl || reference.poster) && <img src={saved?.coverUrl || reference.poster || undefined} alt="" loading="lazy" className="aspect-video w-24 shrink-0 rounded-md object-cover" />}
           <div className="min-w-0 flex-1">
             <p className="break-words font-medium">{reference.label}</p>
             {reference.detail && <p className="break-words text-xs text-[var(--ink-muted)]">{reference.detail}</p>}
@@ -101,6 +116,18 @@ export function SelectedWorkForm({ entries, projects, instagram }: {
           <label className="block text-sm">Título público en Inicio (opcional)
             <input name={`title-${index}`} maxLength={100} defaultValue={saved?.title ?? ""} className={field} />
           </label>
+        </div>
+        <div key={`cover:${contentId}`} className="space-y-2 rounded-lg border border-[var(--glass-border)] p-3">
+          <label className="block text-sm">
+            Portada personalizada
+            <input type="file" name={`cover-${index}`} accept="image/jpeg,image/png,image/webp" className="mt-1 block w-full text-sm" />
+          </label>
+          <p className="text-xs text-[var(--ink-muted)]">
+            Usá 1920 × 1080 px (16:9 horizontal). Mantené lo importante cerca del centro, porque el encuadre se recorta según el tamaño de pantalla.
+          </p>
+          {saved?.coverUrl && <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" name={`removeCover-${index}`} /> Volver a la portada automática
+          </label>}
         </div>
       </div>}
     </fieldset>;

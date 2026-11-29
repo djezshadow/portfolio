@@ -448,7 +448,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
 
   function renderSection(key: string, index: number) {
     const next = finalOrder[index + 1];
-    return <div key={key} id={`home-section-${key}`} className={`home-section-${key} min-w-0 scroll-mt-24`}>
+    return <div key={key} id={`home-section-${key}`} tabIndex={-1} className={`home-section-${key} min-w-0 scroll-mt-24`}>
       {key === "seleccion"
         ? <SelectedWork work={work} locale={locale} reel={reel} admin={admin} layout={selectedWorkLayout}
             cueSize={selectedWorkCueSize} fullscreen={fullscreenOpening}

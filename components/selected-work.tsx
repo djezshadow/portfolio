@@ -6,6 +6,7 @@ import { protectedCover } from "@/lib/protected-cover";
 import { ProtectedCover } from "./protected-cover";
 import { AdminEditLink } from "./admin-edit-link";
 import { SelectedWorkRail } from "./selected-work-rail";
+import { ExploreLink } from "./explore-link";
 import type { SelectedWorkCueSize, SelectedWorkLayout } from "@/lib/selected-entries";
 
 const cueStyles = {
@@ -18,21 +19,21 @@ function ExploreCue({ target, size, en }: { target: { id: string; label?: string
   const label = en ? "Keep exploring" : "Seguí explorando";
   const href = `#${target.id}`;
   if (size === "original") return (
-    <a href={href} className="group flex min-h-11 flex-col items-center gap-2 rounded-full px-5 py-2 text-sm hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2">
+    <ExploreLink href={href} className="group flex min-h-11 flex-col items-center gap-2 rounded-full px-5 py-2 text-sm hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2">
       {label}
       <span aria-hidden="true" className="grid size-9 place-items-center rounded-full border border-current text-lg text-accent motion-safe:transition-transform motion-safe:group-hover:translate-y-1">↓</span>
-    </a>
+    </ExploreLink>
   );
 
   const { body, icon } = cueStyles[size];
   return (
-    <a href={href} className={`glass glass-distort group inline-flex max-w-full flex-col items-center rounded-[2rem] text-center font-medium leading-tight focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent ${body}`}>
+    <ExploreLink href={href} className={`glass glass-distort group inline-flex max-w-full flex-col items-center rounded-[2rem] text-center font-medium leading-tight focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent ${body}`}>
       <span>{label}</span>
       {target.label && <span className="glass max-w-full break-words rounded-full px-3 py-1 text-xs font-normal text-[var(--ink-muted)]">
         <span className="sr-only">{en ? "Next: " : "Siguiente: "}</span>{target.label}
       </span>}
       <span aria-hidden="true" className={`glass grid shrink-0 place-items-center rounded-full text-accent motion-safe:transition-transform motion-safe:group-hover:translate-y-0.5 ${icon}`}>↓</span>
-    </a>
+    </ExploreLink>
   );
 }
 

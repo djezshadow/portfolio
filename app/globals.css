@@ -494,6 +494,13 @@ body[data-lightbox-open="true"] [data-floating-nav] {
 
 
 /* Freeze the page while the last four Konami swipes are entered. */
+html.konami-touch-hold,
+html.konami-touch-hold .djez-public-layout * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none;
+}
+
 html.konami-scroll-lock,
 html.konami-scroll-lock body {
   overflow: hidden;

@@ -226,6 +226,7 @@ export function KonamiEasterEgg({ locale, soundUrl }: { locale: string; soundUrl
       clearTimeout(holdTimer);
       clearTimeout(swipeTimeout);
       anchors = [];
+      document.documentElement.classList.remove("konami-touch-hold");
       armed = false;
       start = null;
       swipeProgress = 0;
@@ -255,6 +256,8 @@ export function KonamiEasterEgg({ locale, soundUrl }: { locale: string; soundUrl
       const target = e.target;
       if (target instanceof Element && target.closest("dialog, [role=dialog], input, textarea, select, [contenteditable=true]")) return;
       anchors = Array.from(e.touches, point);
+      document.documentElement.classList.add("konami-touch-hold");
+      window.getSelection()?.removeAllRanges();
       holdTimer = setTimeout(() => {
         armed = true;
         setScrollLock(true);
@@ -306,12 +309,18 @@ export function KonamiEasterEgg({ locale, soundUrl }: { locale: string; soundUrl
       releaseAnchors();
     }
 
+    function preventSelectionDuringHold(event: Event) {
+      if (anchors.length === 2) event.preventDefault();
+    }
+
     window.addEventListener("keydown", onKeyDown);
     if (isHome) {
       window.addEventListener("touchstart", onTouchStart, { passive: false });
       window.addEventListener("touchmove", onTouchMove, { passive: false });
       window.addEventListener("touchend", onTouchEnd, { passive: true });
       window.addEventListener("touchcancel", onTouchCancel, { passive: true });
+      document.addEventListener("selectstart", preventSelectionDuringHold);
+      document.addEventListener("contextmenu", preventSelectionDuringHold);
     }
 
     return () => {
@@ -321,10 +330,12 @@ export function KonamiEasterEgg({ locale, soundUrl }: { locale: string; soundUrl
       window.removeEventListener("touchmove", onTouchMove);
       window.removeEventListener("touchend", onTouchEnd);
       window.removeEventListener("touchcancel", onTouchCancel);
+      document.removeEventListener("selectstart", preventSelectionDuringHold);
+      document.removeEventListener("contextmenu", preventSelectionDuringHold);
       clearTimeout(swipeTimeout);
       clearTimeout(holdTimer);
       clearTimeout(baTimeout);
-      document.documentElement.classList.remove("konami-scroll-lock");
+      document.documentElement.classList.remove("konami-scroll-lock", "konami-touch-hold");
       setLocked(false);
       setShowBA(false);
       mobileActions.current = null;

@@ -12,6 +12,7 @@ export type SelectedEntry = {
 
 export const selectedWorkLayouts = {
   editorial: "Editorial · una portada principal y trabajos de apoyo",
+  magazine: "Mixto · portada horizontal y retratos debajo",
   horizontal: "Horizontal · portadas panorámicas apiladas",
   vertical: "Vertical · grilla de portadas en formato retrato",
   carousel: "Carrusel · portadas del mismo tamaño",

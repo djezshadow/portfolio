@@ -15,8 +15,50 @@ async function authorize(owner: string) {
 
 export async function listCoverVariants(owner: string) {
   await authorize(owner);
-  const variants = await prisma.responsiveCover.findMany({ where: { owner }, select: { variant: true } });
-  return variants.map(({ variant }) => variant).filter(isCoverVariant);
+  const variants = await prisma.responsiveCover.findMany({ where: { owner }, select: { variant: true, url: true } });
+  return variants.flatMap(({ variant, url }) => isCoverVariant(variant) ? [{ variant, url }] : []);
+}
+
+async function readCropSource(value: string) {
+  const mediaId = /^\/api\/(?:media|project-cover)\/([\w-]+)(?:\?[^#]*)?$/.exec(value)?.[1];
+  const source = mediaId
+    ? (await prisma.media.findFirst({ where: { id: mediaId, type: "image" }, select: { url: true } }))?.url
+    : value;
+  if (!source) throw new Error("Imagen no disponible.");
+  const url = new URL(source);
+  if (url.protocol !== "https:" || url.username || url.password || url.port ||
+    !(url.hostname.endsWith(".public.blob.vercel-storage.com") || url.hostname === "img.youtube.com")) {
+    throw new Error("Origen de imagen inválido.");
+  }
+  const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(8000) });
+  if (!response.ok || !response.headers.get("content-type")?.startsWith("image/") ||
+    Number(response.headers.get("content-length")) > 12_000_000) throw new Error("Imagen no disponible.");
+  const bytes = await response.arrayBuffer();
+  if (bytes.byteLength > 12_000_000) throw new Error("La imagen es demasiado grande.");
+  return Buffer.from(bytes);
+}
+
+async function cropCover(source: string, data: FormData) {
+  const width = Number(data.get("width"));
+  const height = Number(data.get("height"));
+  const x = Number(data.get("x"));
+  const y = Number(data.get("y"));
+  if (![width, height].every((size) => Number.isInteger(size) && size >= 400 && size <= 1920) ||
+      ![x, y].every((position) => Number.isFinite(position) && position >= 0 && position <= 100)) {
+    throw new Error("Encuadre inválido.");
+  }
+  const { data: pixels, info } = await sharp(await readCropSource(source), { limitInputPixels: 40_000_000 })
+    .rotate().resize({ width: 2560, height: 2560, fit: "inside", withoutEnlargement: true })
+    .raw().toBuffer({ resolveWithObject: true });
+  const cropWidth = Math.max(1, Math.min(info.width, Math.round(info.height * width / height)));
+  const cropHeight = Math.max(1, Math.min(info.height, Math.round(info.width * height / width)));
+  return sharp(pixels, { raw: { width: info.width, height: info.height, channels: info.channels } })
+    .extract({
+      left: Math.round((info.width - cropWidth) * x / 100),
+      top: Math.round((info.height - cropHeight) * y / 100),
+      width: cropWidth, height: cropHeight,
+    })
+    .resize({ width, height, fit: "inside", withoutEnlargement: true }).webp({ quality: 90 }).toBuffer();
 }
 
 export async function saveCoverVariant(owner: string, data: FormData) {
@@ -32,10 +74,15 @@ export async function saveCoverVariant(owner: string, data: FormData) {
     if (previous) await del(previous.url).catch(console.error);
   } else {
     const file = data.get("image");
-    if (!(file instanceof File) || !file.size || file.size > 3_500_000) throw new Error("Elegí una imagen de hasta 3,5 MB.");
-    const bytes = await sharp(Buffer.from(await file.arrayBuffer()), { limitInputPixels: 20_000_000 })
-      .rotate().resize({ width: 1920, height: 1920, fit: "inside", withoutEnlargement: true })
-      .webp({ quality: 88 }).toBuffer();
+    const source = data.get("cropSource");
+    let bytes: Buffer;
+    if (typeof source === "string" && source) bytes = await cropCover(source, data);
+    else {
+      if (!(file instanceof File) || !file.size || file.size > 3_500_000) throw new Error("Elegí una imagen de hasta 3,5 MB.");
+      bytes = await sharp(Buffer.from(await file.arrayBuffer()), { limitInputPixels: 20_000_000 })
+        .rotate().resize({ width: 1920, height: 1920, fit: "inside", withoutEnlargement: true })
+        .webp({ quality: 88 }).toBuffer();
+    }
     const previous = await prisma.responsiveCover.findUnique({ where });
     const blob = await put("responsive-covers/cover.webp", bytes, { access: "public", addRandomSuffix: true, contentType: "image/webp" });
     try {
@@ -45,6 +92,8 @@ export async function saveCoverVariant(owner: string, data: FormData) {
       throw error;
     }
     if (previous) await del(previous.url).catch(console.error);
+    revalidatePath("/", "layout");
+    return blob.url;
   }
   revalidatePath("/", "layout");
 }

@@ -7,6 +7,7 @@ import { SubmitButton } from "./submit-button";
 import { getVideoThumbnail, parseVideoUrl } from "@/lib/video-url";
 import { compressImageForUpload } from "@/lib/compress-image";
 import { CoverVariantsEditor } from "./cover-variants-editor";
+import { selectedCoverSizes } from "@/lib/selected-cover-sizes";
 
 type Option = { id: string; label: string; detail: string; poster: string | null; editUrl?: string; originalUrl?: string; media?: { id: string; label: string; photo: boolean }[] };
 const field = "block w-full min-w-0 rounded-lg border border-[var(--glass-border)] bg-[var(--bg)] px-3 py-2 text-sm";
@@ -40,6 +41,8 @@ export function SelectedWorkForm({ entries, layout, cueSize, fullscreen, project
       originalUrl: `https://www.youtube.com/watch?v=${video.videoId}`,
     };
   }
+
+  const occupied = kinds.flatMap((kind, index) => kind && values[index]?.trim() ? [index] : []);
 
   return <form action={async (data) => {
     setMessage("");
@@ -110,7 +113,19 @@ export function SelectedWorkForm({ entries, layout, cueSize, fullscreen, project
         </select>
       </label>
       {kind && <div key={kind} className="space-y-2">
-        {contentId && <CoverVariantsEditor key={`${kind}:${contentId}`} owner={`selected:${kind}:${contentId}`} />}
+        {contentId && <CoverVariantsEditor
+          key={`${kind}:${contentId}`}
+          owner={`selected:${kind}:${contentId}`}
+          sizes={selectedCoverSizes(format, occupied.indexOf(index), occupied.length)}
+          sources={[
+            ...(saved?.coverUrl ? [{ url: saved.coverUrl, label: "Portada personalizada actual" }] : []),
+            ...(saved?.coverMediaId ? [{ url: `/api/media/${saved.coverMediaId}?w=640`, label: "Foto elegida como portada" }] : []),
+            ...(reference?.poster ? [{ url: reference.poster, label: "Portada del contenido" }] : []),
+            ...(reference?.media?.filter((item) => item.photo).map((item) => ({
+              url: `/api/media/${item.id}?w=640`, label: item.label,
+            })) ?? []),
+          ]}
+        />}
         {kind === "youtube" ? <label className="block text-sm">Enlace de YouTube
           <input name={`value-${index}`} required value={value} onChange={(event) => setValue(index, event.target.value)} placeholder="https://youtu.be/…" className={field} />
         </label> : <label className="block text-sm">{kind === "instagram" ? "Post o reel" : "Proyecto"}

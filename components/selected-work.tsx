@@ -8,6 +8,9 @@ import { AdminEditLink } from "./admin-edit-link";
 import { SelectedWorkRail } from "./selected-work-rail";
 import { ExploreLink } from "./explore-link";
 import type { SelectedWorkCueSize, SelectedWorkLayout } from "@/lib/selected-entries";
+import { coverAspectStyle, selectedCoverSizes } from "@/lib/selected-cover-sizes";
+
+const templateAspect = "aspect-[var(--cover-mobile-aspect)] md:aspect-[var(--cover-desktop-aspect)]";
 
 const cueStyles = {
   compact: { body: "gap-2 px-4 py-2 text-sm", icon: "size-9 text-lg" },
@@ -97,24 +100,24 @@ export async function SelectedWork({ work, locale, reel, layout, nextSection, cu
   const cover = useEditorial ? await protectedCover(poster, lead?.coverOwner, lead?.inheritedCoverOwner) : null;
   const portrait = layout === "vertical";
   const panoramic = layout === "horizontal";
+  const magazine = layout === "magazine";
   const tile = (project: WorkCard, index: number) => <WorkTile key={project.id} work={project} locale={locale} admin={admin}
-    sizing={portrait ? (work.length === 1 ? "aspect-[4/5] sm:max-w-md sm:w-full sm:justify-self-center" : "aspect-[4/5]")
-      : panoramic ? "min-h-64 sm:aspect-[23/10]"
-      : "min-h-72 sm:min-h-96"} eager={index === 0} />;
+    sizing={`${templateAspect} ${portrait && work.length === 1 ? "w-full sm:max-w-md sm:justify-self-center" : ""}`}
+    aspect={coverAspectStyle(selectedCoverSizes(layout, index, work.length))} eager={index === 0} />;
   return (
     <section aria-labelledby="selected-work" className="selected-work min-w-0 pt-5 sm:pt-9">
       <div className="mb-5 flex flex-col items-center gap-2 border-b border-[var(--glass-border)] pb-4 text-center sm:flex-row sm:items-baseline sm:justify-between sm:gap-5 sm:text-left">
         <h2 id="selected-work" className="font-display text-3xl leading-tight sm:text-5xl">{en ? "Selected work" : "Trabajos seleccionados"}</h2>
         {work.length > 0 && <a href="#categorias" className="shrink-0 text-sm text-accent hover:underline">{en ? "Categories" : "Categorías"}</a>}
       </div>
-      {useEditorial ? <div className={`grid gap-3 ${supporting.length ? "lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]" : ""}`}>
-        <article className={`group relative isolate flex min-h-[24rem] flex-col justify-end overflow-hidden rounded-2xl bg-neutral-900 p-5 text-white sm:min-h-[30rem] sm:p-8 ${lead?.workDate ? "pb-12 sm:pb-12" : ""}`}>
+      {useEditorial ? <div className={`grid items-start gap-3 ${supporting.length ? "md:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]" : ""}`}>
+        <article style={coverAspectStyle(selectedCoverSizes("editorial", 0, work.length))} className={`group relative isolate flex min-w-0 flex-col justify-end overflow-hidden rounded-2xl bg-neutral-900 p-5 text-white sm:p-8 ${templateAspect} ${lead?.workDate ? "pb-12 sm:pb-12" : ""}`}>
           {cover && <ProtectedCover token={cover} eager
             className="pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-700 motion-safe:group-hover:scale-[1.03]" />}
           <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-black via-black/30 to-black/5" />
           {lead && <>
             <p className="mb-2 font-mono text-xs uppercase tracking-widest text-white/85">{lead.role || (lead.video ? "Film" : en ? "Photography" : "Fotografía")}</p>
-            <h3 className="max-w-lg break-words font-display text-4xl leading-tight sm:text-6xl">{lead.title}</h3>
+            <h3 className="max-w-lg break-words font-display text-3xl leading-tight lg:text-6xl">{lead.title}</h3>
           </>}
           {!lead && <h3 className="font-display text-4xl leading-tight sm:text-6xl">{en ? "Showreel" : "Reel"}</h3>}
           <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -127,10 +130,17 @@ export async function SelectedWork({ work, locale, reel, layout, nextSection, cu
           {admin && <AdminEditLink href={lead?.editCoverHref ?? "/admin/configuracion#trabajos-seleccionados"} label="Editar portada seleccionada" />}
           <WorkDate date={lead?.workDate} locale={locale} />
         </article>
-        {!!supporting.length && <div className={`grid gap-3 ${supporting.length > 1 ? "sm:grid-cols-2 lg:grid-cols-1" : ""}`}>
-          {supporting.map((project) => <WorkTile key={project.id} work={project} locale={locale} admin={admin} />)}
+        {!!supporting.length && <div className={`grid gap-3 ${supporting.length > 1 ? "sm:grid-cols-2 md:grid-cols-1" : ""}`}>
+          {supporting.map((project, index) => tile(project, index + 1))}
         </div>}
-      </div> : (panoramic || portrait || !supporting.length) ? (
+      </div> : magazine ? (
+        <div className="grid gap-3">
+          {tile(lead, 0)}
+          {!!supporting.length && <div className="mx-auto grid w-full max-w-3xl grid-cols-1 gap-3 sm:grid-cols-2">
+            {supporting.map((project, index) => tile(project, index + 1))}
+          </div>}
+        </div>
+      ) : (panoramic || portrait || !supporting.length) ? (
         <div className={`grid gap-3 ${portrait && supporting.length ? "grid-cols-1 sm:grid-cols-2 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none" : ""}`}>
           {work.map(tile)}
         </div>
@@ -138,7 +148,7 @@ export async function SelectedWork({ work, locale, reel, layout, nextSection, cu
         <SelectedWorkRail en={en}>
           {work.map((project, index) => (
             <div key={project.id} className={`min-w-0 shrink-0 snap-start ${layout === "spotlight" && index === 0
-              ? "w-[89%] sm:w-[74%]" : "w-[78%] sm:w-[65%]"} [&>*]:h-full`}>
+              ? "w-[89%] sm:w-[74%]" : "w-[78%] sm:w-[65%]"}`}>
               {tile(project, index)}
             </div>
           ))}
@@ -154,8 +164,8 @@ export async function SelectedWork({ work, locale, reel, layout, nextSection, cu
   );
 }
 
-export async function WorkTile({ work, locale, admin = false, sizing = "min-h-48", eager = false }: {
-  work: WorkCard; locale: string; admin?: boolean; sizing?: string; eager?: boolean;
+export async function WorkTile({ work, locale, admin = false, sizing = "min-h-48", eager = false, aspect }: {
+  work: WorkCard; locale: string; admin?: boolean; sizing?: string; eager?: boolean; aspect?: React.CSSProperties;
 }) {
   const en = locale === "en";
   const className = `group relative isolate flex min-w-0 flex-col justify-end overflow-hidden rounded-2xl bg-neutral-900 p-5 text-white focus-visible:outline-2 focus-visible:outline-offset-4 ${sizing} ${work.workDate ? "pb-12" : ""}`;
@@ -165,13 +175,13 @@ export async function WorkTile({ work, locale, admin = false, sizing = "min-h-48
       className="pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105" />}
     <span aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-black/95 via-black/25 to-transparent" />
     <span className="mb-1 font-mono text-xs uppercase tracking-wider text-white/85">{work.role ?? (work.video ? "Film" : en ? "Photography" : "Fotografía")}</span>
-    <h3 className="break-words font-display text-2xl">{work.title}</h3>
+    <h3 className={`break-words font-display ${aspect ? "line-clamp-3 text-lg leading-tight sm:text-2xl" : "text-2xl"}`}>{work.title}</h3>
     <WorkDate date={work.workDate} locale={locale} />
   </>;
-  if (work.source || admin) return <article className={className}>
+  if (work.source || admin) return <article className={className} style={aspect}>
     {content}
     <div className="mt-3"><WorkAction work={work} locale={locale} /></div>
     {admin && <AdminEditLink href={work.editCoverHref ?? `/${locale}/proyecto/${work.id}?editar=ficha`} label="Editar portada del trabajo" />}
   </article>;
-  return <Link href={projectHref(work, locale)} className={className}>{content}</Link>;
+  return <Link href={projectHref(work, locale)} className={className} style={aspect}>{content}</Link>;
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { usePathname } from "next/navigation";
 
 const DIRECTIONS = ["up", "up", "down", "down", "left", "right", "left", "right"] as const;
 const KEYS: Record<string, (typeof DIRECTIONS)[number]> = {
@@ -18,15 +19,12 @@ const SWIPE_MIN_PX = 40;
 const SWIPE_AXIS_RATIO = 1.4;
 const SWIPE_IDLE_MS = 4500;
 const ACHIEVEMENT_DISPLAY_MS = 20_000;
-const LOCK_STEP = 4;
+const ANCHOR_HOLD_MS = 300;
+const ANCHOR_DRIFT_PX = 24;
 
 /**
- * Pedido: código Konami también en celular — las 8 flechas se hacen
- * deslizando el dedo (swipe) en cualquier parte de la pantalla; al
- * completarlas aparece un popup con botones "B" y "A" para tocar en ese
- * orden (no hay forma natural de "tipear" esas letras en mobile). En
- * desktop sigue funcionando con el teclado como antes, incluyendo las
- * teclas B/A reales.
+ * En Inicio, dos dedos quietos habilitan las direcciones con un tercer dedo.
+ * El teclado conserva la secuencia de flechas y las teclas B/A.
  */
 export function KonamiEasterEgg({ locale, soundUrl }: { locale: string; soundUrl?: string | null }) {
   const [visible, setVisible] = useState(false);
@@ -35,6 +33,8 @@ export function KonamiEasterEgg({ locale, soundUrl }: { locale: string; soundUrl
   const [locked, setLocked] = useState(false);
   const mobileActions = useRef<{ pressB: () => void; pressA: () => void } | null>(null);
   const preloadedSound = useRef<{ url: string; audio: HTMLAudioElement } | null>(null);
+  const pathname = usePathname();
+  const isHome = /^\/(?:es|en)\/?$/.test(pathname);
   const isEn = locale === "en";
   const defaultMessage = isEn ? "Cut. This scene isn’t in the script." : "Corte. Esta escena no estaba en el guion.";
 
@@ -105,12 +105,6 @@ export function KonamiEasterEgg({ locale, soundUrl }: { locale: string; soundUrl
       setLocked(active);
     }
 
-    function resetSwipes() {
-      clearTimeout(swipeTimeout);
-      swipeProgress = 0;
-      setScrollLock(false);
-    }
-
     function closeButtons() {
       clearTimeout(baTimeout);
       waitingForButtons = false;
@@ -119,7 +113,7 @@ export function KonamiEasterEgg({ locale, soundUrl }: { locale: string; soundUrl
     }
 
     function openBAPrompt() {
-      resetSwipes();
+      releaseAnchors();
       waitingForButtons = true;
       tappedB = false;
       setShowBA(true);
@@ -167,19 +161,67 @@ export function KonamiEasterEgg({ locale, soundUrl }: { locale: string; soundUrl
       }
     }
 
-    let start: { id: number; x: number; y: number } | null = null;
+    type TouchPoint = { id: number; x: number; y: number };
+    const point = (touch: Touch): TouchPoint => ({ id: touch.identifier, x: touch.clientX, y: touch.clientY });
+    let anchors: TouchPoint[] = [];
+    let armed = false;
+    let holdTimer: ReturnType<typeof setTimeout>;
+    let start: TouchPoint | null = null;
+
+    function releaseAnchors() {
+      clearTimeout(holdTimer);
+      clearTimeout(swipeTimeout);
+      anchors = [];
+      armed = false;
+      start = null;
+      swipeProgress = 0;
+      setScrollLock(false);
+    }
+
+    function anchorsAreStill(touches: TouchList) {
+      const active = Array.from(touches);
+      return anchors.every((anchor) => {
+        const touch = active.find(({ identifier }) => identifier === anchor.id);
+        return touch && Math.hypot(touch.clientX - anchor.x, touch.clientY - anchor.y) <= ANCHOR_DRIFT_PX;
+      });
+    }
 
     function onTouchStart(e: TouchEvent) {
-      start = null;
-      if (waitingForButtons || e.touches.length !== 1) return;
+      if (waitingForButtons) return;
+      if (armed && e.touches.length === 3 && anchorsAreStill(e.touches)) {
+        const swipe = Array.from(e.changedTouches).find((touch) => anchors.every((anchor) => anchor.id !== touch.identifier));
+        if (swipe) {
+          start = point(swipe);
+          if (e.cancelable) e.preventDefault();
+          return;
+        }
+      }
+      if (anchors.length) releaseAnchors();
+      if (e.touches.length !== 2) return;
       const target = e.target;
-      if (!swipeProgress && target instanceof Element &&
-        target.closest("dialog, [role=dialog], input, textarea, select, [contenteditable=true]")) return;
-      const touch = e.changedTouches[0];
-      if (touch) start = { id: touch.identifier, x: touch.clientX, y: touch.clientY };
+      if (target instanceof Element && target.closest("dialog, [role=dialog], input, textarea, select, [contenteditable=true]")) return;
+      anchors = Array.from(e.touches, point);
+      holdTimer = setTimeout(() => {
+        armed = true;
+        setScrollLock(true);
+      }, ANCHOR_HOLD_MS);
+    }
+
+    function onTouchMove(e: TouchEvent) {
+      if (!anchors.length) return;
+      if (!anchorsAreStill(e.touches)) {
+        releaseAnchors();
+        return;
+      }
+      if (armed && e.cancelable) e.preventDefault();
     }
 
     function onTouchEnd(e: TouchEvent) {
+      if (!anchors.length) return;
+      if (!anchorsAreStill(e.touches)) {
+        releaseAnchors();
+        return;
+      }
       const origin = start;
       if (!origin) return;
       const touch = Array.from(e.changedTouches).find(({ identifier }) => identifier === origin.id);
@@ -195,41 +237,45 @@ export function KonamiEasterEgg({ locale, soundUrl }: { locale: string; soundUrl
       const direction = absX > absY ? dx > 0 ? "right" : "left" : dy > 0 ? "down" : "up";
       if (direction === DIRECTIONS[swipeProgress]) {
         swipeProgress++;
-        if (swipeProgress === LOCK_STEP) setScrollLock(true);
         if (swipeProgress === DIRECTIONS.length) {
           openBAPrompt();
           return;
         }
       } else {
-        resetSwipes();
         swipeProgress = direction === DIRECTIONS[0] ? 1 : 0;
       }
       clearTimeout(swipeTimeout);
-      if (swipeProgress) swipeTimeout = setTimeout(resetSwipes, SWIPE_IDLE_MS);
+      if (swipeProgress) swipeTimeout = setTimeout(() => { swipeProgress = 0; }, SWIPE_IDLE_MS);
     }
 
     function onTouchCancel() {
-      start = null;
-      resetSwipes();
+      releaseAnchors();
     }
 
     window.addEventListener("keydown", onKeyDown);
-    window.addEventListener("touchstart", onTouchStart, { passive: true });
-    window.addEventListener("touchend", onTouchEnd, { passive: true });
-    window.addEventListener("touchcancel", onTouchCancel, { passive: true });
+    if (isHome) {
+      window.addEventListener("touchstart", onTouchStart, { passive: false });
+      window.addEventListener("touchmove", onTouchMove, { passive: false });
+      window.addEventListener("touchend", onTouchEnd, { passive: true });
+      window.addEventListener("touchcancel", onTouchCancel, { passive: true });
+    }
 
     return () => {
       disposed = true;
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("touchstart", onTouchStart);
+      window.removeEventListener("touchmove", onTouchMove);
       window.removeEventListener("touchend", onTouchEnd);
       window.removeEventListener("touchcancel", onTouchCancel);
       clearTimeout(swipeTimeout);
+      clearTimeout(holdTimer);
       clearTimeout(baTimeout);
       document.documentElement.classList.remove("konami-scroll-lock");
+      setLocked(false);
+      setShowBA(false);
       mobileActions.current = null;
     };
-  }, [isEn]);
+  }, [isEn, isHome]);
 
   return (
     <>

@@ -113,9 +113,8 @@ export async function SelectedWork({ work, locale, reel, layout, nextSection, cu
     aspect={coverAspectStyle(selectedCoverSizes(layout, index, work.length))} eager={index === 0} />;
   return (
     <section aria-labelledby="selected-work" className="selected-work min-w-0 pt-5 sm:pt-9">
-      <div className="mb-5 flex flex-col items-center gap-2 border-b border-[var(--glass-border)] pb-4 text-center sm:flex-row sm:items-baseline sm:justify-between sm:gap-5 sm:text-left">
-        <h2 id="selected-work" className="font-display text-3xl leading-tight sm:text-5xl">{en ? "Selected work" : "Trabajos seleccionados"}</h2>
-        {work.length > 0 && <a href="#categorias" className="shrink-0 text-sm text-accent hover:underline">{en ? "Categories" : "Categorías"}</a>}
+      <div className="mb-5 border-b border-[var(--glass-border)] pb-4 text-center sm:text-left">
+        <h2 id="selected-work" className="font-display text-3xl leading-tight sm:text-5xl">{en ? "Highlights" : "Destacados"}</h2>
       </div>
       {useEditorial ? <div className={`grid items-start gap-3 ${supporting.length ? "md:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]" : ""}`}>
         <article style={coverAspectStyle(selectedCoverSizes("editorial", 0, work.length))} className={`group relative isolate flex min-w-0 flex-col justify-end overflow-hidden rounded-2xl bg-neutral-900 p-5 text-white sm:p-8 ${templateAspect} ${lead?.workDate ? "pb-12 sm:pb-12" : ""}`}>

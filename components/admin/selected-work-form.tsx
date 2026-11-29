@@ -86,7 +86,7 @@ export function SelectedWorkForm({ entries, layout, cueSize, fullscreen, project
       </span>
     </label>
     <p className="text-sm text-[var(--ink-muted)]">
-      El formato Editorial y el Carrusel destacado le dan más espacio a la primera pieza. Si dejás las tres posiciones vacías, se usa la selección automática.
+      El formato Editorial y el Carrusel destacado le dan más espacio a la primera pieza. Si dejás las tres posiciones vacías, el inicio abre directamente con el texto de presentación.
     </p>
     {kinds.map((kind, index) => {
       const value = values[index];

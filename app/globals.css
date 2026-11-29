@@ -204,7 +204,7 @@ html:lang(en) .djez-loading-en {
 }
 
 .home-selected-opening > .home-section-seleccion {
-  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  padding-bottom: max(clamp(1.5rem, 6dvh, 5rem), env(safe-area-inset-bottom));
 }
 
 :is(.home-section-seleccion, .home-selected-opening) + .home-section-hero .home-hero {

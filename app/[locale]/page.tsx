@@ -3,6 +3,7 @@ import { protectedCover } from "@/lib/protected-cover";
 import { AdminEditLink } from "@/components/admin-edit-link";
 import { readSelectedEntries, readSelectedWorkCueSize, readSelectedWorkFullscreen, readSelectedWorkLayout, type SelectedEntry, type SelectedWorkCueSize, type SelectedWorkLayout } from "@/lib/selected-entries";
 import { SelectedWork, type WorkCard } from "@/components/selected-work";
+import { ReelTrigger } from "@/components/reel-trigger";
 import { projectPoster, publicProjectWhere, toWorkCard, workCardSelect } from "@/lib/public-projects";
 import { parseVideoUrl, type ParsedVideo } from "@/lib/video-url";
 import type { ReactNode } from "react";
@@ -194,18 +195,6 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
           source: { kind: "youtube", videoId: video.videoId } }];
       });
     }
-    if (!work.length) {
-      const featured = await prisma.project.findMany({
-        where: { ...publicProjectWhere(), featured: true },
-        orderBy: [{ featuredRank: { sort: "asc", nulls: "last" } }, { order: "asc" }, { publishedAt: "desc" }, { id: "asc" }],
-        select: workCardSelect,
-        take: 3,
-      });
-      const chosen = featured.length ? featured : await prisma.project.findMany({
-        where: publicProjectWhere(), orderBy: [{ publishedAt: "desc" }, { id: "asc" }], select: workCardSelect, take: 3,
-      });
-      work = chosen.map((project, index) => ({ ...toWorkCard(project, locale, index === 0 ? "feature" : undefined), editCoverHref: `/${locale}/proyecto/${project.id}?editar=ficha` }));
-    }
   } catch {
     // The rest of the homepage remains available when the selection cannot load.
   }
@@ -319,6 +308,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
       <Reveal delay={0.2}>
         <p className="max-w-md font-body text-[var(--ink-muted)]">{heroSubtitle}</p>
       </Reveal>
+      {work.length === 0 && reel && <ReelTrigger video={reel} en={locale === "en"} />}
     </section>
   );
 
@@ -440,8 +430,8 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   // es de antes de que existiera, la agregamos al final para que nunca
   // desaparezca silenciosamente.
   const ordered = savedOrder.includes("seleccion") ? savedOrder : ["seleccion", ...savedOrder];
-  const finalOrder = [...new Set([...ordered, ...defaultOrder])].filter((key) =>
-    key === "seleccion" ? work.length > 0 || !!reel : !!sectionsByKey[key]
+  const finalOrder = [...new Set([...(work.length ? [] : ["hero"]), ...ordered, ...defaultOrder])].filter((key) =>
+    key === "seleccion" ? work.length > 0 : !!sectionsByKey[key]
   );
 
   const fullscreenOpening = selectedWorkFullscreen && finalOrder[0] === "seleccion";

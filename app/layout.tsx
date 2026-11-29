@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { NavigationLoading } from "@/components/navigation-loading";
 import { Fraunces, Geist, Geist_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/react";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -47,6 +49,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Preloader />
           <TimecodeBar />
           <AdminModeBadge />
+          <Suspense fallback={null}><NavigationLoading /></Suspense>
           <main className="pt-14">{children}</main>
         </ThemeProvider>
         <Analytics />

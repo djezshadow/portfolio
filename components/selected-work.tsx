@@ -2,7 +2,12 @@ import Link from "next/link";
 import { ReelTrigger } from "./reel-trigger";
 import type { ParsedVideo } from "@/lib/video-url";
 import { InstagramWorkTrigger } from "./instagram-work-trigger";
-const coverHitArea = "cursor-pointer after:absolute after:inset-0 after:z-10 after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-white";
+
+function CoverLabel({ children }: { children: React.ReactNode }) {
+  return <span aria-hidden="true" className="pointer-events-none inline-flex min-h-11 items-center rounded-full border border-white/55 bg-black/35 px-5 group-hover:bg-black/70">
+    {children}
+  </span>;
+}
 
 export type WorkCard = {
   id: string; title: string; role: string | null; poster: string | null; video: boolean;
@@ -17,12 +22,21 @@ function projectHref(work: WorkCard, locale: string) {
 
 function WorkAction({ work, locale }: { work: WorkCard; locale: string }) {
   const en = locale === "en";
-  if (work.source?.kind === "youtube") return <ReelTrigger video={{ provider: "youtube", videoId: work.source.videoId }} en={en} label={en ? "Play video" : "Ver video"} hitArea={coverHitArea} />;
-  if (work.source?.kind === "instagram") return <InstagramWorkTrigger url={work.source.url} title={work.title} en={en} hitArea={coverHitArea} />;
   const label = work.mediaId
     ? (work.video ? (en ? "Watch video" : "Ver video") : (en ? "View photo" : "Ver foto"))
     : (en ? "View project" : "Ver trabajo");
-  return <Link href={projectHref(work, locale)} className={`inline-flex min-h-11 items-center rounded-full border border-white/55 bg-black/35 px-5 hover:bg-black/70 ${coverHitArea}`}>{label}</Link>;
+  if (work.source?.kind === "youtube") {
+    const videoLabel = en ? "Play video" : "Ver video";
+    return <><CoverLabel>{videoLabel}</CoverLabel><ReelTrigger video={{ provider: "youtube", videoId: work.source.videoId }} en={en} label={videoLabel} cover /></>;
+  }
+  if (work.source?.kind === "instagram") {
+    return <><CoverLabel>{en ? "View Instagram post" : "Ver publicación"}</CoverLabel><InstagramWorkTrigger url={work.source.url} title={work.title} en={en} /></>;
+  }
+  return <>
+    <CoverLabel>{label}</CoverLabel>
+    <Link href={projectHref(work, locale)} aria-label={`${label}: ${work.title}`}
+      className="absolute inset-0 z-10 cursor-pointer rounded-[inherit] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white" />
+  </>;
 }
 
 export function SelectedWork({ work, locale, reel }: { work: WorkCard[]; locale: string; reel: ParsedVideo | null }) {
@@ -47,7 +61,10 @@ export function SelectedWork({ work, locale, reel }: { work: WorkCard[]; locale:
           </>}
           {!lead && <h3 className="font-display text-4xl leading-tight sm:text-6xl">{en ? "Showreel" : "Reel"}</h3>}
           <div className="mt-5 flex flex-wrap items-center gap-3">
-            {reel && <ReelTrigger video={reel} en={en} hitArea={lead ? "relative z-20" : coverHitArea} />}
+            {reel && (lead ? <ReelTrigger video={reel} en={en} /> : <>
+              <CoverLabel>{en ? "Play showreel" : "Ver reel"}</CoverLabel>
+              <ReelTrigger video={reel} en={en} cover />
+            </>)}
             {lead && <WorkAction work={lead} locale={locale} />}
           </div>
         </article>

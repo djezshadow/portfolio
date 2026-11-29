@@ -1,7 +1,16 @@
 import { getSiteSettings } from "@/lib/site-settings";
 import { FullscreenLoading } from "@/components/loading-animation";
+import { NavigationBadge } from "@/components/navigation-loading";
+import { Suspense } from "react";
 
-export default async function Loading() {
+export default function Loading() {
+  return <div data-route-fallback>
+    <NavigationBadge />
+    <Suspense fallback={null}><CustomLoading /></Suspense>
+  </div>;
+}
+
+async function CustomLoading() {
   let settings = {
     loadingAnimationUrl: null as string | null,
     loadingAnimationPosition: "center",
@@ -12,9 +21,10 @@ export default async function Loading() {
   try {
     settings = await getSiteSettings();
   } catch {
-    // sin DB, usamos el spinner default igual
+    // El indicador de navegación se muestra sin consultar la base.
   }
 
+  if (!settings.loadingAnimationUrl) return null;
   return (
     <FullscreenLoading
       customUrl={settings.loadingAnimationUrl}

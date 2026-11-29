@@ -295,7 +295,7 @@ export function HeroSettingsForm({ action, initial, placeholders }: Props) {
               <option value="right">Derecha</option>
             </select>
             <p className="mt-1 font-mono text-[10px] text-[var(--ink-muted)]">
-              En escritorio mueve el título y las filas que tienen espacio libre. En Split también alinea la última fila.
+              Alinea las tarjetas cuando sobra espacio. En Split también se aplica a la última fila.
             </p>
           </div>
         </div>

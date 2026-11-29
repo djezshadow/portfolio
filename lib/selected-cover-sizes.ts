@@ -7,13 +7,14 @@ const landscape = { width: 1600, height: 1200, ratio: "4:3" };
 const wide = { width: 1840, height: 800, ratio: "23:10" };
 const cinema = { width: 1920, height: 1080, ratio: "16:9" };
 const panorama = { width: 1920, height: 960, ratio: "2:1" };
+const editorialTile = { width: 1600, height: 960, ratio: "5:3" };
 
 export function selectedCoverSizes(layout: SelectedWorkLayout, index: number, count: number) {
   switch (layout) {
     case "editorial":
       return index === 0
         ? { mobile: portrait, desktop: count > 1 ? landscape : wide }
-        : { mobile: landscape, desktop: wide };
+        : { mobile: landscape, desktop: count === 2 ? portrait : editorialTile };
     case "magazine":
       return index === 0
         ? { mobile: landscape, desktop: wide }

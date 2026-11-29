@@ -102,7 +102,9 @@ export async function SelectedWork({ work, locale, reel, layout, nextSection, cu
   const panoramic = layout === "horizontal";
   const magazine = layout === "magazine";
   const tile = (project: WorkCard, index: number) => <WorkTile key={project.id} work={project} locale={locale} admin={admin}
-    sizing={`${templateAspect} ${portrait && work.length === 1 ? "w-full sm:max-w-md sm:justify-self-center" : ""}`}
+    sizing={layout === "editorial" && index > 0
+      ? "aspect-[var(--cover-mobile-aspect)] md:aspect-auto md:min-h-0"
+      : `${templateAspect} ${portrait && work.length === 1 ? "w-full sm:max-w-md sm:justify-self-center" : ""}`}
     aspect={coverAspectStyle(selectedCoverSizes(layout, index, work.length))} eager={index === 0} />;
   return (
     <section aria-labelledby="selected-work" className="selected-work min-w-0 pt-5 sm:pt-9">
@@ -130,7 +132,9 @@ export async function SelectedWork({ work, locale, reel, layout, nextSection, cu
           {admin && <AdminEditLink href={lead?.editCoverHref ?? "/admin/configuracion#trabajos-seleccionados"} label="Editar portada seleccionada" />}
           <WorkDate date={lead?.workDate} locale={locale} />
         </article>
-        {!!supporting.length && <div className={`grid gap-3 ${supporting.length > 1 ? "sm:grid-cols-2 md:grid-cols-1" : ""}`}>
+        {!!supporting.length && <div className={`grid min-w-0 gap-3 md:min-h-0 md:self-stretch ${supporting.length > 1
+          ? "sm:grid-cols-2 md:grid-cols-1 md:grid-rows-2"
+          : "md:grid-rows-1"}`}>
           {supporting.map((project, index) => tile(project, index + 1))}
         </div>}
       </div> : magazine ? (

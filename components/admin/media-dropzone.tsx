@@ -6,6 +6,7 @@ import { discardProjectUpload } from "@/app/admin/proyectos/upload-actions";
 import clsx from "clsx";
 import { getVideoThumbnail, parseVideoUrl } from "@/lib/video-url";
 import { compressImageForUpload } from "@/lib/compress-image";
+import { projectVideoVisibilities } from "@/lib/project-video-visibility";
 
 type UploadItem = {
   id: string;
@@ -18,7 +19,7 @@ type UploadItem = {
 };
 
 export function MediaDropzone({ applyVideo }: {
-  applyVideo?: (url: string) => Promise<{ error?: string; added?: boolean }>;
+  applyVideo?: (url: string, visibility: string) => Promise<{ error?: string; added?: boolean }>;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -29,6 +30,7 @@ export function MediaDropzone({ applyVideo }: {
   const [dragging, setDragging] = useState(false);
   const [watermarkEnabled, setWatermarkEnabled] = useState(true);
   const [videoUrls, setVideoUrls] = useState<string[]>([""]);
+  const [videoVisibilities, setVideoVisibilities] = useState<string[]>(["public"]);
   const [applyingVideo, setApplyingVideo] = useState<number | null>(null);
   const [confirmedVideos, setConfirmedVideos] = useState<string[]>([]);
   const [videoMessage, setVideoMessage] = useState("");
@@ -76,12 +78,13 @@ export function MediaDropzone({ applyVideo }: {
     setApplyingVideo(index);
     setVideoMessage("");
     try {
-      const result = await applyVideo(url);
+      const result = await applyVideo(url, videoVisibilities[index] ?? "public");
       if (result.error) {
         setVideoMessage(result.error);
         return;
       }
       setVideoUrls((current) => current.length === 1 ? [""] : current.filter((_, position) => position !== index));
+      setVideoVisibilities((current) => current.length === 1 ? ["public"] : current.filter((_, position) => position !== index));
       setVideoMessage(result.added ? "Video agregado a Media actual." : "El video ya está en Media actual.");
     } catch {
       setVideoMessage("No se pudo aplicar el enlace. Probá de nuevo.");
@@ -325,7 +328,10 @@ export function MediaDropzone({ applyVideo }: {
                 <button
                   type="button"
                   disabled={applyingVideo !== null}
-                  onClick={() => setVideoUrls(videoUrls.filter((_, idx) => idx !== i))}
+                  onClick={() => {
+                    setVideoUrls(videoUrls.filter((_, idx) => idx !== i));
+                    setVideoVisibilities(videoVisibilities.filter((_, idx) => idx !== i));
+                  }}
                   data-cursor="magnetic"
                   className="shrink-0 font-mono text-xs text-[var(--accent-contrast)]"
                 >
@@ -333,6 +339,15 @@ export function MediaDropzone({ applyVideo }: {
                 </button>
               )}
               </div>
+              <label className="flex flex-wrap items-center gap-2 text-xs">
+                Visibilidad
+                <select name="newVideoVisibility" value={videoVisibilities[i] ?? "public"}
+                  disabled={applyingVideo !== null}
+                  onChange={(event) => setVideoVisibilities(videoVisibilities.map((value, index) => index === i ? event.target.value : value))}
+                  className="rounded-lg border border-[var(--glass-border)] bg-transparent px-2 py-1">
+                  {Object.entries(projectVideoVisibilities).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select>
+              </label>
               {thumbnail && <img src={thumbnail} alt="Miniatura del video de YouTube" loading="lazy"
                 className="aspect-video w-32 rounded-lg object-cover" />}
             </div>
@@ -341,7 +356,10 @@ export function MediaDropzone({ applyVideo }: {
         <button
           type="button"
           disabled={applyingVideo !== null}
-          onClick={() => setVideoUrls([...videoUrls, ""])}
+          onClick={() => {
+            setVideoUrls([...videoUrls, ""]);
+            setVideoVisibilities([...videoVisibilities, "public"]);
+          }}
           data-cursor="magnetic"
           className="font-mono text-xs text-accent underline"
         >

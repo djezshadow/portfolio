@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import Image from "next/image";
 import { VideoEmbed } from "./video-embed";
+import { LockedProjectVideo } from "./locked-project-video";
 import { getVideoThumbnail } from "@/lib/video-url";
 import { ProtectedCover } from "./protected-cover";
 import { ProgressiveImage } from "./progressive-image";
@@ -23,6 +24,7 @@ type MediaItem = {
   url: string;
   videoProvider?: "youtube" | "vimeo" | null;
   videoVertical?: boolean | null;
+  videoVisibility?: string;
   videoId?: string | null;
   groupId?: string | null;
   bakedThumbUrl?: string | null;
@@ -93,9 +95,11 @@ function groupMedia(media: MediaItem[], groups: MediaGroupInfo[]) {
 export function ProjectLightbox({
   project,
   onClose,
+  en = false,
 }: {
   project: LightboxProject;
   onClose: () => void;
+  en?: boolean;
 }) {
   const groups = project.groups ?? [];
   // null = mostrando el selector de subcategorías (item #13: "que se
@@ -149,6 +153,9 @@ export function ProjectLightbox({
   const showingPicker = activeGroupId === null;
 
   function renderMedia(item: MediaItem | undefined, active = true) {
+    if (item?.type === "video" && item.videoVisibility === "locked") {
+      return <div className="h-full p-2 sm:p-6"><LockedProjectVideo en={en} inViewer /></div>;
+    }
     return item?.type === "video" && item.videoProvider && item.videoId ? (
       <div className="flex h-full w-full items-center justify-center p-2 [container-type:size] sm:p-6">
         {active ? <VideoEmbed key={item.id} provider={item.videoProvider} videoId={item.videoId} vertical={item.videoVertical}
@@ -463,6 +470,9 @@ export function ProjectLightbox({
                             loading="lazy"
                             unoptimized
                           />
+                        ) : m.videoVisibility === "locked" ? (
+                          <span className="grid h-full w-full place-items-center bg-black/55 text-white"
+                            aria-label={en ? "Coming soon" : "Próximamente"}>🔒</span>
                         ) : m.videoProvider && m.videoId && getVideoThumbnail(m.videoProvider, m.videoId) ? (
                           <div className="relative h-full w-full bg-black">
                             <Image

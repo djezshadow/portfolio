@@ -11,6 +11,7 @@ import { verifySessionToken, SESSION_COOKIE_NAME } from "@/lib/auth";
 import { bakeMediaWatermark } from "@/lib/watermark-bake";
 import { getSiteSettings } from "@/lib/site-settings";
 import { parseVideoUrl } from "@/lib/video-url";
+import { projectVideoVisibility } from "@/lib/project-video-visibility";
 
 async function assertAdmin() {
   const store = await cookies();
@@ -19,7 +20,7 @@ async function assertAdmin() {
   if (!valid) throw new Error("No autorizado");
 }
 
-export async function applyProjectVideo(projectId: string, url: string) {
+export async function applyProjectVideo(projectId: string, url: string, visibility: string) {
   await assertAdmin();
   const video = parseVideoUrl(url);
   if (!video) return { error: "Ingresá un enlace válido de YouTube o Vimeo." };
@@ -34,7 +35,8 @@ export async function applyProjectVideo(projectId: string, url: string) {
     const last = await tx.media.findFirst({ where: { projectId }, orderBy: { order: "desc" }, select: { order: true } });
     await tx.media.create({ data: {
       projectId, type: "video", url: "", videoProvider: video.provider, videoId: video.videoId,
-      videoVertical: video.vertical ?? null, order: (last?.order ?? -1) + 1, isThumbnail: !last,
+      videoVertical: video.vertical ?? null, videoVisibility: projectVideoVisibility(visibility),
+      order: (last?.order ?? -1) + 1, isThumbnail: !last,
     } });
     return true;
   });
@@ -104,7 +106,14 @@ export async function updateProject(projectId: string, formData: FormData) {
     const validThumbnail = retained.some(({ id }) => id === thumbnailId) ? thumbnailId
       : retained.find((item) => item.isThumbnail)?.id ?? retained[0]?.id;
     const retainedUrls = new Set(retained.filter((item) => item.type === "image").map((item) => item.url));
-    const additional = media.filter((item) => item.type !== "image" || !retainedUrls.has(item.url));
+    const retainedVideos = new Set(retained.filter((item) => item.type === "video").map((item) => `${item.videoProvider}:${item.videoId}`));
+    const additional = media.filter((item) => {
+      if (item.type === "image") return !retainedUrls.has(item.url);
+      const key = `${item.videoProvider}:${item.videoId}`;
+      if (retainedVideos.has(key)) return false;
+      retainedVideos.add(key);
+      return true;
+    });
     const rebake: string[] = [];
     if (removed.length) await tx.media.deleteMany({ where: { id: { in: removed.map(({ id }) => id) }, projectId } });
     for (const item of retained) {
@@ -118,11 +127,15 @@ export async function updateProject(projectId: string, formData: FormData) {
       const format = item.type === "video" ? formData.get(`videoFormat:${item.id}`) : null;
       const videoVertical = format === "auto" ? null
         : format === "portrait" ? true : format === "landscape" ? false : item.videoVertical;
-      if (groupId === item.groupId && watermarkEnabled === item.watermarkEnabled && isThumbnail === item.isThumbnail && videoVertical === item.videoVertical) continue;
+      const visibility = item.type === "video" ? formData.get(`videoVisibility:${item.id}`) : null;
+      const videoVisibility = visibility === null ? item.videoVisibility : projectVideoVisibility(visibility);
+      if (groupId === item.groupId && watermarkEnabled === item.watermarkEnabled && isThumbnail === item.isThumbnail &&
+        videoVertical === item.videoVertical && videoVisibility === item.videoVisibility) continue;
       const watermarkChanged = watermarkEnabled !== item.watermarkEnabled;
       if (watermarkChanged) rebake.push(item.url);
       await tx.media.update({ where: { id: item.id }, data: {
-        groupId, watermarkEnabled, isThumbnail, videoVertical, ...(watermarkChanged ? { bakedThumbUrl: null, bakedFullUrl: null } : {}),
+        groupId, watermarkEnabled, isThumbnail, videoVertical, videoVisibility,
+        ...(watermarkChanged ? { bakedThumbUrl: null, bakedFullUrl: null } : {}),
       } });
     }
     const order = Math.max(-1, ...retained.map((item) => item.order)) + 1;

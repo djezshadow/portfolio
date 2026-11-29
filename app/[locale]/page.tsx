@@ -170,7 +170,8 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
           const project = projects.find(({ id }) => id === entry.value);
           if (!project) return [];
           const card = toWorkCard(project, locale, index === 0 ? "feature" : undefined);
-          const target = project.media.find(({ id }) => id === entry.mediaId);
+          const target = project.media.find(({ id, type, videoVisibility }) => id === entry.mediaId &&
+            (type !== "video" || videoVisibility === "public"));
           const coverPhoto = project.media.find(({ id, type }) => id === entry.coverMediaId && type === "image");
           return [{
             ...card, title: selectedTitle || card.title,

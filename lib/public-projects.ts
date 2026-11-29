@@ -12,7 +12,7 @@ export function publicProjectWhere(): Prisma.ProjectWhereInput {
 }
 
 export const projectCoverSelect = {
-  id: true, type: true, videoProvider: true, videoId: true,
+  id: true, type: true, videoProvider: true, videoId: true, videoVisibility: true,
 } satisfies Prisma.MediaSelect;
 
 export const workCardSelect = {
@@ -25,7 +25,7 @@ export function toWorkCard(project: Prisma.ProjectGetPayload<{ select: typeof wo
     id: project.id, title: loc(project.title, project.titleEn, locale),
     role: locOrNull(project.role, project.roleEn, locale),
     poster: projectPoster(project.media, size),
-    video: project.media.some(({ type }) => type === "video"),
+    video: project.media.some(({ type, videoVisibility }) => type === "video" && videoVisibility === "public"),
   };
 }
 type CoverMedia = Prisma.MediaGetPayload<{ select: typeof projectCoverSelect }>;
@@ -33,6 +33,6 @@ type CoverMedia = Prisma.MediaGetPayload<{ select: typeof projectCoverSelect }>;
 export function projectPoster(media: CoverMedia[], size: "card" | "feature" = "card") {
   const photo = media.find((item) => item.type === "image");
   if (photo) return `/api/project-cover/${photo.id}?size=${size}`;
-  const video = media.find((item) => item.videoProvider && item.videoId);
+  const video = media.find((item) => item.videoVisibility === "public" && item.videoProvider && item.videoId);
   return video?.videoProvider && video.videoId ? getVideoThumbnail(video.videoProvider, video.videoId) : null;
 }

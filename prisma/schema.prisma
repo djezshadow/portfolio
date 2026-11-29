@@ -273,6 +273,7 @@ model Media {
   bakedFullUrl  String? // ~2000px, para el visor grande
   videoProvider VideoProvider?
   videoVertical Boolean?
+  videoVisibility String @default("public")
   videoId       String? // id de YouTube/Vimeo
   order         Int            @default(0)
   isThumbnail   Boolean        @default(false)

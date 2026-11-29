@@ -6,6 +6,7 @@ import { parseVideoUrl } from "@/lib/video-url";
 import { prisma } from "@/lib/prisma";
 import { getSiteSettings } from "@/lib/site-settings";
 import { bakeMediaWatermark } from "@/lib/watermark-bake";
+import { projectVideoVisibility } from "@/lib/project-video-visibility";
 
 export function projectEditorialFields(form: FormData) {
   const rankValue = String(form.get("featuredRank") ?? "").trim();
@@ -23,12 +24,14 @@ export function readProjectMedia(form: FormData): Prisma.MediaCreateWithoutProje
   const media: Prisma.MediaCreateWithoutProjectInput[] = photos.map((url) => ({
     type: "image", url: projectWebp(url), watermarkEnabled,
   }));
-  for (const value of form.getAll("videoUrls")) {
+  const visibilities = form.getAll("newVideoVisibility");
+  for (const [index, value] of form.getAll("videoUrls").entries()) {
     const url = String(value).trim();
     if (!url) continue;
     const video = parseVideoUrl(url);
     if (!video) throw new Error("Revisá los enlaces de video. Usá una URL válida de YouTube o Vimeo.");
-    media.push({ type: "video", url: "", videoProvider: video.provider, videoId: video.videoId, videoVertical: video.vertical ?? null });
+    media.push({ type: "video", url: "", videoProvider: video.provider, videoId: video.videoId,
+      videoVertical: video.vertical ?? null, videoVisibility: projectVideoVisibility(visibilities[index]) });
   }
   return media;
 }

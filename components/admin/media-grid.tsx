@@ -7,6 +7,7 @@ import { ExifForm } from "./exif-form";
 import { AltTextForm } from "./alt-text-form";
 import { ReorderButtons } from "./reorder-buttons";
 import { getVideoThumbnail } from "@/lib/video-url";
+import { projectVideoVisibilities } from "@/lib/project-video-visibility";
 
 type MediaItem = {
   id: string;
@@ -15,6 +16,7 @@ type MediaItem = {
   videoProvider: string | null;
   videoId: string | null;
   videoVertical: boolean | null;
+  videoVisibility: string;
   groupId: string | null;
   isThumbnail: boolean;
   watermarkPositionOverride: string | null;
@@ -190,6 +192,13 @@ export function MediaGrid({
               <option value="auto">Automático</option>
               <option value="portrait">Vertical (9:16)</option>
               <option value="landscape">Horizontal (16:9)</option>
+            </select>
+          </label>}
+          {m.type === "video" && <label className="block font-mono text-[10px] text-[var(--ink-muted)]">
+            Visibilidad
+            <select name={`videoVisibility:${m.id}`} defaultValue={m.videoVisibility}
+              className="block w-full rounded-lg border border-[var(--glass-border)] bg-transparent px-1.5 py-1">
+              {Object.entries(projectVideoVisibilities).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
           </label>}
           {m.type === "image" && (

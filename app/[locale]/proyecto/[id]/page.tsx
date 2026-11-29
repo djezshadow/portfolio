@@ -10,6 +10,7 @@ import { projectPoster, publicProjectWhere } from "@/lib/public-projects";
 import { isAdmin } from "@/lib/private-albums";
 import { ProjectQuickEdit } from "@/components/project-quick-edit";
 import { protectedCover } from "@/lib/protected-cover";
+import { publicProjectMedia } from "@/lib/project-video-visibility";
 import { ProtectedCover } from "@/components/protected-cover";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
@@ -43,8 +44,9 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
   const en = locale === "en";
   const [project, admin, { media: requested, editar }] = await Promise.all([findProject(id), isAdmin(), searchParams]);
   if (!project) notFound();
-  const direct = typeof requested === "string" ? project.media.find((item) => item.id === requested &&
-    (item.type === "image" ? Boolean(item.url) : Boolean(item.videoProvider && item.videoId))) : undefined;
+  const visibleMedia = publicProjectMedia(project.media);
+  const direct = typeof requested === "string" ? visibleMedia.find((item) => item.id === requested &&
+    (item.type === "image" ? Boolean(item.url) : item.videoVisibility === "locked" || Boolean(item.videoProvider && item.videoId))) : undefined;
   const title = loc(project.title, project.titleEn, locale);
   const role = locOrNull(project.role, project.roleEn, locale);
   const description = locOrNull(project.description, project.descriptionEn, locale);
@@ -87,7 +89,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
     <ProjectMedia key={direct?.id ?? "project"} en={en} directMediaId={direct?.id} project={{
       title, role, description, collaboratorName: project.collaborator?.name,
       dateLabel: formatDateRange(project.dateStart, project.dateEnd, project.isOngoing, locale),
-      media: project.media.map(({ url, altText, altTextEn, ...media }) => ({
+      media: visibleMedia.map(({ url, altText, altTextEn, ...media }) => ({
         ...media, url: media.type === "image" && url ? `/api/media/${media.id}` : "",
         alt: locOrNull(altText, altTextEn, locale) || undefined,
       })),

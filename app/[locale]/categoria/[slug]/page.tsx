@@ -9,6 +9,7 @@ import { verifySessionToken, SESSION_COOKIE_NAME } from "@/lib/auth";
 import { getDictionary, type Locale } from "@/lib/i18n/dictionaries";
 import { loc, locOrNull } from "@/lib/i18n/content";
 import { getVideoThumbnail } from "@/lib/video-url";
+import { publicProjectMedia } from "@/lib/project-video-visibility";
 import { protectedCover } from "@/lib/protected-cover";
 
 function normalizeLocale(raw: string): Locale {
@@ -114,7 +115,7 @@ export default async function CategoryPage({
       ...entry,
       project: {
         ...project,
-        media: !isAdmin && project.isComingSoon ? [] : project.media.map((media) => ({
+        media: !isAdmin && project.isComingSoon ? [] : publicProjectMedia(project.media).map((media) => ({
           ...media,
           url: media.type === "image" && media.url ? `/api/media/${media.id}` : "",
         })),
@@ -122,7 +123,8 @@ export default async function CategoryPage({
     })),
   };
   const coverTokens = Object.fromEntries(await Promise.all(publicMediaCategory.projects.map(async ({ project }) => {
-    const media = project.media.find((item) => item.isThumbnail) ?? project.media[0];
+    const available = project.media.filter((item) => item.type !== "video" || item.videoVisibility === "public");
+    const media = available.find((item) => item.isThumbnail) ?? available[0];
     const source = media?.type === "image" && media.url
       ? media.bakedThumbUrl ?? `/api/project-cover/${media.id}?size=card`
       : media?.videoProvider && media.videoId ? getVideoThumbnail(media.videoProvider, media.videoId) : null;

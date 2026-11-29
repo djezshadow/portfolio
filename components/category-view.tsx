@@ -106,7 +106,8 @@ export function CategoryView({
             const role = locOrNull(project.role, project.roleEn, locale);
             const dateLabel = formatDateRange(project.dateStart, project.dateEnd, project.isOngoing, locale);
             const extraCount = project.media.length - 1;
-            const coverMedia = project.media.find((m) => m.isThumbnail) ?? project.media[0];
+            const coverCandidates = project.media.filter((item) => item.type !== "video" || item.videoVisibility === "public");
+            const coverMedia = coverCandidates.find((m) => m.isThumbnail) ?? coverCandidates[0];
             const cover = coverTokens[project.id];
 
             return (
@@ -180,6 +181,7 @@ export function CategoryView({
       {openProject && (
         <ProjectLightbox
           key={openProject.id}
+          en={locale === "en"}
           project={{
             title: loc(openProject.title, openProject.titleEn, locale),
             role: locOrNull(openProject.role, openProject.roleEn, locale),

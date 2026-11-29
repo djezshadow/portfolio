@@ -1,3 +1,5 @@
+import { isAdmin } from "@/lib/private-albums";
+import { AdminEditLink } from "@/components/admin-edit-link";
 import { prisma } from "@/lib/prisma";
 import { getDictionary, type Locale } from "@/lib/i18n/dictionaries";
 import { loc } from "@/lib/i18n/content";
@@ -32,6 +34,7 @@ export default async function ColaboradoresPage({
   const { locale: rawLocale } = await params;
   const locale: Locale = rawLocale === "en" ? "en" : "es";
   const dict = getDictionary(locale);
+  const admin = await isAdmin();
 
   let collaborators: CollaboratorRow[] = [];
   let types: Awaited<ReturnType<typeof getCollaboratorTypes>> = [];
@@ -94,7 +97,7 @@ export default async function ColaboradoresPage({
         <div className="flex flex-wrap items-start justify-center gap-x-10 gap-y-8">
           {list.map((c, i) => (
             <Reveal key={c.id} delay={i * 0.04}>
-              <CollaboratorCard collaborator={c} locale={locale} />
+              <CollaboratorCard collaborator={c} locale={locale} admin={admin} />
             </Reveal>
           ))}
         </div>
@@ -104,6 +107,7 @@ export default async function ColaboradoresPage({
 
   return (
     <div className="portfolio-page mx-auto max-w-4xl px-6 py-16">
+      {admin && <AdminEditLink href="/admin/colaboradores" label="Editar colaboradores" inline />}
       <Reveal>
         <h1 className="text-center font-display text-3xl sm:text-4xl">
           {locale === "en" ? "Who I've worked with" : "Con quién trabajé"}

@@ -1,3 +1,6 @@
+import { isAdmin } from "@/lib/private-albums";
+import { protectedCover } from "@/lib/protected-cover";
+import { AdminEditLink } from "@/components/admin-edit-link";
 import { readSelectedEntries, type SelectedEntry } from "@/lib/selected-entries";
 import { SelectedWork, type WorkCard } from "@/components/selected-work";
 import { projectPoster, publicProjectWhere, toWorkCard, workCardSelect } from "@/lib/public-projects";
@@ -15,8 +18,8 @@ import { getProfile } from "@/lib/profile";
 import { CvDownloadLink } from "@/components/cv-download-link";
 import { getCollaboratorTypes } from "@/lib/collaborator-types";
 import { InstagramFeed } from "@/components/instagram-feed";
-import { UpdatesFeed } from "@/components/updates-feed";
-import { getPublicUpdatesFeed, type ResolvedUpdateItem } from "@/lib/updates-feed";
+import { UpdatesFeed, type UpdateFeedItem } from "@/components/updates-feed";
+import { getPublicUpdatesFeed } from "@/lib/updates-feed";
 
 // Sin esto, Vercel puede servir una versión en caché vieja de la home
 // después de guardar cambios en Configuración (hero, carrusel, portadas de
@@ -33,7 +36,7 @@ import { getPublicUpdatesFeed, type ResolvedUpdateItem } from "@/lib/updates-fee
 // tiene este problema porque es una función común, no config de ruta.
 export const dynamic = "force-dynamic";
 
-async function getFeaturedCategories(locale: Locale): Promise<{ items: CarouselItem[]; slugs: Record<string, string>; live: boolean }> {
+async function getFeaturedCategories(locale: Locale, admin: boolean): Promise<{ items: CarouselItem[]; slugs: Record<string, string>; live: boolean }> {
   try {
     const categories = await prisma.category.findMany({
       orderBy: { order: "asc" },
@@ -42,20 +45,21 @@ async function getFeaturedCategories(locale: Locale): Promise<{ items: CarouselI
     if (categories.length === 0) return { items: [], slugs: {}, live: false };
 
     const slugs: Record<string, string> = {};
-    const items = categories.map((c, i) => {
+    const items = await Promise.all(categories.map(async (c, i) => {
       slugs[c.id] = c.slug;
       return {
         id: c.id,
         code: `SC-${String(i + 1).padStart(2, "0")}`,
         title: loc(c.name, c.nameEn, locale),
         subtitle: `${c._count.projects} ${locale === "en" ? "projects" : "proyectos"}`,
-        coverImageUrl: c.coverImageUrl,
+        coverToken: await protectedCover(c.coverImageUrl),
+        editHref: admin ? `/admin/categorias/${c.id}#portada` : undefined,
         coverTextDark: c.coverTextDark,
         href: c.isComingSoon ? undefined : `/${locale}/categoria/${c.slug}`,
         isComingSoon: c.isComingSoon,
         hint: locOrNull(c.comingSoonHint, c.comingSoonHintEn, locale),
       };
-    });
+    }));
     return { items, slugs, live: true };
   } catch {
     return { items: [], slugs: {}, live: false };
@@ -66,7 +70,8 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   const { locale: rawLocale } = await params;
   const locale: Locale = rawLocale === "en" ? "en" : "es";
   const dict = getDictionary(locale);
-  const { items, live } = await getFeaturedCategories(locale);
+  const admin = await isAdmin();
+  const { items, live } = await getFeaturedCategories(locale, admin);
 
   let heroTitle1: string = dict.hero.title1;
   let heroTitle2: string = dict.hero.title2;
@@ -153,28 +158,33 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
         }) : [],
       ]);
       work = selectedEntries.flatMap<WorkCard>((entry, index) => {
+        const selectedTitle = locale === "en" ? entry.titleEn || entry.title : entry.title;
         if (entry.kind === "project") {
           const project = projects.find(({ id }) => id === entry.value);
           if (!project) return [];
           const card = toWorkCard(project, locale, index === 0 ? "feature" : undefined);
           const target = project.media.find(({ id }) => id === entry.mediaId);
+          const coverPhoto = project.media.find(({ id, type }) => id === entry.coverMediaId && type === "image");
           return [{
-            ...card, title: entry.title || card.title,
+            ...card, title: selectedTitle || card.title,
             mediaId: target?.id,
+            workDate: entry.workDate,
+            editCoverHref: `/admin/configuracion#seleccion-${index + 1}`,
             video: target ? target.type === "video" : card.video,
-            poster: entry.coverUrl ?? (target && projectPoster([target], index === 0 ? "feature" : "card")) ?? card.poster,
+            poster: entry.coverUrl ?? (coverPhoto && projectPoster([coverPhoto], index === 0 ? "feature" : "card"))
+              ?? (target && projectPoster([target], index === 0 ? "feature" : "card")) ?? card.poster,
           }];
         }
         if (entry.kind === "instagram") {
           const post = instagram.find(({ id }) => id === entry.value);
           if (!post) return [];
-          return [{ id: `instagram:${post.id}`, title: entry.title || (locale === "en" ? "Instagram post" : "Publicación de Instagram"),
-            role: "Instagram", poster: entry.coverUrl ?? post.coverImageUrl, video: false, source: { kind: "instagram", url: post.url } }];
+          return [{ id: `instagram:${post.id}`, workDate: entry.workDate, title: selectedTitle || (locale === "en" ? "Instagram post" : "Publicación de Instagram"),
+            editCoverHref: `/admin/configuracion#seleccion-${index + 1}`, role: "Instagram", poster: entry.coverUrl ?? post.coverImageUrl, video: false, source: { kind: "instagram", url: post.url } }];
         }
         const video = parseVideoUrl(entry.value);
         if (video?.provider !== "youtube") return [];
-        return [{ id: `youtube:${video.videoId}`, title: entry.title || (locale === "en" ? "Selected video" : "Video seleccionado"),
-          role: "YouTube", video: true, poster: entry.coverUrl ?? `https://img.youtube.com/vi/${video.videoId}/hqdefault.jpg`,
+        return [{ id: `youtube:${video.videoId}`, workDate: entry.workDate, title: selectedTitle || (locale === "en" ? "Selected video" : "Video seleccionado"),
+          editCoverHref: `/admin/configuracion#seleccion-${index + 1}`, role: "YouTube", video: true, poster: entry.coverUrl ?? `https://img.youtube.com/vi/${video.videoId}/hqdefault.jpg`,
           source: { kind: "youtube", videoId: video.videoId } }];
       });
     }
@@ -188,28 +198,34 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
       const chosen = featured.length ? featured : await prisma.project.findMany({
         where: publicProjectWhere(), orderBy: [{ publishedAt: "desc" }, { id: "asc" }], select: workCardSelect, take: 3,
       });
-      work = chosen.map((project, index) => toWorkCard(project, locale, index === 0 ? "feature" : undefined));
+      work = chosen.map((project, index) => ({ ...toWorkCard(project, locale, index === 0 ? "feature" : undefined), editCoverHref: `/${locale}/proyecto/${project.id}?editar=ficha` }));
     }
   } catch {
     // The rest of the homepage remains available when the selection cannot load.
   }
 
   let instagramFeedPosts: { id: string; url: string; caption: string | null }[] = [];
-  let instagramHighlightPosts: { id: string; url: string; caption: string | null; coverImageUrl: string | null }[] = [];
+  let instagramHighlightPosts: { id: string; url: string; caption: string | null; coverToken: string | null }[] = [];
   if (instagramEnabled) {
     try {
       const posts = await prisma.instagramPost.findMany({ orderBy: { order: "asc" } });
-      instagramFeedPosts = posts.filter((p) => p.section === "feed");
-      instagramHighlightPosts = posts.filter((p) => p.section === "highlight");
+      instagramFeedPosts = posts.filter((p) => p.section === "feed").map((post) => ({
+        id: post.id, url: post.url, caption: locale === "en" ? post.captionEn || post.caption : post.caption,
+      }));
+      instagramHighlightPosts = await Promise.all(posts.filter((p) => p.section === "highlight").map(async (post) => ({
+        id: post.id, url: post.url, caption: locale === "en" ? post.captionEn || post.caption : post.caption, coverToken: await protectedCover(post.coverImageUrl),
+      })));
     } catch {
       // sin DB disponible
     }
   }
 
-  let updateItems: ResolvedUpdateItem[] = [];
+  let updateItems: UpdateFeedItem[] = [];
   if (updatesFeedEnabled) {
     try {
-      updateItems = await getPublicUpdatesFeed(locale, 12);
+      updateItems = await Promise.all((await getPublicUpdatesFeed(locale, 12)).map(async ({ imageUrl, ...item }) => ({
+        ...item, imageToken: await protectedCover(imageUrl),
+      })));
     } catch {
       // sin DB disponible
     }
@@ -276,6 +292,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
             : "sm:items-start sm:text-left"
       }`}
     >
+      {admin && <AdminEditLink href="/admin/configuracion#inicio" label="Editar textos de Inicio" inline />}
       <Reveal>
         <span className="font-mono text-xs text-accent">
           {heroKicker.toUpperCase()}
@@ -308,6 +325,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
         </div>
       </Reveal>
 
+      {admin && <div className="mb-3"><AdminEditLink href="/admin/configuracion#inicio" label="Editar carrusel" inline /></div>}
       <Carousel
         items={items}
         preset={carouselPreset}
@@ -342,6 +360,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   const colaboradoresSection =
     collaborators.length > 0 ? (
       <section key="colaboradores" className="pb-24">
+        {admin && <AdminEditLink href="/admin/colaboradores" label="Editar colaboradores" inline />}
         <h2 className="mb-12 text-center font-display text-2xl sm:text-3xl">
           {locale === "en" ? "Who I've worked with" : "Con quién trabajé"}
         </h2>
@@ -353,7 +372,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
             </p>
             <div className="flex flex-wrap items-start justify-center gap-x-10 gap-y-8">
               {s.list.map((c) => (
-                <CollaboratorCard key={c.id} collaborator={c} locale={locale} />
+                <CollaboratorCard key={c.id} collaborator={c} locale={locale} admin={admin} />
               ))}
             </div>
           </div>
@@ -365,6 +384,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
     instagramEnabled && (instagramFeedPosts.length > 0 || instagramHighlightPosts.length > 0) ? (
       <InstagramFeed
         key="instagram"
+        admin={admin}
         title={instagramTitle}
         en={locale === "en"}
         handle={instagramHandle}
@@ -378,6 +398,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
     updatesFeedEnabled && updateItems.length > 0 ? (
       <UpdatesFeed
         key="novedades"
+        admin={admin}
         title={updatesFeedTitle}
         items={updateItems}
         locale={locale}
@@ -388,7 +409,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   // Pedido: "dejame acomodar el lugar de novedades también" — ahora
   // Novedades es una sección más del orden, ya no queda fija.
   const sectionsByKey: Record<string, ReactNode> = {
-    seleccion: <SelectedWork key="seleccion" work={work} locale={locale} reel={reel} />,
+    seleccion: <SelectedWork key="seleccion" work={work} locale={locale} reel={reel} admin={admin} />,
     novedades: novedadesSection,
     hero: heroSection,
     categorias: categoriasSection,
@@ -412,7 +433,8 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
               debajo de la barra de timecode, y en las dos scrollea con
               el resto del contenido (a diferencia del modo fijo, que
               vive en FloatingNav). */}
-          <div className="flex justify-center pb-10 pt-2 sm:hidden">
+          <div className="relative flex justify-center pb-10 pt-2 sm:hidden">
+            {admin && <AdminEditLink href="/admin/configuracion#logos" label="Editar logo" />}
             <SiteLogo
               locale={locale}
               noirLogoUrl={embeddedLogo.noirUrl}
@@ -421,7 +443,8 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
               plain
             />
           </div>
-          <div className="hidden pb-4 pt-14 sm:block">
+          <div className="relative hidden pb-4 pt-14 sm:block">
+            {admin && <AdminEditLink href="/admin/configuracion#logos" label="Editar logo" />}
             <SiteLogo
               locale={locale}
               noirLogoUrl={embeddedLogo.noirUrl}

@@ -89,7 +89,7 @@ export default async function ConfiguracionPage() {
       <h1 className="mb-8 font-display text-3xl">Configuración</h1>
 
       {/* --- Logo por tema --- */}
-      <h2 className="mb-1 font-display text-xl">Logo (uno por tema)</h2>
+      <h2 id="logos" className="mb-1 scroll-mt-28 font-display text-xl">Logo (uno por tema)</h2>
       <p className="mb-4 text-sm text-[var(--ink-muted)]">
         Reemplaza el texto "DJEZSHADOW" en la nav — subí uno negro para Noir (fondo claro)
         y uno blanco para Neón (fondo oscuro). PNG con transparencia, horizontal, altura ideal ~120px.
@@ -142,6 +142,7 @@ export default async function ConfiguracionPage() {
       <p className="mb-4 text-sm text-[var(--ink-muted)]">
         Si dejás un campo vacío, se usa el texto actual (el que ves de placeholder).
       </p>
+      <div id="inicio" className="scroll-mt-28" />
       <HeroSettingsForm
         action={updateHeroSettings}
         initial={{
@@ -235,7 +236,7 @@ export default async function ConfiguracionPage() {
       </form>
 
       {/* --- Footer / redes sociales --- */}
-      <h2 className="mb-1 mt-12 font-display text-xl">Footer — redes sociales</h2>
+      <h2 id="redes" className="mb-1 mt-12 scroll-mt-28 font-display text-xl">Footer — redes sociales</h2>
       <p className="mb-4 text-sm text-[var(--ink-muted)]">
         Aparecen al pie de todas las páginas. Dejá vacío el que no uses — no se muestra el ícono.
       </p>
@@ -261,7 +262,7 @@ export default async function ConfiguracionPage() {
         </div>
       </form>
 
-      <h2 className="mb-3 mt-10 font-display text-xl">Trabajos seleccionados</h2>
+      <h2 id="trabajos-seleccionados" className="mb-3 mt-10 scroll-mt-28 font-display text-xl">Trabajos seleccionados</h2>
       <SelectedWorkForm entries={readSelectedEntries(settings.selectedWorkEntries)}
         projects={projects.map((project) => {
           const photos = project.media.filter((item) => item.type === "image" && item.url);
@@ -276,7 +277,7 @@ export default async function ConfiguracionPage() {
           media: project.media.flatMap((item, index) => {
             if (item.type === "image" && !item.url || item.type === "video" && (!item.videoId || !item.videoProvider)) return [];
             const detail = item.type === "image" ? item.altText : `${item.videoProvider} · ${item.videoId}`;
-            return [{ id: item.id, label: [`${item.type === "image" ? "Foto" : "Video"} ${index + 1}`, item.group?.name, detail].filter(Boolean).join(" · ") }];
+            return [{ id: item.id, photo: item.type === "image", label: [`${item.type === "image" ? "Foto" : "Video"} ${index + 1}`, item.group?.name, detail].filter(Boolean).join(" · ") }];
           }),
         }; })}
         instagram={instagram.map((post) => ({

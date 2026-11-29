@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getSiteSettings } from "@/lib/site-settings";
 import { getDictionary, type Locale } from "@/lib/i18n/dictionaries";
+import { AdminEditLink } from "./admin-edit-link";
 
 const icons: Record<string, React.ReactNode> = {
   instagram: (
@@ -31,7 +32,7 @@ const icons: Record<string, React.ReactNode> = {
   ),
 };
 
-export async function Footer({ locale }: { locale: Locale }) {
+export async function Footer({ locale, admin = false }: { locale: Locale; admin?: boolean }) {
   const dict = getDictionary(locale);
   let settings = {
     aboutEnabled: false,
@@ -56,6 +57,7 @@ export async function Footer({ locale }: { locale: Locale }) {
   return (
     <footer className="mt-24 border-t border-[var(--glass-border)] py-10">
       <div className="portfolio-page mx-auto flex max-w-6xl flex-col items-center gap-4 px-6 sm:flex-row sm:justify-between">
+        {admin && <AdminEditLink href="/admin/configuracion#redes" label="Editar pie y redes" inline />}
         <div className="flex items-center gap-4 font-mono text-xs text-[var(--ink-muted)]">
           {settings.aboutEnabled && (
             <Link href={`/${locale}/sobre-mi`} data-cursor="magnetic" className="hover:text-accent">

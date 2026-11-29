@@ -95,7 +95,7 @@ export async function getAutoCandidates(): Promise<AutoCandidate[]> {
     title: "Nuevo post de Instagram",
     titleEn: "New Instagram post",
     description: post.caption,
-    descriptionEn: post.caption,
+    descriptionEn: post.captionEn || post.caption,
     date: post.createdAt,
     href: post.url,
     external: true,

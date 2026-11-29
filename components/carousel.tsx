@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { ProtectedCover } from "./protected-cover";
+import { AdminEditLink } from "./admin-edit-link";
 import { motion } from "framer-motion";
 import { useHorizontalRail } from "@/lib/use-horizontal-rail";
 import { PortfolioDialog } from "./portfolio-dialog";
@@ -16,6 +18,8 @@ export type CarouselItem = {
   /// (fondo, círculo, franja, etc). Sin portada, cada preset cae a un
   /// estilo tipográfico propio.
   coverImageUrl?: string | null;
+  coverToken?: string | null;
+  editHref?: string;
   /// Se calcula en el server a partir del brillo real de la foto de
   /// portada (pendiente del PDF: "que los textos se adapten al fondo").
   /// true = la portada es clara y necesita texto/degradé oscuro; false
@@ -68,6 +72,7 @@ type CarouselProps = {
 };
 
 function ItemWrapper({
+  editHref,
   href,
   comingSoon,
   onComingSoonClick,
@@ -76,6 +81,7 @@ function ItemWrapper({
   children,
 }: {
   href?: string;
+  editHref?: string;
   comingSoon?: boolean;
   onComingSoonClick?: () => void;
   className?: string;
@@ -87,6 +93,7 @@ function ItemWrapper({
     onDragStart: (event: React.DragEvent) => event.preventDefault(),
   };
   const cardClassName = `carousel-cover-card ${className ?? ""}`;
+  function renderItem() {
   if (comingSoon) {
     return (
       <button
@@ -113,6 +120,16 @@ function ItemWrapper({
       {children}
     </div>
   );
+  }
+  return editHref ? <div className="relative shrink-0 snap-start">
+    {renderItem()}
+    <AdminEditLink href={editHref} label="Editar portada de categoría" />
+  </div> : renderItem();
+}
+
+function CarouselCover({ item, className }: { item: CarouselItem; className: string }) {
+  if (item.coverToken) return <ProtectedCover token={item.coverToken} className={className} />;
+  return <img src={item.coverImageUrl ?? undefined} alt="" loading="lazy" decoding="async" draggable={false} className={className} />;
 }
 
 function LockBadge() {
@@ -244,6 +261,7 @@ export function Carousel({
             >
               <ItemWrapper
                 href={item.href}
+                editHref={item.editHref}
                 comingSoon={item.isComingSoon}
                 onComingSoonClick={() => openHint(item)}
                 className="flex w-full items-center justify-between gap-4 py-4 text-left transition-colors hover:text-accent"
@@ -283,6 +301,7 @@ export function Carousel({
             >
               <ItemWrapper
                 href={item.href}
+                editHref={item.editHref}
                 comingSoon={item.isComingSoon}
                 onComingSoonClick={() => openHint(item)}
                 className="flex flex-col items-center gap-2 text-center"
@@ -293,9 +312,9 @@ export function Carousel({
                 >
                   {item.isComingSoon ? (
                     "🔒"
-                  ) : item.coverImageUrl ? (
+                  ) : (item.coverImageUrl || item.coverToken) ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={item.coverImageUrl} loading="lazy" decoding="async" alt="" draggable={false} onContextMenu={(e) => e.preventDefault()} className="absolute inset-0 h-full w-full object-cover" />
+                    <CarouselCover item={item} className="absolute inset-0 h-full w-full object-cover" />
                   ) : (
                     item.code.replace("SC-", "")
                   )}
@@ -333,6 +352,7 @@ export function Carousel({
             >
               <ItemWrapper
                 href={item.href}
+                editHref={item.editHref}
                 comingSoon={item.isComingSoon}
                 onComingSoonClick={() => openHint(item)}
                 style={{ width: "var(--rail-card-width)" }}
@@ -346,15 +366,9 @@ export function Carousel({
                   ))}
                 </div>
                 <div className="relative aspect-[3/4] w-full">
-                  {item.coverImageUrl ? (
+                  {(item.coverImageUrl || item.coverToken) ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={item.coverImageUrl} loading="lazy" decoding="async"
-                      alt=""
-                      draggable={false}
-                      onContextMenu={(e) => e.preventDefault()}
-                      className="h-full w-full object-cover opacity-90 transition-transform duration-500 group-hover:scale-105"
-                    />
+                    <CarouselCover item={item} className="h-full w-full object-cover opacity-90 transition-transform duration-500 group-hover:scale-105" />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center bg-[var(--glass-border)]">
                       <span className="font-mono text-2xl text-white/40">{item.code.replace("SC-", "")}</span>
@@ -398,22 +412,17 @@ export function Carousel({
             >
               <ItemWrapper
                 href={item.href}
+                editHref={item.editHref}
                 comingSoon={item.isComingSoon}
                 onComingSoonClick={() => openHint(item)}
                 style={{ minHeight: (i === 0 ? 220 : 100) * sizeScale }}
                 className="group relative block h-full w-full overflow-hidden rounded-xl text-left"
               >
                 {item.isComingSoon && <LockBadge />}
-                {item.coverImageUrl ? (
+                {(item.coverImageUrl || item.coverToken) ? (
                   <>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={item.coverImageUrl} loading="lazy" decoding="async"
-                      alt=""
-                      draggable={false}
-                      onContextMenu={(e) => e.preventDefault()}
-                      className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
+                    <CarouselCover item={item} className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
                     <div
                       className={`absolute inset-0 bg-gradient-to-t ${item.coverTextDark ? "from-white/90 via-white/15" : "from-black/85 via-black/10"} to-transparent`}
                     />
@@ -423,12 +432,12 @@ export function Carousel({
                 )}
                 <div className="absolute inset-x-0 bottom-0 p-3">
                   <p
-                    className={`font-mono text-[10px] ${item.coverImageUrl ? (item.coverTextDark ? "text-black/70" : "text-white/80") : "text-accent"}`}
+                    className={`font-mono text-[10px] ${(item.coverImageUrl || item.coverToken) ? (item.coverTextDark ? "text-black/70" : "text-white/80") : "text-accent"}`}
                   >
                     {item.isComingSoon ? comingSoonLabel : item.code}
                   </p>
                   <h3
-                    className={`font-display ${i === 0 ? "text-2xl" : "text-sm"} ${item.coverImageUrl ? (item.coverTextDark ? "text-black" : "text-white") : ""}`}
+                    className={`font-display ${i === 0 ? "text-2xl" : "text-sm"} ${(item.coverImageUrl || item.coverToken) ? (item.coverTextDark ? "text-black" : "text-white") : ""}`}
                   >
                     {item.title}
                   </h3>
@@ -452,34 +461,29 @@ export function Carousel({
               <ItemWrapper
                 key={item.id}
                 href={item.href}
+                editHref={item.editHref}
                 comingSoon={item.isComingSoon}
                 onComingSoonClick={() => openHint(item)}
                 style={{ width: "var(--rail-card-width)" }}
                 className={`${cardBg} group/card relative block shrink-0 snap-start overflow-hidden rounded-2xl p-5 text-left ${cardShadow}`}
               >
                 {item.isComingSoon && <LockBadge />}
-                {item.coverImageUrl && (
+                {(item.coverImageUrl || item.coverToken) && (
                   <>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={item.coverImageUrl} loading="lazy" decoding="async"
-                      alt=""
-                      draggable={false}
-                      onContextMenu={(e) => e.preventDefault()}
-                      className="absolute inset-0 h-full w-full object-cover opacity-70 transition-opacity group-hover/card:opacity-90"
-                    />
+                    <CarouselCover item={item} className="absolute inset-0 h-full w-full object-cover opacity-70 transition-opacity group-hover/card:opacity-90" />
                     <div
                       className={`absolute inset-0 bg-gradient-to-t ${item.coverTextDark ? "from-white/85" : "from-black/80"} to-transparent`}
                     />
                   </>
                 )}
                 <span
-                  className={`relative font-mono text-[11px] ${item.coverImageUrl ? (item.coverTextDark ? "text-black/70" : "text-white/80") : "text-accent"}`}
+                  className={`relative font-mono text-[11px] ${(item.coverImageUrl || item.coverToken) ? (item.coverTextDark ? "text-black/70" : "text-white/80") : "text-accent"}`}
                 >
                   {item.isComingSoon ? comingSoonLabel : item.code}
                 </span>
                 <h3
-                  className={`relative mt-1 font-display text-lg ${item.coverImageUrl ? (item.coverTextDark ? "text-black" : "text-white") : ""}`}
+                  className={`relative mt-1 font-display text-lg ${(item.coverImageUrl || item.coverToken) ? (item.coverTextDark ? "text-black" : "text-white") : ""}`}
                 >
                   {item.title}
                 </h3>
@@ -509,6 +513,7 @@ export function Carousel({
             >
               <ItemWrapper
                 href={item.href}
+                editHref={item.editHref}
                 comingSoon={item.isComingSoon}
                 onComingSoonClick={() => openHint(item)}
                 className={`group relative mx-auto block w-full min-w-0 overflow-hidden rounded-2xl text-left sm:w-[var(--split-card-width)] ${effectiveAlign === "left" ? "sm:ml-0" : effectiveAlign === "right" ? "sm:mr-0" : ""}`}
@@ -516,15 +521,9 @@ export function Carousel({
               >
                 {item.isComingSoon && <LockBadge />}
                 <div className="relative aspect-square w-full overflow-hidden">
-                  {item.coverImageUrl ? (
+                  {(item.coverImageUrl || item.coverToken) ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={item.coverImageUrl} loading="lazy" decoding="async"
-                      alt=""
-                      draggable={false}
-                      onContextMenu={(e) => e.preventDefault()}
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
+                    <CarouselCover item={item} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center bg-[var(--glass-border)]">
                       <span className="font-display text-3xl text-[var(--ink-muted)]">{item.code.replace("SC-", "")}</span>
@@ -577,6 +576,7 @@ export function Carousel({
             >
               <ItemWrapper
                 href={item.href}
+                editHref={item.editHref}
                 comingSoon={item.isComingSoon}
                 onComingSoonClick={() => openHint(item)}
                 style={{ "--rot": `${pseudoRotation(i)}deg`, width: 150 * sizeScale } as React.CSSProperties}
@@ -584,9 +584,9 @@ export function Carousel({
               >
                 {item.isComingSoon && <LockBadge />}
                 <div className="relative aspect-square w-full overflow-hidden bg-black/10">
-                  {item.coverImageUrl ? (
+                  {(item.coverImageUrl || item.coverToken) ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={item.coverImageUrl} loading="lazy" decoding="async" alt="" draggable={false} onContextMenu={(e) => e.preventDefault()} className="h-full w-full object-cover" />
+                    <CarouselCover item={item} className="h-full w-full object-cover" />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center">
                       <span className="font-display text-2xl text-black/30">{item.code.replace("SC-", "")}</span>
@@ -627,40 +627,35 @@ export function Carousel({
             >
               <ItemWrapper
                 href={item.href}
+                editHref={item.editHref}
                 comingSoon={item.isComingSoon}
                 onComingSoonClick={() => openHint(item)}
-                style={{ width: "var(--rail-card-width)", minHeight: item.coverImageUrl && !item.isComingSoon ? 220 * sizeScale : undefined }}
-                className={`${cardBg} group relative block overflow-hidden rounded-2xl p-6 text-left ${cardShadow} ${item.coverImageUrl && !item.isComingSoon ? "flex flex-col justify-end" : ""}`}
+                style={{ width: "var(--rail-card-width)", minHeight: (item.coverImageUrl || item.coverToken) && !item.isComingSoon ? 220 * sizeScale : undefined }}
+                className={`${cardBg} group relative block overflow-hidden rounded-2xl p-6 text-left ${cardShadow} ${(item.coverImageUrl || item.coverToken) && !item.isComingSoon ? "flex flex-col justify-end" : ""}`}
               >
                 {item.isComingSoon && <LockBadge />}
-                {item.coverImageUrl && (
+                {(item.coverImageUrl || item.coverToken) && (
                   <>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={item.coverImageUrl} loading="lazy" decoding="async"
-                      alt=""
-                      draggable={false}
-                      onContextMenu={(e) => e.preventDefault()}
-                      className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
+                    <CarouselCover item={item} className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
                     <div
                       className={`absolute inset-0 bg-gradient-to-t ${item.coverTextDark ? "from-white/90 via-white/25" : "from-black/80 via-black/20"} to-transparent`}
                     />
                   </>
                 )}
                 <span
-                  className={`relative font-mono text-[11px] ${item.coverImageUrl ? (item.coverTextDark ? "text-black/70" : "text-white/80") : "text-accent"}`}
+                  className={`relative font-mono text-[11px] ${(item.coverImageUrl || item.coverToken) ? (item.coverTextDark ? "text-black/70" : "text-white/80") : "text-accent"}`}
                 >
                   {item.isComingSoon ? comingSoonLabel : item.code}
                 </span>
                 <h3
-                  className={`relative mt-2 font-display text-xl ${item.coverImageUrl ? (item.coverTextDark ? "text-black" : "text-white") : ""}`}
+                  className={`relative mt-2 font-display text-xl ${(item.coverImageUrl || item.coverToken) ? (item.coverTextDark ? "text-black" : "text-white") : ""}`}
                 >
                   {item.title}
                 </h3>
                 {item.subtitle && !item.isComingSoon && (
                   <p
-                    className={`relative mt-1 text-sm ${item.coverImageUrl ? (item.coverTextDark ? "text-black/70" : "text-white/80") : "text-[var(--ink-muted)]"}`}
+                    className={`relative mt-1 text-sm ${(item.coverImageUrl || item.coverToken) ? (item.coverTextDark ? "text-black/70" : "text-white/80") : "text-[var(--ink-muted)]"}`}
                   >
                     {item.subtitle}
                   </p>

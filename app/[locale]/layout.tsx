@@ -5,6 +5,7 @@ import { Footer } from "@/components/footer";
 import { RandomExifCapsule } from "@/components/random-exif-capsule";
 import { KonamiEasterEgg } from "@/components/konami-easter-egg";
 import { MobileViewportWidth } from "@/components/mobile-viewport-width";
+import { isAdmin } from "@/lib/private-albums";
 
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
@@ -19,13 +20,14 @@ export default async function LocaleLayout({
 }) {
   const { locale: rawLocale } = await params;
   const locale: Locale = rawLocale === "en" ? "en" : "es";
+  const admin = await isAdmin();
   return (
     <div className="djez-public-layout djez-content-offset flex min-h-screen w-full min-w-0 flex-col">
       <MobileViewportWidth />
       <SetHtmlLang locale={locale} />
-      <FloatingNav locale={locale} />
+      <FloatingNav locale={locale} admin={admin} />
       <div className="djez-public-content w-full min-w-0 flex-1">{children}</div>
-      <Footer locale={locale} />
+      <Footer locale={locale} admin={admin} />
       <RandomExifCapsule />
       <KonamiEasterEgg locale={locale} />
     </div>

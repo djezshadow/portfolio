@@ -7,10 +7,12 @@ export function CoverImageForm({
   action,
   currentUrl,
   label,
+  existingPhotos = [],
 }: {
   action: (formData: FormData) => Promise<void>;
   currentUrl: string | null;
   label: string;
+  existingPhotos?: { id: string; label: string }[];
 }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -58,6 +60,13 @@ export function CoverImageForm({
       )}
 
       <div className="flex flex-wrap items-center gap-3">
+        {!!existingPhotos.length && <label className="block w-full text-sm">
+          Elegir una foto ya cargada
+          <select name="mediaId" className="mt-1 block w-full rounded-lg border border-[var(--glass-border)] bg-[var(--bg)] px-3 py-2">
+            <option value="">Mantener la portada actual</option>
+            {existingPhotos.map((photo) => <option key={photo.id} value={photo.id}>{photo.label}</option>)}
+          </select>
+        </label>}
         <input type="file" name="image" accept="image/*" className="font-mono text-sm" />
         <button
           type="submit"

@@ -11,6 +11,11 @@ export default async function EditCategoryPage({ params }: { params: Promise<{ i
   const { id } = await params;
   const category = await prisma.category.findUnique({ where: { id }, include: { style: true } });
   if (!category) notFound();
+  const photos = await prisma.media.findMany({
+    where: { type: "image", url: { not: "" }, project: { categories: { some: { categoryId: id } } } },
+    orderBy: [{ project: { title: "asc" } }, { order: "asc" }, { id: "asc" }],
+    select: { id: true, altText: true, project: { select: { title: true } } },
+  });
 
   const action = updateCategory.bind(null, category.id);
   const removeAction = deleteCategory.bind(null, category.id);
@@ -27,11 +32,12 @@ export default async function EditCategoryPage({ params }: { params: Promise<{ i
         />
       </div>
 
-      <div className="mb-8">
+      <div id="portada" className="mb-8 scroll-mt-28">
         <CoverImageForm
           action={coverAction}
           currentUrl={category.coverImageUrl}
-          label="Portada de esta categoría (item #17) — se usa en el carrusel de la home"
+          label="Portada de esta categoría en Inicio"
+          existingPhotos={photos.map((photo, index) => ({ id: photo.id, label: `${photo.project.title} · ${photo.altText || `Foto ${index + 1}`}` }))}
         />
       </div>
 

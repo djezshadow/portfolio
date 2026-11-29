@@ -7,7 +7,7 @@ import { isAdmin } from "@/lib/private-albums";
 import { prisma } from "@/lib/prisma";
 import { parseVideoUrl } from "@/lib/video-url";
 import { isManagedBlob } from "@/lib/managed-blob";
-import { readSelectedEntries, type SelectedEntry } from "@/lib/selected-entries";
+import { isSelectedWorkDate, readSelectedEntries, type SelectedEntry } from "@/lib/selected-entries";
 
 function managedCover(url: string) {
   return isManagedBlob(url) && new URL(url).pathname.startsWith("/selected-work/");
@@ -22,10 +22,14 @@ export async function saveSelectedEntries(data: FormData) {
     if (kind !== "project" && kind !== "instagram" && kind !== "youtube") continue;
     const raw = String(data.get(`value-${index}`) ?? "").trim();
     const title = String(data.get(`title-${index}`) ?? "").trim().slice(0, 100);
+    const titleEn = String(data.get(`titleEn-${index}`) ?? "").trim().slice(0, 100);
+    const workDate = String(data.get(`workDate-${index}`) ?? "").trim();
+    if (workDate && !isSelectedWorkDate(workDate)) return { error: `Revisá la fecha de la posición ${index + 1}.` };
     const internalName = String(data.get(`internalName-${index}`) ?? "").trim().slice(0, 80);
     if (!raw) return { error: `Completá el contenido de la posición ${index + 1}.` };
     let value = raw;
     let mediaId: string | undefined;
+    let coverMediaId: string | undefined;
     if (kind === "youtube") {
       const video = parseVideoUrl(raw);
       if (video?.provider !== "youtube") return { error: `Ingresá un enlace válido de YouTube en la posición ${index + 1}.` };
@@ -48,6 +52,14 @@ export async function saveSelectedEntries(data: FormData) {
         if (!media) return { error: `Elegí una foto o un video del proyecto en la posición ${index + 1}.` };
         mediaId = media.id;
       }
+      const requestedCover = String(data.get(`coverMedia-${index}`) ?? "").trim();
+      if (requestedCover) {
+        const photo = await prisma.media.findFirst({
+          where: { id: requestedCover, projectId: value, type: "image", url: { not: "" } }, select: { id: true },
+        });
+        if (!photo) return { error: `La portada de la posición ${index + 1} debe ser una foto de ese proyecto.` };
+        coverMediaId = photo.id;
+      }
     }
     const key = `${kind}:${value}`;
     if (keys.has(key)) return { error: "Elegí un contenido distinto para cada posición." };
@@ -57,7 +69,7 @@ export async function saveSelectedEntries(data: FormData) {
       return { error: `La portada de la posición ${index + 1} es demasiado pesada. Probá con otro archivo.` };
     }
     pending.push({
-      entry: { kind, value, ...(title ? { title } : {}), ...(internalName ? { internalName } : {}), ...(mediaId ? { mediaId } : {}) },
+      entry: { kind, value, ...(title ? { title } : {}), ...(titleEn ? { titleEn } : {}), ...(workDate ? { workDate } : {}), ...(internalName ? { internalName } : {}), ...(mediaId ? { mediaId } : {}), ...(coverMediaId ? { coverMediaId } : {}) },
       file: file instanceof File && file.size ? file : undefined,
       remove: data.get(`removeCover-${index}`) === "on",
     });
@@ -68,7 +80,7 @@ export async function saveSelectedEntries(data: FormData) {
   const entries: SelectedEntry[] = [];
   try {
     for (const { entry, file, remove } of pending) {
-      let coverUrl = remove ? undefined : previous.find((item) => item.kind === entry.kind && item.value === entry.value)?.coverUrl;
+      let coverUrl = remove || entry.coverMediaId ? undefined : previous.find((item) => item.kind === entry.kind && item.value === entry.value)?.coverUrl;
       if (file) {
         const webp = await sharp(Buffer.from(await file.arrayBuffer()), { limitInputPixels: 20_000_000 })
           .rotate().resize({ width: 1920, height: 1920, fit: "inside", withoutEnlargement: true })
@@ -76,6 +88,7 @@ export async function saveSelectedEntries(data: FormData) {
         const blob = await put("selected-work/cover.webp", webp, { access: "public", contentType: "image/webp", addRandomSuffix: true });
         coverUrl = blob.url;
         uploaded.push(blob.url);
+        delete entry.coverMediaId;
       }
       entries.push(coverUrl ? { ...entry, coverUrl } : entry);
     }

@@ -1,4 +1,5 @@
 import { LocaleLink } from "@/components/locale-link";
+import { AdminEditLink } from "./admin-edit-link";
 import { prisma } from "@/lib/prisma";
 import { loc, locOrNull } from "@/lib/i18n/content";
 import { getDictionary, type Locale } from "@/lib/i18n/dictionaries";
@@ -9,7 +10,7 @@ import { NavLinksDesktop } from "@/components/nav-links-desktop";
 import { getSiteSettings } from "@/lib/site-settings";
 import { getProfile } from "@/lib/profile";
 
-export async function FloatingNav({ locale }: { locale: Locale }) {
+export async function FloatingNav({ locale, admin = false }: { locale: Locale; admin?: boolean }) {
   const dict = getDictionary(locale);
   const otherLocale = locale === "es" ? "en" : "es";
   let categories: {
@@ -174,7 +175,7 @@ export async function FloatingNav({ locale }: { locale: Locale }) {
       {/* Logo de todas las páginas: en flujo en celular y fijo en escritorio. */}
       {logos.logoFloating && (
         <>
-          <div className="mx-auto flex w-full max-w-6xl justify-center px-6 pb-10 pt-2 sm:hidden">
+          <div className="relative mx-auto flex w-full max-w-6xl justify-center px-6 pb-10 pt-2 sm:hidden">
             <SiteLogo
               locale={locale}
               noirLogoUrl={logos.logoNoirUrl}
@@ -182,6 +183,7 @@ export async function FloatingNav({ locale }: { locale: Locale }) {
               size={logos.logoSizeMobile}
               plain
             />
+            {admin && <div className="relative w-10"><AdminEditLink href="/admin/configuracion#logos" label="Editar logo" /></div>}
           </div>
           <div className="fixed left-4 top-14 z-[100] hidden sm:flex">
             <SiteLogo
@@ -191,6 +193,7 @@ export async function FloatingNav({ locale }: { locale: Locale }) {
               size={logos.logoSize}
               plain
             />
+            {admin && <AdminEditLink href="/admin/configuracion#logos" label="Editar logo" />}
           </div>
         </>
       )}

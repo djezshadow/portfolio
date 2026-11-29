@@ -7,7 +7,7 @@ import { SubmitButton } from "./submit-button";
 import { getVideoThumbnail, parseVideoUrl } from "@/lib/video-url";
 import { compressImageForUpload } from "@/lib/compress-image";
 
-type Option = { id: string; label: string; detail: string; poster: string | null; editUrl?: string; originalUrl?: string; media?: { id: string; label: string }[] };
+type Option = { id: string; label: string; detail: string; poster: string | null; editUrl?: string; originalUrl?: string; media?: { id: string; label: string; photo: boolean }[] };
 const field = "block w-full min-w-0 rounded-lg border border-[var(--glass-border)] bg-[var(--bg)] px-3 py-2 text-sm";
 
 export function SelectedWorkForm({ entries, projects, instagram }: {
@@ -67,7 +67,7 @@ export function SelectedWorkForm({ entries, projects, instagram }: {
       const reference = kind ? getReference(kind, value) : undefined;
       const contentId = reference?.id ?? (kind === "youtube" ? "" : value);
       const saved = entries.find((entry) => entry.kind === kind && entry.value === contentId);
-      return <fieldset key={index} className="space-y-2 rounded-lg border border-[var(--glass-border)] p-3">
+      return <fieldset key={index} id={`seleccion-${index + 1}`} className="scroll-mt-28 space-y-2 rounded-lg border border-[var(--glass-border)] p-3">
       <legend className="px-2 text-sm">{index === 0 ? "Portada principal" : `Trabajo ${index + 1}`}
         {saved?.internalName ? ` · ${saved.internalName}` : ""}</legend>
       <label className="block text-sm">Origen
@@ -121,11 +121,24 @@ export function SelectedWorkForm({ entries, projects, instagram }: {
           <label className="block text-sm">Nombre clave (solo en Admin)
             <input name={`internalName-${index}`} maxLength={80} defaultValue={saved?.internalName ?? ""} className={field} />
           </label>
-          <label className="block text-sm">Título público en Inicio (opcional)
+          <label className="block text-sm">Título público en Inicio (ES, opcional)
             <input name={`title-${index}`} maxLength={100} defaultValue={saved?.title ?? ""} className={field} />
+          </label>
+          <label className="block text-sm">Título público en Inicio (EN, opcional)
+            <input name={`titleEn-${index}`} maxLength={100} defaultValue={saved?.titleEn ?? ""} className={field} />
+          </label>
+          <label className="block text-sm">Fecha en que se hizo (opcional)
+            <input type="date" name={`workDate-${index}`} defaultValue={saved?.workDate ?? ""} className={field} />
           </label>
         </div>
         <div key={`cover:${contentId}`} className="space-y-2 rounded-lg border border-[var(--glass-border)] p-3">
+          {kind === "project" && reference?.media?.some((item) => item.photo) && <label className="block text-sm">
+            Usar una foto del proyecto como portada
+            <select name={`coverMedia-${index}`} className={field} defaultValue={saved?.coverMediaId ?? ""}>
+              <option value="">Mantener la portada personalizada o automática</option>
+              {reference.media.filter((item) => item.photo).map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+            </select>
+          </label>}
           <label className="block text-sm">
             Portada personalizada
             <input type="file" name={`cover-${index}`} accept="image/jpeg,image/png,image/webp" className="mt-1 block w-full text-sm" />

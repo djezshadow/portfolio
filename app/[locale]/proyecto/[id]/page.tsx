@@ -7,9 +7,13 @@ import { formatDateRange } from "@/lib/date-range";
 import { loc, locOrNull } from "@/lib/i18n/content";
 import { prisma } from "@/lib/prisma";
 import { projectPoster, publicProjectWhere } from "@/lib/public-projects";
+import { isAdmin } from "@/lib/private-albums";
+import { ProjectQuickEdit } from "@/components/project-quick-edit";
+import { protectedCover } from "@/lib/protected-cover";
+import { ProtectedCover } from "@/components/protected-cover";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
-type PageProps = Props & { searchParams: Promise<{ media?: string | string[] }> };
+type PageProps = Props & { searchParams: Promise<{ media?: string | string[]; editar?: string }> };
 export const dynamic = "force-dynamic";
 
 const findProject = cache((id: string) => prisma.project.findFirst({
@@ -37,9 +41,8 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
   const { id, locale: language } = await params;
   const locale = language === "en" ? "en" : "es";
   const en = locale === "en";
-  const project = await findProject(id);
+  const [project, admin, { media: requested, editar }] = await Promise.all([findProject(id), isAdmin(), searchParams]);
   if (!project) notFound();
-  const { media: requested } = await searchParams;
   const direct = typeof requested === "string" ? project.media.find((item) => item.id === requested &&
     (item.type === "image" ? Boolean(item.url) : Boolean(item.videoProvider && item.videoId))) : undefined;
   const title = loc(project.title, project.titleEn, locale);
@@ -48,15 +51,27 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
   const behindScenes = locOrNull(project.behindScenes, project.behindScenesEn, locale);
   const category = project.categories[0]?.category;
   const poster = projectPoster([...project.media].sort((a, b) => Number(b.isThumbnail) - Number(a.isThumbnail)), "feature");
+  const cover = await protectedCover(poster);
+  const photos = admin ? project.media.filter((item) => item.type === "image" && item.url).map((item, index) => ({
+    id: item.id, label: item.altText || `Foto ${index + 1}`, selected: item.isThumbnail,
+    src: item.bakedThumbUrl || `/api/media/${item.id}?w=200`,
+  })) : [];
+  const fields = {
+    title: project.title, titleEn: project.titleEn, role: project.role, roleEn: project.roleEn,
+    description: project.description, descriptionEn: project.descriptionEn,
+    behindScenes: project.behindScenes, behindScenesEn: project.behindScenesEn,
+  };
   return <article className="portfolio-page mx-auto max-w-6xl space-y-8 px-6 py-10 sm:space-y-12">
     <Link href={category ? `/${locale}/categoria/${category.slug}` : `/${locale}`} className="inline-flex min-h-11 items-center text-sm text-accent hover:underline">
       {category ? loc(category.name, category.nameEn, locale) : (en ? "Home" : "Inicio")}
     </Link>
     <header className="grid items-center gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-      {poster && <div className="overflow-hidden rounded-2xl bg-neutral-900">
-        <img src={poster} alt="" fetchPriority="high" className="aspect-[4/3] w-full object-cover" />
+      {cover && <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-neutral-900">
+        <ProtectedCover token={cover} eager className="absolute inset-0 h-full w-full object-cover" />
+        {admin && <ProjectQuickEdit id={id} fields={fields} photos={photos} cover />}
       </div>}
       <div className="space-y-4">
+        {admin && <ProjectQuickEdit id={id} fields={fields} photos={photos} initiallyOpen={editar === "ficha"} />}
         {role && <p className="font-mono text-xs uppercase tracking-widest text-accent">{role}</p>}
         <h1 className="break-words font-display text-4xl leading-tight sm:text-6xl">{title}</h1>
         {description && <p className="whitespace-pre-line text-[var(--ink-muted)]">{description}</p>}

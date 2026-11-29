@@ -2,11 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { PortfolioDialog } from "./portfolio-dialog";
+import { AdminEditLink } from "./admin-edit-link";
+import { ProtectedCover } from "./protected-cover";
 import Link from "next/link";
 import { useHorizontalRail } from "@/lib/use-horizontal-rail";
 import type { ResolvedUpdateItem } from "@/lib/updates-feed";
 
-export type UpdateFeedItem = ResolvedUpdateItem;
+export type UpdateFeedItem = Omit<ResolvedUpdateItem, "imageUrl"> & { imageToken: string | null };
 
 const GAP_PX = 16;
 
@@ -15,11 +17,13 @@ export function UpdatesFeed({
   items,
   locale,
   visibleCount = 3,
+  admin = false,
 }: {
   title: string;
   items: UpdateFeedItem[];
   locale: string;
   visibleCount?: number;
+  admin?: boolean;
 }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const rail = useHorizontalRail({ mouse: true });
@@ -79,7 +83,10 @@ export function UpdatesFeed({
           .djez-updates-card { width: ${desktopWidth}; }
         }
       `}</style>
-      <p className="mb-3 text-center font-mono text-[10px] uppercase tracking-widest text-[var(--ink-muted)] sm:text-left">{title}</p>
+      <div className="mb-3 flex items-center justify-center gap-3 sm:justify-between">
+        <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--ink-muted)]">{title}</p>
+        {admin && <AdminEditLink href="/admin/novedades" label="Editar Novedades" inline />}
+      </div>
       <div
         ref={trackRef}
         {...rail}
@@ -93,15 +100,10 @@ export function UpdatesFeed({
         {items.map((item) => {
           const content = (
             <>
-              {item.imageUrl ? (
+              {item.imageToken ? (
                 <>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={item.imageUrl}
-                    alt=""
-                    draggable={false}
-                    loading="lazy"
-                    decoding="async"
+                  <ProtectedCover
+                    token={item.imageToken}
                     className="absolute inset-0 h-full w-full object-cover"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />

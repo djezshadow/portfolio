@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { AdminEditLink } from "./admin-edit-link";
 import { AnimatePresence } from "framer-motion";
 import { PortfolioDialog } from "./portfolio-dialog";
 import type { Prisma } from "@prisma/client";
@@ -11,10 +12,9 @@ import { categoryStyleToCSS } from "@/lib/category-style";
 import { loc, locOrNull } from "@/lib/i18n/content";
 import { formatDateRange } from "@/lib/date-range";
 import type { Locale } from "@/lib/i18n/dictionaries";
-import { getVideoThumbnail } from "@/lib/video-url";
 import { ProjectLightbox } from "./project-lightbox";
 import { Reveal } from "./reveal";
-import Image from "next/image";
+import { ProtectedCover } from "./protected-cover";
 
 type CategoryWithData = Prisma.CategoryGetPayload<{
   include: {
@@ -35,11 +35,13 @@ type Dict = {
 
 export function CategoryView({
   category,
+  coverTokens,
   isPreview = false,
   dict,
   locale,
 }: {
   category: CategoryWithData;
+  coverTokens: Record<string, string | null>;
   isPreview?: boolean;
   dict: Dict;
   locale: Locale;
@@ -86,6 +88,7 @@ export function CategoryView({
           </div>
         )}
         <Reveal className="text-center sm:text-left">
+          {isPreview && <div className="mb-3"><AdminEditLink href={`/admin/categorias/${category.id}#portada`} label="Editar categoría" inline /></div>}
           <span className="font-mono text-[11px] text-[var(--ink-muted)]">
             {resolvedTheme === "neon" ? "NEÓN" : "NOIR"} · {category.themeMode === "auto" ? "AUTO" : "MANUAL"}
           </span>
@@ -102,6 +105,7 @@ export function CategoryView({
             const dateLabel = formatDateRange(project.dateStart, project.dateEnd, project.isOngoing, locale);
             const extraCount = project.media.length - 1;
             const coverMedia = project.media.find((m) => m.isThumbnail) ?? project.media[0];
+            const cover = coverTokens[project.id];
 
             return (
               <Reveal key={project.id} delay={i * 0.05}>
@@ -114,22 +118,15 @@ export function CategoryView({
                     )}
                     {coverMedia?.type === "video" && coverMedia.videoProvider && coverMedia.videoId ? (
                       <div className="relative grid aspect-video place-items-center bg-black/30">
-                        {coverMedia.videoProvider === "youtube" && (
-                          <img src={getVideoThumbnail("youtube", coverMedia.videoId) ?? undefined} alt="" loading="lazy"
+                        {cover && (
+                          <ProtectedCover token={cover}
                             className="absolute inset-0 h-full w-full object-cover" />
                         )}
                         <span aria-hidden className="relative rounded-full bg-black/70 px-4 py-2 text-white">▶</span>
                       </div>
-                    ) : coverMedia?.url ? (
+                    ) : cover ? (
                       <div className="relative aspect-video w-full">
-                        <Image
-                          src={coverMedia.bakedThumbUrl || `/api/media/${coverMedia.id}?w=800`}
-                          alt={title}
-                          fill
-                          className="object-cover motion-safe:transition-transform motion-safe:group-hover:scale-[1.03]"
-                          sizes="(max-width: 640px) 100vw, 50vw"
-                          unoptimized
-                        />
+                        <ProtectedCover token={cover} className="absolute inset-0 h-full w-full object-cover motion-safe:transition-transform motion-safe:group-hover:scale-[1.03]" />
                       </div>
                     ) : null}
 
@@ -165,6 +162,7 @@ export function CategoryView({
                     onClick={() => project.isComingSoon
                       ? setHintOpen({ title, hint: locOrNull(project.comingSoonHint, project.comingSoonHintEn, locale) })
                       : setOpenProjectId(project.id)} />
+                  {isPreview && <AdminEditLink href={`/admin/proyectos/${project.id}#portada-proyecto`} label="Editar portada y proyecto" />}
                 </article>
               </Reveal>
             );

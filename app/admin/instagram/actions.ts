@@ -77,6 +77,7 @@ export async function addInstagramPost(formData: FormData): Promise<{ ok: boolea
   const url = normalized.url;
   const title = (formData.get("title") as string)?.trim() || null;
   const caption = (formData.get("caption") as string)?.trim() || null;
+  const captionEn = String(formData.get("captionEn") ?? "").trim() || null;
   const image = formData.get("image") as File | null;
 
   if (section === "highlight" && (!image || image.size === 0)) {
@@ -106,7 +107,7 @@ export async function addInstagramPost(formData: FormData): Promise<{ ok: boolea
     // Devolviendo el error como dato normal (no como excepción), Next lo
     // deja pasar tal cual lo escribimos.
     const count = await prisma.instagramPost.count({ where: { section } });
-    await prisma.instagramPost.create({ data: { url, title, caption, section, order: count, coverImageUrl } });
+    await prisma.instagramPost.create({ data: { url, title, caption, captionEn, section, order: count, coverImageUrl } });
   } catch (err) {
     console.error("Error en addInstagramPost:", err);
     // P2021 = "la tabla no existe" — el caso más probable si acabás de
@@ -141,6 +142,7 @@ export async function updateInstagramPost(postId: string, formData: FormData): P
   const url = normalized.url;
   const title = (formData.get("title") as string)?.trim() || null;
   const caption = (formData.get("caption") as string)?.trim() || null;
+  const captionEn = String(formData.get("captionEn") ?? "").trim() || null;
   const image = formData.get("image") as File | null;
 
   let coverImageUrl = current.coverImageUrl;
@@ -157,7 +159,7 @@ export async function updateInstagramPost(postId: string, formData: FormData): P
       return { ok: false, error: "Las destacadas necesitan una foto de portada (círculo)." };
     }
 
-    await prisma.instagramPost.update({ where: { id: postId }, data: { url, title, caption, coverImageUrl } });
+    await prisma.instagramPost.update({ where: { id: postId }, data: { url, title, caption, captionEn, coverImageUrl } });
     if (current.coverImageUrl && current.coverImageUrl !== coverImageUrl) {
       await del(current.coverImageUrl).catch((error) => console.error("No se pudo borrar la portada anterior de Instagram:", error));
     }

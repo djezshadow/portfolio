@@ -528,6 +528,7 @@ model InstagramPost {
   /// orientarme en admin").
   title     String?
   caption   String?
+  captionEn String?
   section   String   @default("feed") // feed | highlight
   order     Int      @default(0)
   createdAt DateTime @default(now())

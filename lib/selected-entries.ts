@@ -2,8 +2,11 @@ export type SelectedEntry = {
   kind: "project" | "instagram" | "youtube";
   value: string;
   title?: string;
+  titleEn?: string;
   internalName?: string;
   coverUrl?: string;
+  coverMediaId?: string;
+  workDate?: string;
   mediaId?: string;
 };
 
@@ -14,9 +17,18 @@ export function readSelectedEntries(input: unknown): SelectedEntry[] {
     return [{
       kind: entry.kind, value: entry.value,
       title: typeof entry.title === "string" ? entry.title : undefined,
+      titleEn: typeof entry.titleEn === "string" ? entry.titleEn : undefined,
       internalName: typeof entry.internalName === "string" ? entry.internalName : undefined,
       coverUrl: typeof entry.coverUrl === "string" ? entry.coverUrl : undefined,
+      coverMediaId: entry.kind === "project" && typeof entry.coverMediaId === "string" ? entry.coverMediaId : undefined,
+      workDate: isSelectedWorkDate(entry.workDate) ? entry.workDate : undefined,
       mediaId: entry.kind === "project" && typeof entry.mediaId === "string" ? entry.mediaId : undefined,
     }];
   });
+}
+
+export function isSelectedWorkDate(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value + "T00:00:00Z");
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }

@@ -250,7 +250,7 @@ export default async function EditProjectPage({ params }: { params: Promise<{ id
         </div>
 
         {project.media.length > 0 && (
-          <div className="glass space-y-3 rounded-2xl p-4">
+          <div id="portada-proyecto" className="glass scroll-mt-28 space-y-3 rounded-2xl p-4">
             <p className="font-mono text-xs text-[var(--ink-muted)]">
               Media actual — arrastrá una foto para reordenarla (en celular o con teclado, usá las
               flechitas de cada una).

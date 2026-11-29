@@ -4,6 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { PortfolioDialog } from "./portfolio-dialog";
+import { AdminEditLink } from "./admin-edit-link";
 
 type Participant = {
   id: string;
@@ -27,10 +28,12 @@ export function CollaboratorCard({
   collaborator,
   size = "md",
   locale = "es",
+  admin = false,
 }: {
   collaborator: Collaborator;
   size?: "sm" | "md";
   locale?: "es" | "en";
+  admin?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const participants = collaborator.participants ?? [];
@@ -41,7 +44,7 @@ export function CollaboratorCard({
   const itemWidth = size === "sm" ? "w-16" : "w-24 sm:w-28";
 
   return (
-    <>
+    <div className="relative">
       <button
         type="button"
         aria-haspopup="dialog"
@@ -67,6 +70,7 @@ export function CollaboratorCard({
           </span>
         )}
       </button>
+      {admin && <AdminEditLink href={`/admin/colaboradores/${collaborator.id}`} label="Editar colaborador" />}
 
       {open && <PortfolioDialog title={collaborator.name} quiet onClose={() => setOpen(false)} closeLabel={locale === "en" ? "Close" : "Cerrar"}>
               <div className="w-full space-y-2">
@@ -147,6 +151,6 @@ export function CollaboratorCard({
               )}
 
       </PortfolioDialog>}
-    </>
+    </div>
   );
 }

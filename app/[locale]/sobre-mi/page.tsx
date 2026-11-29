@@ -1,4 +1,7 @@
-import Image from "next/image";
+import { isAdmin } from "@/lib/private-albums";
+import { AdminEditLink } from "@/components/admin-edit-link";
+import { ProtectedCover } from "@/components/protected-cover";
+import { protectedCover } from "@/lib/protected-cover";
 import { notFound } from "next/navigation";
 import { getSiteSettings } from "@/lib/site-settings";
 import { loc, locOrNull } from "@/lib/i18n/content";
@@ -18,7 +21,7 @@ export default async function AboutMePage({
   const { locale: rawLocale } = await params;
   const locale: Locale = rawLocale === "en" ? "en" : "es";
 
-  const settings = await getSiteSettings();
+  const [settings, admin] = await Promise.all([getSiteSettings(), isAdmin()]);
   if (!settings.aboutEnabled) notFound();
 
   const profile = await getProfile();
@@ -26,9 +29,11 @@ export default async function AboutMePage({
   const title = loc(settings.aboutTitle || (locale === "en" ? "About me" : "Sobre mí"), settings.aboutTitleEn, locale);
   const content = locOrNull(settings.aboutContent, settings.aboutContentEn, locale) ?? "";
   const html = markdownToHtml(content);
+  const cover = await protectedCover(settings.aboutImageUrl);
 
   return (
     <div className="portfolio-page mx-auto max-w-3xl px-6 py-16">
+      {admin && <AdminEditLink href="/admin/sobre-mi" label="Editar Sobre mí (ES y EN)" inline />}
       {(settings.aboutCustomCss || settings.aboutCustomCssNeon) && (
         // CSS propio del admin (item #21), separado por tema (pendiente
         // del PDF: "separar el CSS en dos cuadros NOIR/NEON") — cada
@@ -65,10 +70,11 @@ export default async function AboutMePage({
         </Reveal>
       )}
 
-      {settings.aboutImageUrl && (
+      {cover && (
         <Reveal delay={0.1}>
           <div className="relative mx-auto mt-10 aspect-[4/3] w-full max-w-md overflow-hidden rounded-2xl">
-            <Image src={settings.aboutImageUrl} alt={title} fill className="object-cover" />
+            <ProtectedCover token={cover} className="absolute inset-0 h-full w-full object-cover" />
+            {admin && <AdminEditLink href="/admin/sobre-mi" label="Editar foto de Sobre mí" />}
           </div>
         </Reveal>
       )}

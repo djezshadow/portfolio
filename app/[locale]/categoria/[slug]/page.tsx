@@ -8,6 +8,8 @@ import { notFound } from "next/navigation";
 import { verifySessionToken, SESSION_COOKIE_NAME } from "@/lib/auth";
 import { getDictionary, type Locale } from "@/lib/i18n/dictionaries";
 import { loc, locOrNull } from "@/lib/i18n/content";
+import { getVideoThumbnail } from "@/lib/video-url";
+import { protectedCover } from "@/lib/protected-cover";
 
 function normalizeLocale(raw: string): Locale {
   return raw === "en" ? "en" : "es";
@@ -119,10 +121,17 @@ export default async function CategoryPage({
       },
     })),
   };
+  const coverTokens = Object.fromEntries(await Promise.all(publicMediaCategory.projects.map(async ({ project }) => {
+    const media = project.media.find((item) => item.isThumbnail) ?? project.media[0];
+    const source = media?.type === "image" && media.url
+      ? media.bakedThumbUrl ?? `/api/project-cover/${media.id}?size=card`
+      : media?.videoProvider && media.videoId ? getVideoThumbnail(media.videoProvider, media.videoId) : null;
+    return [project.id, await protectedCover(source)];
+  })));
 
   return (
     <Suspense fallback={null}>
-      <CategoryView category={publicMediaCategory} isPreview={isAdmin} dict={dict} locale={locale} />
+      <CategoryView category={publicMediaCategory} coverTokens={coverTokens} isPreview={isAdmin} dict={dict} locale={locale} />
     </Suspense>
   );
 }

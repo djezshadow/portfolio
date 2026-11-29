@@ -8,6 +8,7 @@ type Post = {
   url: string;
   title: string | null;
   caption: string | null;
+  captionEn: string | null;
   section: string;
   coverImageUrl: string | null;
 };
@@ -199,9 +200,11 @@ export function InstagramPostsPanel({
                     <input
                       name="caption"
                       defaultValue={p.caption ?? ""}
-                      placeholder="Descripción corta (opcional)"
+                      placeholder="Descripción corta (ES)"
                       className="min-w-[10rem] flex-1 rounded-lg border border-[var(--glass-border)] bg-transparent px-2 py-1.5 text-sm"
                     />
+                    <input name="captionEn" defaultValue={p.captionEn ?? ""} placeholder="Descripción corta (EN)"
+                      className="min-w-[10rem] flex-1 rounded-lg border border-[var(--glass-border)] bg-transparent px-2 py-1.5 text-sm" />
                     {(
                       <label className="flex items-center gap-2 font-mono text-[11px] text-[var(--ink-muted)]">
                         {isHighlight ? "Reemplazar portada" : "Portada para Trabajos seleccionados (opcional)"}
@@ -258,9 +261,11 @@ export function InstagramPostsPanel({
           )}
           <input
             name="caption"
-            placeholder="Descripción corta (opcional)"
+            placeholder="Descripción corta (ES)"
             className="min-w-[10rem] flex-1 rounded-lg border border-[var(--glass-border)] bg-transparent px-2 py-1.5 text-sm"
           />
+          <input name="captionEn" placeholder="Descripción corta (EN)"
+            className="min-w-[10rem] flex-1 rounded-lg border border-[var(--glass-border)] bg-transparent px-2 py-1.5 text-sm" />
           <button
             type="submit"
             data-cursor="magnetic"

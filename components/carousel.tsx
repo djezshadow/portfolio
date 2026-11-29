@@ -193,12 +193,6 @@ export function Carousel({
   const cardGlass = style?.glass ?? true;
   const cardShadow = style?.shadow ? "shadow-[0_12px_30px_rgba(0,0,0,0.35)]" : "shadow-none";
   const cardBg = cardGlass ? "glass" : style?.background === "surface" ? "bg-[var(--glass-border)]" : "bg-transparent";
-  // Clases de alineación — flexJustify para presets con fila flex,
-  // gridJustify para los que usan grid (justify-items en vez de
-  // justify-content, porque en grid las columnas tienen ancho fijo y lo
-  // que hay que mover es el bloque de columnas dentro del contenedor).
-  // Polaroid ya centraba por defecto antes de que existiera esta opción
-  // — si nadie toca "align", que siga viéndose igual que siempre.
   const effectiveAlign = style?.align ?? (preset === "polaroid" ? "center" : "left");
   const alignFlex =
     effectiveAlign === "center" ? "justify-center-safe" : effectiveAlign === "right" ? "justify-end-safe" : "justify-start";
@@ -400,7 +394,7 @@ export function Carousel({
   if (preset === "editorial") {
     return (
       <>
-        <div className="grid grid-cols-2 sm:grid-cols-3" style={{ gap: gapPx * 0.75 }}>
+        <div className={visible.length === 1 ? `flex ${alignFlex}` : "grid grid-cols-2 sm:grid-cols-3"} style={{ gap: gapPx * 0.75 }}>
           {visible.map((item, i) => (
             <motion.div
               key={item.id}
@@ -408,7 +402,7 @@ export function Carousel({
               whileInView={{ opacity: 1, scale: 1 }}
               viewport={{ once: true }}
               transition={{ duration: 0.4, delay: i * 0.05 }}
-              className={i === 0 ? "col-span-2 row-span-2" : ""}
+              className={visible.length === 1 ? "w-full sm:w-2/3" : i === 0 ? "col-span-2 row-span-2" : ""}
             >
               <ItemWrapper
                 href={item.href}
@@ -500,9 +494,11 @@ export function Carousel({
   // Imagen arriba / panel de color abajo con el título — al hover el
   // panel "sube" como una cortina y revela el subtítulo.
   if (preset === "split") {
+    const width = `calc((100% - ${gapPx * 2}px) / 3 * ${Math.min(1, sizeScale)})`;
     return (
       <>
-        <div className="mx-auto grid w-full min-w-0 grid-cols-1 sm:grid-cols-3" style={{ gap: gapPx }}>
+        <div className={`flex w-full min-w-0 flex-wrap ${alignFlex}`}
+          style={{ gap: gapPx, "--split-card-width": width } as React.CSSProperties}>
           {visible.map((item, i) => (
             <motion.div
               key={item.id}
@@ -510,14 +506,14 @@ export function Carousel({
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.4, delay: i * 0.05 }}
+              className="w-full min-w-0 sm:w-[var(--split-card-width)]"
             >
               <ItemWrapper
                 href={item.href}
                 editHref={item.editHref}
                 comingSoon={item.isComingSoon}
                 onComingSoonClick={() => openHint(item)}
-                className={`group relative mx-auto block w-full min-w-0 overflow-hidden rounded-2xl text-left sm:w-[var(--split-card-width)] ${effectiveAlign === "left" ? "sm:ml-0" : effectiveAlign === "right" ? "sm:mr-0" : ""}`}
-                style={{ "--split-card-width": `${Math.min(100, 100 * sizeScale)}%` } as React.CSSProperties}
+                className="group relative block w-full min-w-0 overflow-hidden rounded-2xl text-left"
               >
                 {item.isComingSoon && <LockBadge />}
                 <div className="relative aspect-square w-full overflow-hidden">

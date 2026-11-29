@@ -143,7 +143,7 @@ export async function SelectedWork({ work, locale, reel, layout, nextSection, cu
       )}
       {!useEditorial && reel && <div className="mt-5 flex justify-center"><ReelTrigger video={reel} en={en} /></div>}
       {nextSection && (fullscreen || !supporting.length) && (
-        <div className={`flex justify-center ${fullscreen ? "mt-auto pt-6" : "mt-8 sm:mt-14"}`}>
+        <div className={`flex justify-center ${fullscreen ? "mt-[clamp(1rem,4vh,3rem)]" : "mt-8 sm:mt-14"}`}>
           <ExploreCue target={nextSection} size={cueSize} en={en} />
         </div>
       )}

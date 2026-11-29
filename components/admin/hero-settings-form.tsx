@@ -279,12 +279,13 @@ export function HeroSettingsForm({ action, initial, placeholders }: Props) {
               <option value="surface">Superficie sólida</option>
             </select>
           </div>
-          <div>
-            <label className="mb-1 block font-mono text-[11px] text-[var(--ink-muted)]">
-              Alineación del carrusel
+          <div id="alineacion-categorias" className="scroll-mt-28">
+            <label htmlFor="carouselAlign" className="mb-1 block font-mono text-[11px] text-[var(--ink-muted)]">
+              Alineación de Categorías
             </label>
             <select
               name="carouselAlign"
+              id="carouselAlign"
               value={align}
               onChange={(e) => setAlign(e.target.value)}
               className="w-full rounded-lg border border-[var(--glass-border)] bg-transparent px-3 py-2"
@@ -294,9 +295,7 @@ export function HeroSettingsForm({ action, initial, placeholders }: Props) {
               <option value="right">Derecha</option>
             </select>
             <p className="mt-1 font-mono text-[10px] text-[var(--ink-muted)]">
-              Se nota más cuando hay pocos ítems y sobra espacio. No aplica a Editorial ni Split
-              (son grillas que se estiran a propósito para armar el mosaico — alinearlas las
-              encogería y rompería ese efecto).
+              En escritorio mueve el título y las filas que tienen espacio libre. En Split también alinea la última fila.
             </p>
           </div>
         </div>
@@ -306,8 +305,8 @@ export function HeroSettingsForm({ action, initial, placeholders }: Props) {
           <br />• <strong>Cards / Marquee</strong>: los 5 controles.
           <br />• <strong>Stack / Filmstrip / Polaroid</strong>: tamaño, separación y alineación
           (sin fondo/sombra/glass — ya tienen su propia identidad visual).
-          <br />• <strong>Editorial / Split</strong>: tamaño y separación únicamente (son mosaicos
-          que se estiran siempre a lo ancho).
+          <br />• <strong>Editorial / Split</strong>: tamaño y separación. La alineación también se aplica
+          en Split y en Editorial cuando hay una sola portada.
         </p>
         <div className="mt-2 flex flex-wrap gap-4">
           <label className="flex items-center gap-2 font-mono text-xs">

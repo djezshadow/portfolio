@@ -322,20 +322,23 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
     </section>
   );
 
+  const categoryAlignment = carouselStyle.align ?? "left";
+  const categoryHeaderAlignment = categoryAlignment === "center" ? "sm:items-center sm:text-center"
+    : categoryAlignment === "right" ? "sm:items-end sm:text-right" : "sm:items-start sm:text-left";
   const categoriasSection = (
-    <section key="categorias" id="categorias" className="scroll-mt-28 pb-24">
+    <section key="categorias" id="categorias" aria-labelledby="categories-heading" className="scroll-mt-28 pb-24">
       <Reveal>
-        <div className="mb-6 flex flex-wrap items-center justify-center gap-2 text-center sm:justify-between sm:text-left">
-          <h2 className="font-mono text-xs uppercase tracking-widest text-[var(--ink-muted)]">
+        <div className={`mb-5 flex flex-col items-center gap-3 border-b border-[var(--glass-border)] pb-4 text-center ${categoryHeaderAlignment}`}>
+          <h2 id="categories-heading" className="font-display text-3xl leading-tight sm:text-5xl">
             {locale === "en" ? "Categories" : "Categorías"}
           </h2>
           {!live && (
             <span className="font-mono text-[10px] text-[var(--ink-muted)]">{(locale === "en" ? "No categories available." : "No hay categorías disponibles.")}</span>
           )}
+          {admin && <AdminEditLink href="/admin/configuracion#alineacion-categorias" label="Editar carrusel" inline />}
         </div>
       </Reveal>
 
-      {admin && <div className="mb-3"><AdminEditLink href="/admin/configuracion#inicio" label="Editar carrusel" inline /></div>}
       <Carousel
         items={items}
         preset={carouselPreset}

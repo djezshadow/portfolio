@@ -487,6 +487,8 @@ model SiteSettings {
   /// desactivarlo"). No afecta al resto de los easter eggs (modal del
   /// logo, código Konami) — cada uno se puede seguir usando.
   randomCapsuleEnabled Boolean @default(true)
+  randomCapsuleText    String?
+  randomCapsuleTextEn  String?
 
   /// Sección "Novedades" del home (pedido: mostrar un resumen de lo que
   /// se va actualizando en la página; poder habilitarla/deshabilitarla).
@@ -518,6 +520,7 @@ model SiteSettings {
   notFoundMessage     String?  @db.Text
   notFoundMessageEn   String?  @db.Text
   notFoundImageUrl    String?
+  notFoundImageLayout Json?
 }
 
 /// Registra qué IPs ya vieron el logro del código Konami, para que salga

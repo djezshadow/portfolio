@@ -22,11 +22,11 @@ export default async function LocaleLayout({
 }) {
   const { locale: rawLocale } = await params;
   const locale: Locale = rawLocale === "en" ? "en" : "es";
-  const [admin, konamiSettings] = await Promise.all([
+  const [admin, easterEggSettings] = await Promise.all([
     isAdmin(),
     prisma.siteSettings.findUnique({
       where: { id: "default" },
-      select: { konamiSoundUrl: true },
+      select: { konamiSoundUrl: true, randomCapsuleEnabled: true },
     }).catch(() => null),
   ]);
   return (
@@ -36,8 +36,8 @@ export default async function LocaleLayout({
       <FloatingNav locale={locale} admin={admin} />
       <div className="djez-public-content w-full min-w-0 flex-1">{children}</div>
       <Footer locale={locale} admin={admin} />
-      <RandomExifCapsule />
-      <KonamiEasterEgg locale={locale} soundUrl={konamiSettings?.konamiSoundUrl} />
+      {easterEggSettings?.randomCapsuleEnabled !== false && <RandomExifCapsule key={locale} locale={locale} />}
+      <KonamiEasterEgg locale={locale} soundUrl={easterEggSettings?.konamiSoundUrl} />
       <VideoQualityNotice en={locale === "en"} />
     </div>
   );

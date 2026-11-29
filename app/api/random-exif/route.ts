@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSiteSettings } from "@/lib/site-settings";
+import { publicProjectWhere } from "@/lib/public-projects";
 
 export const dynamic = "force-dynamic";
 
@@ -11,13 +12,16 @@ export const dynamic = "force-dynamic";
  * devuelve una al azar. Si no hay ninguna, 204 (la cápsula simplemente
  * no aparece, no rompe nada).
  */
-export async function GET() {
+export async function GET(request: Request) {
   const settings = await getSiteSettings();
   if (!settings.randomCapsuleEnabled) {
     return new NextResponse(null, { status: 204 });
   }
+  const en = new URL(request.url).searchParams.get("locale") === "en";
+  const text = (en ? settings.randomCapsuleTextEn || settings.randomCapsuleText
+    : settings.randomCapsuleText || settings.randomCapsuleTextEn)?.trim();
+  if (text) return NextResponse.json({ text }, { headers: { "Cache-Control": "no-store" } });
 
-  const now = new Date();
   const candidates = await prisma.media.findMany({
     where: {
       type: "image",
@@ -28,7 +32,7 @@ export async function GET() {
         { exifIso: { not: null } },
         { exifFps: { not: null } },
       ],
-      project: { publishedAt: { not: null, lte: now } },
+      project: publicProjectWhere(),
     },
     select: {
       exifCamera: true,

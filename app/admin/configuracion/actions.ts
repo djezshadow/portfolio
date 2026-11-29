@@ -281,21 +281,31 @@ export async function updateSecretSpecs(formData: FormData) {
   const secretSpecsMessageEn = (formData.get("secretSpecsMessageEn") as string)?.trim() || null;
   const konamiMessage = (formData.get("konamiMessage") as string)?.trim() || null;
   const konamiMessageEn = (formData.get("konamiMessageEn") as string)?.trim() || null;
-  const randomCapsuleEnabled = formData.get("randomCapsuleEnabled") === "on";
 
   await prisma.siteSettings.upsert({
     where: { id: "default" },
-    update: { secretSpecsMessage, secretSpecsMessageEn, konamiMessage, konamiMessageEn, randomCapsuleEnabled },
+    update: { secretSpecsMessage, secretSpecsMessageEn, konamiMessage, konamiMessageEn },
     create: {
       id: "default",
       secretSpecsMessage,
       secretSpecsMessageEn,
       konamiMessage,
       konamiMessageEn,
-      randomCapsuleEnabled,
     },
   });
 
+  revalidatePath("/admin/configuracion");
+  revalidatePath("/", "layout");
+}
+
+export async function updateCameraCapsule(formData: FormData) {
+  await assertAdmin();
+  const values = {
+    randomCapsuleEnabled: formData.get("randomCapsuleEnabled") === "on",
+    randomCapsuleText: String(formData.get("randomCapsuleText") ?? "").trim().slice(0, 240) || null,
+    randomCapsuleTextEn: String(formData.get("randomCapsuleTextEn") ?? "").trim().slice(0, 240) || null,
+  };
+  await prisma.siteSettings.upsert({ where: { id: "default" }, update: values, create: { id: "default", ...values } });
   revalidatePath("/admin/configuracion");
   revalidatePath("/", "layout");
 }

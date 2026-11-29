@@ -3,7 +3,7 @@ import { readSelectedEntries, readSelectedWorkCueSize, readSelectedWorkFullscree
 import { prisma } from "@/lib/prisma";
 import Image from "next/image";
 import { getSiteSettings } from "@/lib/site-settings";
-import { updateWatermarkSettings, updateHeroSettings, updateLogoSettings, updateContactSettings, updateFooterSocials, updateSecretSpecs, updateKonamiSound, updateHomeSectionOrder } from "./actions";
+import { updateWatermarkSettings, updateHeroSettings, updateLogoSettings, updateContactSettings, updateFooterSocials, updateSecretSpecs, updateKonamiSound, updateHomeSectionOrder, updateCameraCapsule } from "./actions";
 import { HomeSectionOrderPanel } from "@/components/admin/home-section-order-panel";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { WatermarkSettingsForm } from "@/components/admin/watermark-settings-form";
@@ -62,6 +62,8 @@ export default async function ConfiguracionPage() {
     konamiMessageEn: null as string | null,
     konamiSoundUrl: null as string | null,
     randomCapsuleEnabled: true,
+    randomCapsuleText: null as string | null,
+    randomCapsuleTextEn: null as string | null,
     homeSectionOrder: null as string | null,
   };
   try {
@@ -304,6 +306,26 @@ export default async function ConfiguracionPage() {
         saveAction={updateHomeSectionOrder}
       />
 
+      <h2 id="capsula-camara" className="mb-1 mt-10 scroll-mt-28 font-display text-xl">Cápsula flotante de cámara</h2>
+      <form action={updateCameraCapsule} className="glass space-y-4 rounded-2xl p-5">
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" name="randomCapsuleEnabled" defaultChecked={settings.randomCapsuleEnabled} />
+          Mostrar cápsula de cámara
+        </label>
+        <p className="text-xs text-[var(--ink-muted)]">Si dejás ambos campos vacíos, muestra datos EXIF al azar de fotos publicadas.</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="text-xs">Texto personalizado (ES)
+            <textarea name="randomCapsuleText" rows={3} maxLength={240} defaultValue={settings.randomCapsuleText ?? ""}
+              className="mt-1 block w-full rounded-lg border border-[var(--glass-border)] bg-transparent px-3 py-2" />
+          </label>
+          <label className="text-xs">Texto personalizado (EN)
+            <textarea name="randomCapsuleTextEn" rows={3} maxLength={240} defaultValue={settings.randomCapsuleTextEn ?? ""}
+              className="mt-1 block w-full rounded-lg border border-[var(--glass-border)] bg-transparent px-3 py-2" />
+          </label>
+        </div>
+        <SubmitButton>Guardar cápsula</SubmitButton>
+      </form>
+
       <h2 className="mb-1 mt-10 font-display text-xl">Modal secreto (logo)</h2>
       <p className="mb-4 text-sm text-[var(--ink-muted)]">
         Mantener presionado el logo abre una ficha secreta con las cámaras que aparecen en el
@@ -311,11 +333,6 @@ export default async function ConfiguracionPage() {
         ningún EXIF, igual se puede abrir — solo que no muestra nada específico.
       </p>
       <form action={updateSecretSpecs} className="glass space-y-4 rounded-2xl p-5">
-        <label className="flex items-center gap-2 border-b border-[var(--glass-border)] pb-4 font-mono text-xs">
-          <input type="checkbox" name="randomCapsuleEnabled" defaultChecked={settings.randomCapsuleEnabled} /> Mostrar
-          la cápsula flotante con datos EXIF al azar (si la apagás, el resto de los easter eggs —
-          modal del logo y código Konami— siguen funcionando igual)
-        </label>
         <div>
           <label className="mb-1 block font-mono text-[11px] text-[var(--ink-muted)]">Mensaje (ES)</label>
           <textarea

@@ -11,6 +11,7 @@ export default async function Error404AdminPage() {
     notFoundMessage: null as string | null,
     notFoundMessageEn: null as string | null,
     notFoundImageUrl: null as string | null,
+    notFoundImageLayout: null as unknown,
   };
 
   try {
@@ -20,7 +21,7 @@ export default async function Error404AdminPage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-6 py-16">
+    <div className="mx-auto max-w-6xl px-6 py-16">
       <h1 className="mb-2 font-display text-3xl">Página 404</h1>
       <p className="mb-8 text-sm text-[var(--ink-muted)]">
         Lo que ve un visitante cuando entra a un link roto o una página que no existe.

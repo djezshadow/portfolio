@@ -7,7 +7,7 @@ import { SubmitButton } from "./submit-button";
 import { getVideoThumbnail, parseVideoUrl } from "@/lib/video-url";
 import { compressImageForUpload } from "@/lib/compress-image";
 
-type Option = { id: string; label: string; detail: string; poster: string | null; editUrl?: string; originalUrl?: string };
+type Option = { id: string; label: string; detail: string; poster: string | null; editUrl?: string; originalUrl?: string; media?: { id: string; label: string }[] };
 const field = "block w-full min-w-0 rounded-lg border border-[var(--glass-border)] bg-[var(--bg)] px-3 py-2 text-sm";
 
 export function SelectedWorkForm({ entries, projects, instagram }: {
@@ -109,6 +109,14 @@ export function SelectedWorkForm({ entries, projects, instagram }: {
             </div>
           </div>
         </div>}
+        {kind === "project" && reference && <label key={reference.id} className="block text-sm">
+          Qué se abre al tocar la portada
+          <select name={`media-${index}`} className={field} defaultValue={saved?.mediaId ?? ""}>
+            <option value="">Ficha completa del proyecto</option>
+            {reference.media?.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+          </select>
+          <span className="mt-1 block text-xs text-[var(--ink-muted)]">Elegí una foto o un video para abrirlo directamente en el visor.</span>
+        </label>}
         <div key={contentId} className="grid gap-3 sm:grid-cols-2">
           <label className="block text-sm">Nombre clave (solo en Admin)
             <input name={`internalName-${index}`} maxLength={80} defaultValue={saved?.internalName ?? ""} className={field} />

@@ -25,6 +25,7 @@ export async function saveSelectedEntries(data: FormData) {
     const internalName = String(data.get(`internalName-${index}`) ?? "").trim().slice(0, 80);
     if (!raw) return { error: `Completá el contenido de la posición ${index + 1}.` };
     let value = raw;
+    let mediaId: string | undefined;
     if (kind === "youtube") {
       const video = parseVideoUrl(raw);
       if (video?.provider !== "youtube") return { error: `Ingresá un enlace válido de YouTube en la posición ${index + 1}.` };
@@ -35,6 +36,18 @@ export async function saveSelectedEntries(data: FormData) {
     } else {
       const project = await prisma.project.findUnique({ where: { id: value }, select: { id: true } });
       if (!project) return { error: "El proyecto elegido ya no está disponible." };
+      const requested = String(data.get(`media-${index}`) ?? "").trim();
+      if (requested) {
+        const media = await prisma.media.findFirst({
+          where: { id: requested, projectId: value, OR: [
+            { type: "image", url: { not: "" } },
+            { type: "video", videoId: { not: null }, videoProvider: { not: null } },
+          ] },
+          select: { id: true },
+        });
+        if (!media) return { error: `Elegí una foto o un video del proyecto en la posición ${index + 1}.` };
+        mediaId = media.id;
+      }
     }
     const key = `${kind}:${value}`;
     if (keys.has(key)) return { error: "Elegí un contenido distinto para cada posición." };
@@ -44,7 +57,7 @@ export async function saveSelectedEntries(data: FormData) {
       return { error: `La portada de la posición ${index + 1} es demasiado pesada. Probá con otro archivo.` };
     }
     pending.push({
-      entry: { kind, value, ...(title ? { title } : {}), ...(internalName ? { internalName } : {}) },
+      entry: { kind, value, ...(title ? { title } : {}), ...(internalName ? { internalName } : {}), ...(mediaId ? { mediaId } : {}) },
       file: file instanceof File && file.size ? file : undefined,
       remove: data.get(`removeCover-${index}`) === "on",
     });

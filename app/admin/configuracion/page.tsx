@@ -75,8 +75,10 @@ export default async function ConfiguracionPage() {
       id: true, title: true, publishedAt: true, isComingSoon: true,
       collaborator: { select: { name: true } },
       categories: { select: { category: { select: { name: true } } } },
-      media: { where: { type: "image" }, orderBy: [{ isThumbnail: "desc" }, { order: "asc" }],
-        take: 1, select: { id: true, bakedThumbUrl: true } },
+      media: { orderBy: [{ order: "asc" }, { id: "asc" }], select: {
+        id: true, type: true, url: true, isThumbnail: true, bakedThumbUrl: true, altText: true, videoId: true, videoProvider: true,
+        group: { select: { name: true } },
+      } },
     }, orderBy: { title: "asc" } }).catch(() => []),
     prisma.instagramPost.findMany({ where: { section: "feed" }, select: { id: true, title: true, url: true, coverImageUrl: true }, orderBy: { order: "asc" } }).catch(() => []),
   ]);
@@ -261,14 +263,22 @@ export default async function ConfiguracionPage() {
 
       <h2 className="mb-3 mt-10 font-display text-xl">Trabajos seleccionados</h2>
       <SelectedWorkForm entries={readSelectedEntries(settings.selectedWorkEntries)}
-        projects={projects.map((project) => ({
+        projects={projects.map((project) => {
+          const photos = project.media.filter((item) => item.type === "image" && item.url);
+          const cover = photos.find((item) => item.isThumbnail) ?? photos[0];
+          return {
           id: project.id, label: project.title, editUrl: `/admin/proyectos/${project.id}`,
           detail: [
             project.categories.map(({ category }) => category.name).join(", "), project.collaborator?.name,
             !project.publishedAt ? "Borrador" : project.publishedAt > new Date() ? "Programado" : project.isComingSoon ? "Próximamente" : "Publicado",
           ].filter(Boolean).join(" · "),
-          poster: project.media[0] ? project.media[0].bakedThumbUrl || `/api/media/${project.media[0].id}?w=200` : null,
-        }))}
+          poster: cover ? cover.bakedThumbUrl || `/api/media/${cover.id}?w=200` : null,
+          media: project.media.flatMap((item, index) => {
+            if (item.type === "image" && !item.url || item.type === "video" && (!item.videoId || !item.videoProvider)) return [];
+            const detail = item.type === "image" ? item.altText : `${item.videoProvider} · ${item.videoId}`;
+            return [{ id: item.id, label: [`${item.type === "image" ? "Foto" : "Video"} ${index + 1}`, item.group?.name, detail].filter(Boolean).join(" · ") }];
+          }),
+        }; })}
         instagram={instagram.map((post) => ({
           id: post.id, label: post.title || "Publicación de Instagram", detail: post.url,
           poster: post.coverImageUrl, editUrl: `/admin/instagram#post-${post.id}`, originalUrl: post.url,

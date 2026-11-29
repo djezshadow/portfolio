@@ -9,6 +9,7 @@ import { prisma } from "@/lib/prisma";
 import { projectPoster, publicProjectWhere } from "@/lib/public-projects";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
+type PageProps = Props & { searchParams: Promise<{ media?: string | string[] }> };
 export const dynamic = "force-dynamic";
 
 const findProject = cache((id: string) => prisma.project.findFirst({
@@ -32,12 +33,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title, description, openGraph: { title, description, images: poster ? [poster] : undefined } };
 }
 
-export default async function ProjectPage({ params }: Props) {
+export default async function ProjectPage({ params, searchParams }: PageProps) {
   const { id, locale: language } = await params;
   const locale = language === "en" ? "en" : "es";
   const en = locale === "en";
   const project = await findProject(id);
   if (!project) notFound();
+  const { media: requested } = await searchParams;
+  const direct = typeof requested === "string" ? project.media.find((item) => item.id === requested &&
+    (item.type === "image" ? Boolean(item.url) : Boolean(item.videoProvider && item.videoId))) : undefined;
   const title = loc(project.title, project.titleEn, locale);
   const role = locOrNull(project.role, project.roleEn, locale);
   const description = locOrNull(project.description, project.descriptionEn, locale);
@@ -61,7 +65,7 @@ export default async function ProjectPage({ params }: Props) {
         </Link>}
       </div>
     </header>
-    <ProjectMedia en={en} project={{
+    <ProjectMedia key={direct?.id ?? "project"} en={en} directMediaId={direct?.id} project={{
       title, role, description, collaboratorName: project.collaborator?.name,
       dateLabel: formatDateRange(project.dateStart, project.dateEnd, project.isOngoing, locale),
       media: project.media.map(({ url, altText, altTextEn, ...media }) => ({

@@ -6,14 +6,23 @@ const coverHitArea = "cursor-pointer after:absolute after:inset-0 after:z-10 aft
 
 export type WorkCard = {
   id: string; title: string; role: string | null; poster: string | null; video: boolean;
+  mediaId?: string;
   source?: { kind: "youtube"; videoId: string } | { kind: "instagram"; url: string };
 };
+
+function projectHref(work: WorkCard, locale: string) {
+  const path = `/${locale}/proyecto/${work.id}`;
+  return work.mediaId ? `${path}?media=${encodeURIComponent(work.mediaId)}` : path;
+}
 
 function WorkAction({ work, locale }: { work: WorkCard; locale: string }) {
   const en = locale === "en";
   if (work.source?.kind === "youtube") return <ReelTrigger video={{ provider: "youtube", videoId: work.source.videoId }} en={en} label={en ? "Play video" : "Ver video"} hitArea={coverHitArea} />;
   if (work.source?.kind === "instagram") return <InstagramWorkTrigger url={work.source.url} title={work.title} en={en} hitArea={coverHitArea} />;
-  return <Link href={`/${locale}/proyecto/${work.id}`} className={`inline-flex min-h-11 items-center rounded-full border border-white/55 bg-black/35 px-5 hover:bg-black/70 ${coverHitArea}`}>{en ? "View project" : "Ver trabajo"}</Link>;
+  const label = work.mediaId
+    ? (work.video ? (en ? "Watch video" : "Ver video") : (en ? "View photo" : "Ver foto"))
+    : (en ? "View project" : "Ver trabajo");
+  return <Link href={projectHref(work, locale)} className={`inline-flex min-h-11 items-center rounded-full border border-white/55 bg-black/35 px-5 hover:bg-black/70 ${coverHitArea}`}>{label}</Link>;
 }
 
 export function SelectedWork({ work, locale, reel }: { work: WorkCard[]; locale: string; reel: ParsedVideo | null }) {
@@ -64,5 +73,5 @@ export function WorkTile({ work, locale }: { work: WorkCard; locale: string }) {
     {content}
     <div className="mt-3"><WorkAction work={work} locale={locale} /></div>
   </article>;
-  return <Link href={`/${locale}/proyecto/${work.id}`} className={className}>{content}</Link>;
+  return <Link href={projectHref(work, locale)} className={className}>{content}</Link>;
 }

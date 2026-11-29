@@ -1,6 +1,6 @@
 import { readSelectedEntries, type SelectedEntry } from "@/lib/selected-entries";
 import { SelectedWork, type WorkCard } from "@/components/selected-work";
-import { publicProjectWhere, toWorkCard, workCardSelect } from "@/lib/public-projects";
+import { projectPoster, publicProjectWhere, toWorkCard, workCardSelect } from "@/lib/public-projects";
 import { parseVideoUrl, type ParsedVideo } from "@/lib/video-url";
 import type { ReactNode } from "react";
 import { Carousel, type CarouselItem, type CarouselPreset, type CarouselStyleConfig } from "@/components/carousel";
@@ -157,7 +157,13 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
           const project = projects.find(({ id }) => id === entry.value);
           if (!project) return [];
           const card = toWorkCard(project, locale, index === 0 ? "feature" : undefined);
-          return [{ ...card, title: entry.title || card.title, poster: entry.coverUrl ?? card.poster }];
+          const target = project.media.find(({ id }) => id === entry.mediaId);
+          return [{
+            ...card, title: entry.title || card.title,
+            mediaId: target?.id,
+            video: target ? target.type === "video" : card.video,
+            poster: entry.coverUrl ?? (target && projectPoster([target], index === 0 ? "feature" : "card")) ?? card.poster,
+          }];
         }
         if (entry.kind === "instagram") {
           const post = instagram.find(({ id }) => id === entry.value);

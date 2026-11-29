@@ -4,6 +4,7 @@ export type SelectedEntry = {
   title?: string;
   internalName?: string;
   coverUrl?: string;
+  mediaId?: string;
 };
 
 export function readSelectedEntries(input: unknown): SelectedEntry[] {
@@ -15,6 +16,7 @@ export function readSelectedEntries(input: unknown): SelectedEntry[] {
       title: typeof entry.title === "string" ? entry.title : undefined,
       internalName: typeof entry.internalName === "string" ? entry.internalName : undefined,
       coverUrl: typeof entry.coverUrl === "string" ? entry.coverUrl : undefined,
+      mediaId: entry.kind === "project" && typeof entry.mediaId === "string" ? entry.mediaId : undefined,
     }];
   });
 }

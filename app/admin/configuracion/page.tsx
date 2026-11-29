@@ -71,8 +71,14 @@ export default async function ConfiguracionPage() {
   }
 
   const [projects, instagram] = await Promise.all([
-    prisma.project.findMany({ select: { id: true, title: true, publishedAt: true, isComingSoon: true }, orderBy: { title: "asc" } }).catch(() => []),
-    prisma.instagramPost.findMany({ where: { section: "feed" }, select: { id: true, title: true, url: true }, orderBy: { order: "asc" } }).catch(() => []),
+    prisma.project.findMany({ select: {
+      id: true, title: true, publishedAt: true, isComingSoon: true,
+      collaborator: { select: { name: true } },
+      categories: { select: { category: { select: { name: true } } } },
+      media: { where: { type: "image" }, orderBy: [{ isThumbnail: "desc" }, { order: "asc" }],
+        take: 1, select: { id: true, bakedThumbUrl: true } },
+    }, orderBy: { title: "asc" } }).catch(() => []),
+    prisma.instagramPost.findMany({ where: { section: "feed" }, select: { id: true, title: true, url: true, coverImageUrl: true }, orderBy: { order: "asc" } }).catch(() => []),
   ]);
   const es = getDictionary("es");
 
@@ -255,8 +261,18 @@ export default async function ConfiguracionPage() {
 
       <h2 className="mb-3 mt-10 font-display text-xl">Trabajos seleccionados</h2>
       <SelectedWorkForm entries={readSelectedEntries(settings.selectedWorkEntries)}
-        projects={projects.map((project) => ({ id: project.id, label: project.title + (!project.publishedAt || project.publishedAt > new Date() || project.isComingSoon ? " (todavía no público)" : "") }))}
-        instagram={instagram.map((post) => ({ id: post.id, label: post.title || post.url }))} />
+        projects={projects.map((project) => ({
+          id: project.id, label: project.title, editUrl: `/admin/proyectos/${project.id}`,
+          detail: [
+            project.categories.map(({ category }) => category.name).join(", "), project.collaborator?.name,
+            !project.publishedAt ? "Borrador" : project.publishedAt > new Date() ? "Programado" : project.isComingSoon ? "Próximamente" : "Publicado",
+          ].filter(Boolean).join(" · "),
+          poster: project.media[0] ? project.media[0].bakedThumbUrl || `/api/media/${project.media[0].id}?w=200` : null,
+        }))}
+        instagram={instagram.map((post) => ({
+          id: post.id, label: post.title || "Publicación de Instagram", detail: post.url,
+          poster: post.coverImageUrl, editUrl: `/admin/instagram#post-${post.id}`, originalUrl: post.url,
+        }))} />
       <p className="mt-2 text-sm text-[var(--ink-muted)]">Podés cargar publicaciones y elegir su portada en <a href="/admin/instagram" className="underline">Admin → Instagram</a>.</p>
 
       {/* --- Orden del home (arrastre) --- */}

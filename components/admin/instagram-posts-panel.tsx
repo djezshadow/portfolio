@@ -83,6 +83,7 @@ export function InstagramPostsPanel({
             return (
               <li
                 key={p.id}
+                id={`post-${p.id}`}
                 draggable={!isEditing}
                 onDragStart={() => setDragId(p.id)}
                 onDragOver={(e) => {

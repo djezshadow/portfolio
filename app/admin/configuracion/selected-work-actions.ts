@@ -15,6 +15,7 @@ export async function saveSelectedEntries(data: FormData) {
     if (kind !== "project" && kind !== "instagram" && kind !== "youtube") continue;
     const raw = String(data.get(`value-${index}`) ?? "").trim();
     const title = String(data.get(`title-${index}`) ?? "").trim().slice(0, 100);
+    const internalName = String(data.get(`internalName-${index}`) ?? "").trim().slice(0, 80);
     if (!raw) return { error: `Completá el contenido de la posición ${index + 1}.` };
     let value = raw;
     if (kind === "youtube") {
@@ -31,7 +32,7 @@ export async function saveSelectedEntries(data: FormData) {
     const key = `${kind}:${value}`;
     if (keys.has(key)) return { error: "Elegí un contenido distinto para cada posición." };
     keys.add(key);
-    entries.push({ kind, value, ...(title ? { title } : {}) });
+    entries.push({ kind, value, ...(title ? { title } : {}), ...(internalName ? { internalName } : {}) });
   }
   await prisma.siteSettings.upsert({
     where: { id: "default" },

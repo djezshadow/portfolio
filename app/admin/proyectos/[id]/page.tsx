@@ -8,6 +8,7 @@ import { MediaDropzone } from "@/components/admin/media-dropzone";
 import { PublishControls } from "@/components/admin/publish-controls";
 import { DeleteButton } from "@/components/admin/delete-button";
 import { MediaGroupsPanel } from "@/components/admin/media-groups-panel";
+import { CoverVariantsEditor } from "@/components/admin/cover-variants-editor";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { MediaGrid } from "@/components/admin/media-grid";
 import { toMonthInputValue } from "@/lib/date-range";
@@ -277,6 +278,7 @@ export default async function EditProjectPage({ params }: { params: Promise<{ id
 
 
         <ProjectEditorialFields initial={project} />
+        <CoverVariantsEditor owner={`project:${project.id}`} />
         <PublishControls
           defaultState={publishState}
           defaultScheduledFor={project.publishedAt ? toDatetimeLocal(project.publishedAt) : undefined}

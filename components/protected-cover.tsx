@@ -1,19 +1,35 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { CoverVariant } from "@/lib/cover-variants";
 import { createAlbumImageKeys, deriveAlbumImageKey, exportAlbumPublicKey, importAlbumPublicKey } from "@/lib/album-image-crypto";
 
 export function ProtectedCover({ token, className, eager = false }: { token: string; className?: string; eager?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const [variant, setVariant] = useState<CoverVariant | null>(null);
+  useEffect(() => {
+    const phone = matchMedia("(max-width: 767px), (pointer: coarse) and (max-height: 600px)");
+    const tiny = matchMedia("(max-width: 320px)");
+    const tv = /SmartTV|Tizen|Web0S|HbbTV|GoogleTV|AppleTV|Watch/i.test(navigator.userAgent);
+    const update = () => setVariant(tv || tiny.matches ? "universal" : phone.matches ? "mobile" : "desktop");
+    update();
+    phone.addEventListener("change", update);
+    tiny.addEventListener("change", update);
+    return () => {
+      phone.removeEventListener("change", update);
+      tiny.removeEventListener("change", update);
+    };
+  }, []);
   useEffect(() => {
     const canvas = ref.current;
-    if (!canvas) return;
+    if (!canvas || !variant) return;
+    const requestedVariant = variant;
     const controller = new AbortController();
     async function draw() {
       try {
         const keys = await createAlbumImageKeys();
         const response = await fetch("/api/protected-cover", {
-          method: "POST", headers: { "x-cover-key": await exportAlbumPublicKey(keys.publicKey) },
+          method: "POST", headers: { "x-cover-key": await exportAlbumPublicKey(keys.publicKey), "x-cover-variant": requestedVariant },
           body: token, signal: controller.signal,
         });
         const serverKey = response.headers.get("x-cover-key");
@@ -42,7 +58,7 @@ export function ProtectedCover({ token, className, eager = false }: { token: str
     if (observer) observer.observe(canvas);
     else void draw();
     return () => { observer?.disconnect(); controller.abort(); };
-  }, [eager, token]);
+  }, [eager, token, variant]);
 
   return <canvas ref={ref} aria-hidden="true" className={className} />;
 }

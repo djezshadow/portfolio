@@ -6,6 +6,7 @@ import { selectedWorkCueSizes, selectedWorkLayouts, type SelectedEntry, type Sel
 import { SubmitButton } from "./submit-button";
 import { getVideoThumbnail, parseVideoUrl } from "@/lib/video-url";
 import { compressImageForUpload } from "@/lib/compress-image";
+import { CoverVariantsEditor } from "./cover-variants-editor";
 
 type Option = { id: string; label: string; detail: string; poster: string | null; editUrl?: string; originalUrl?: string; media?: { id: string; label: string; photo: boolean }[] };
 const field = "block w-full min-w-0 rounded-lg border border-[var(--glass-border)] bg-[var(--bg)] px-3 py-2 text-sm";
@@ -109,6 +110,7 @@ export function SelectedWorkForm({ entries, layout, cueSize, fullscreen, project
         </select>
       </label>
       {kind && <div key={kind} className="space-y-2">
+        {contentId && <CoverVariantsEditor key={`${kind}:${contentId}`} owner={`selected:${kind}:${contentId}`} />}
         {kind === "youtube" ? <label className="block text-sm">Enlace de YouTube
           <input name={`value-${index}`} required value={value} onChange={(event) => setValue(index, event.target.value)} placeholder="https://youtu.be/…" className={field} />
         </label> : <label className="block text-sm">{kind === "instagram" ? "Post o reel" : "Proyecto"}

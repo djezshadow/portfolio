@@ -4,6 +4,7 @@ import { useState } from "react";
 import { markdownToHtml } from "@/lib/markdown";
 import { compressImageForUpload } from "@/lib/compress-image";
 import { SubmitButton } from "./submit-button";
+import { CoverVariantsEditor } from "./cover-variants-editor";
 
 type Props = {
   action: (formData: FormData) => Promise<void>;
@@ -86,6 +87,7 @@ export function AboutForm({ action, initial }: Props) {
           </div>
         )}
         <input type="file" name="image" accept="image/*" className="font-mono text-sm" />
+        <CoverVariantsEditor owner="about" />
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

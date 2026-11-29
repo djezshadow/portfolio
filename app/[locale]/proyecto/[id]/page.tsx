@@ -51,7 +51,11 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
   const behindScenes = locOrNull(project.behindScenes, project.behindScenesEn, locale);
   const category = project.categories[0]?.category;
   const poster = projectPoster([...project.media].sort((a, b) => Number(b.isThumbnail) - Number(a.isThumbnail)), "feature");
-  const cover = await protectedCover(poster);
+  const cover = await protectedCover(poster, `project:${id}`);
+  const groups = await Promise.all(project.mediaGroups.map(async (group) => ({
+    id: group.id, name: loc(group.name, group.nameEn, locale),
+    coverToken: await protectedCover(group.coverImageUrl, `group:${group.id}`),
+  })));
   const photos = admin ? project.media.filter((item) => item.type === "image" && item.url).map((item, index) => ({
     id: item.id, label: item.altText || `Foto ${index + 1}`, selected: item.isThumbnail,
     src: item.bakedThumbUrl || `/api/media/${item.id}?w=200`,
@@ -87,9 +91,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
         ...media, url: media.type === "image" && url ? `/api/media/${media.id}` : "",
         alt: locOrNull(altText, altTextEn, locale) || undefined,
       })),
-      groups: project.mediaGroups.map((group) => ({
-        id: group.id, name: loc(group.name, group.nameEn, locale), coverImageUrl: group.coverImageUrl,
-      })),
+      groups,
     }} />
     {behindScenes && <section className="max-w-3xl border-t border-[var(--glass-border)] pt-6">
       <h2 className="mb-3 font-display text-3xl">{en ? "Behind the scenes" : "Detrás de cámara"}</h2>

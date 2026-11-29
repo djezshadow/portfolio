@@ -29,7 +29,7 @@ export default async function AboutMePage({
   const title = loc(settings.aboutTitle || (locale === "en" ? "About me" : "Sobre mí"), settings.aboutTitleEn, locale);
   const content = locOrNull(settings.aboutContent, settings.aboutContentEn, locale) ?? "";
   const html = markdownToHtml(content);
-  const cover = await protectedCover(settings.aboutImageUrl);
+  const cover = await protectedCover(settings.aboutImageUrl, "about");
 
   return (
     <div className="portfolio-page mx-auto max-w-3xl px-6 py-16">

@@ -1,5 +1,7 @@
 "use client";
 
+import { CoverVariantsEditor } from "./cover-variants-editor";
+
 import { useState } from "react";
 import { compressImageForUpload } from "@/lib/compress-image";
 import { ReorderButtons } from "./reorder-buttons";
@@ -109,6 +111,7 @@ export function MediaGroupsPanel({
                   )}
                 </form>
 
+                <CoverVariantsEditor owner={`group:${g.id}`} />
                 <div className="flex flex-wrap items-center gap-2">
                   {otherProjects.length > 0 && (
                     <form action={move} className="flex items-center gap-2">

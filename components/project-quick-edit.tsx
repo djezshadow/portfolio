@@ -7,6 +7,7 @@ import { quickEditProject } from "@/app/admin/proyectos/quick-edit-actions";
 import { compressImageForUpload } from "@/lib/compress-image";
 import { editPencilClass, PencilIcon } from "./admin-edit-link";
 import { PortfolioDialog } from "./portfolio-dialog";
+import { CoverVariantsEditor } from "./admin/cover-variants-editor";
 
 type Fields = Record<"title" | "titleEn" | "role" | "roleEn" | "description" | "descriptionEn" | "behindScenes" | "behindScenesEn", string | null>;
 const fieldClass = "mt-1 block w-full rounded-lg border border-[var(--glass-border)] bg-transparent px-3 py-2";
@@ -62,6 +63,7 @@ export function ProjectQuickEdit({ id, fields, photos, initiallyOpen = false, co
             <input name="image" type="file" accept="image/jpeg,image/png,image/webp" className="mt-1 block w-full text-sm" />
           </label>
           <p className="text-xs text-[var(--ink-muted)]">Recomendado 1920 × 1440 px para esta portada 4:3.</p>
+          <CoverVariantsEditor owner={`project:${id}`} />
         </fieldset>
         <fieldset className="grid gap-3 sm:grid-cols-2" disabled={pending}>
           {(["title", "titleEn", "role", "roleEn", "description", "descriptionEn", "behindScenes", "behindScenesEn"] as const).map((name, i) => {

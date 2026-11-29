@@ -4,6 +4,7 @@ import { CategoryForm } from "@/components/admin/category-form";
 import { updateCategory, deleteCategory, updateCategoryCover } from "../actions";
 import { DeleteButton } from "@/components/admin/delete-button";
 import { CoverImageForm } from "@/components/admin/cover-image-form";
+import { CoverVariantsEditor } from "@/components/admin/cover-variants-editor";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +40,7 @@ export default async function EditCategoryPage({ params }: { params: Promise<{ i
           label="Portada de esta categoría en Inicio"
           existingPhotos={photos.map((photo, index) => ({ id: photo.id, label: `${photo.project.title} · ${photo.altText || `Foto ${index + 1}`}` }))}
         />
+        <CoverVariantsEditor owner={`category:${id}`} />
       </div>
 
       <CategoryForm

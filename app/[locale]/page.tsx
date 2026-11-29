@@ -53,7 +53,7 @@ async function getFeaturedCategories(locale: Locale, admin: boolean): Promise<{ 
         code: `SC-${String(i + 1).padStart(2, "0")}`,
         title: loc(c.name, c.nameEn, locale),
         subtitle: `${c._count.projects} ${locale === "en" ? "projects" : "proyectos"}`,
-        coverToken: await protectedCover(c.coverImageUrl),
+        coverToken: await protectedCover(c.coverImageUrl, `category:${c.id}`),
         editHref: admin ? `/admin/categorias/${c.id}#portada` : undefined,
         coverTextDark: c.coverTextDark,
         href: c.isComingSoon ? undefined : `/${locale}/categoria/${c.slug}`,
@@ -180,18 +180,23 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
             video: target ? target.type === "video" : card.video,
             poster: entry.coverUrl ?? (coverPhoto && projectPoster([coverPhoto], index === 0 ? "feature" : "card"))
               ?? (target && projectPoster([target], index === 0 ? "feature" : "card")) ?? card.poster,
+            coverOwner: `selected:project:${entry.value}`,
+            inheritedCoverOwner: entry.coverUrl || coverPhoto || target ? undefined : `project:${project.id}`,
           }];
         }
         if (entry.kind === "instagram") {
           const post = instagram.find(({ id }) => id === entry.value);
           if (!post) return [];
           return [{ id: `instagram:${post.id}`, workDate: entry.workDate, title: selectedTitle || (locale === "en" ? "Instagram post" : "Publicación de Instagram"),
-            editCoverHref: `/admin/configuracion#seleccion-${index + 1}`, role: "Instagram", poster: entry.coverUrl ?? post.coverImageUrl, video: false, source: { kind: "instagram", url: post.url } }];
+            editCoverHref: `/admin/configuracion#seleccion-${index + 1}`, role: "Instagram", poster: entry.coverUrl ?? post.coverImageUrl,
+            coverOwner: `selected:instagram:${entry.value}`, inheritedCoverOwner: entry.coverUrl ? undefined : `instagram:${post.id}`,
+            video: false, source: { kind: "instagram", url: post.url } }];
         }
         const video = parseVideoUrl(entry.value);
         if (video?.provider !== "youtube") return [];
         return [{ id: `youtube:${video.videoId}`, workDate: entry.workDate, title: selectedTitle || (locale === "en" ? "Selected video" : "Video seleccionado"),
           editCoverHref: `/admin/configuracion#seleccion-${index + 1}`, role: "YouTube", video: true, poster: entry.coverUrl ?? `https://img.youtube.com/vi/${video.videoId}/hqdefault.jpg`,
+          coverOwner: `selected:youtube:${video.videoId}`,
           source: { kind: "youtube", videoId: video.videoId } }];
       });
     }
@@ -206,13 +211,13 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
       const posts = await prisma.instagramPost.findMany({ orderBy: { order: "asc" } });
       instagramFeedPosts = await Promise.all(posts.filter((p) => p.section === "feed").map(async (post) => ({
         id: post.id, url: post.url, caption: locale === "en" ? post.captionEn || post.caption : post.caption,
-        coverToken: await protectedCover(post.coverImageUrl).catch(() => null),
+        coverToken: await protectedCover(post.coverImageUrl, `instagram:${post.id}`).catch(() => null),
         fallbackYoutubeId: post.fallbackYoutubeId,
         fallbackYoutubeVertical: post.fallbackYoutubeVertical,
         preferYoutube: post.preferYoutube,
       })));
       instagramHighlightPosts = await Promise.all(posts.filter((p) => p.section === "highlight").map(async (post) => ({
-        id: post.id, url: post.url, caption: locale === "en" ? post.captionEn || post.caption : post.caption, coverToken: await protectedCover(post.coverImageUrl),
+        id: post.id, url: post.url, caption: locale === "en" ? post.captionEn || post.caption : post.caption, coverToken: await protectedCover(post.coverImageUrl, `instagram:${post.id}`),
       })));
     } catch {
       // sin DB disponible

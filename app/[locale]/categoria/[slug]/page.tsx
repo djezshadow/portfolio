@@ -126,12 +126,17 @@ export default async function CategoryPage({
     const source = media?.type === "image" && media.url
       ? media.bakedThumbUrl ?? `/api/project-cover/${media.id}?size=card`
       : media?.videoProvider && media.videoId ? getVideoThumbnail(media.videoProvider, media.videoId) : null;
-    return [project.id, await protectedCover(source)];
+    return [project.id, await protectedCover(source, `project:${project.id}`)];
   })));
+  const groupCoverTokens = Object.fromEntries(await Promise.all(
+    publicMediaCategory.projects.flatMap(({ project }) => project.mediaGroups.map(async (group) =>
+      [group.id, await protectedCover(group.coverImageUrl, `group:${group.id}`)]
+    ))
+  ));
 
   return (
     <Suspense fallback={null}>
-      <CategoryView category={publicMediaCategory} coverTokens={coverTokens} isPreview={isAdmin} dict={dict} locale={locale} />
+      <CategoryView category={publicMediaCategory} coverTokens={coverTokens} groupCoverTokens={groupCoverTokens} isPreview={isAdmin} dict={dict} locale={locale} />
     </Suspense>
   );
 }

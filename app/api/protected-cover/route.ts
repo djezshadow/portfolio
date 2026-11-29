@@ -1,5 +1,6 @@
 import { createAlbumImageKeys, deriveAlbumImageKey, exportAlbumPublicKey, importAlbumPublicKey } from "@/lib/album-image-crypto";
 import { readProtectedCover } from "@/lib/protected-cover";
+import { isCoverVariant } from "@/lib/cover-variants";
 import { GET as renderProjectCover } from "@/app/api/project-cover/[id]/route";
 
 export async function POST(request: Request) {
@@ -10,7 +11,8 @@ export async function POST(request: Request) {
   try {
     const token = await request.text();
     if (token.length > 2048) return new Response(null, { status: 400, headers });
-    const source = await readProtectedCover(token);
+    const variant = request.headers.get("x-cover-variant");
+    const source = await readProtectedCover(token, isCoverVariant(variant) ? variant : "desktop");
     if (!source) return new Response(null, { status: 404, headers });
     const viewer = await importAlbumPublicKey(clientKey);
     const url = new URL(source, request.url);

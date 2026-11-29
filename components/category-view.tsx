@@ -36,12 +36,14 @@ type Dict = {
 export function CategoryView({
   category,
   coverTokens,
+  groupCoverTokens,
   isPreview = false,
   dict,
   locale,
 }: {
   category: CategoryWithData;
   coverTokens: Record<string, string | null>;
+  groupCoverTokens: Record<string, string | null>;
   isPreview?: boolean;
   dict: Dict;
   locale: Locale;
@@ -191,7 +193,7 @@ export function CategoryView({
             groups: openProject.mediaGroups.map((g) => ({
               id: g.id,
               name: loc(g.name, g.nameEn, locale),
-              coverImageUrl: g.coverImageUrl,
+              coverToken: groupCoverTokens[g.id],
             })),
           }}
           onClose={() => setOpenProjectId(null)}

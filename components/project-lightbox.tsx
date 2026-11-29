@@ -5,6 +5,7 @@ import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import Image from "next/image";
 import { VideoEmbed } from "./video-embed";
 import { getVideoThumbnail } from "@/lib/video-url";
+import { ProtectedCover } from "./protected-cover";
 import { ProgressiveImage } from "./progressive-image";
 import { ExifHud } from "./exif-hud";
 import { PhotoSwipe, useTouchPhotoSwipe } from "./photo-swipe";
@@ -38,7 +39,7 @@ type MediaItem = {
   alt?: string;
 };
 
-type MediaGroupInfo = { id: string; name: string; coverImageUrl?: string | null };
+type MediaGroupInfo = { id: string; name: string; coverToken?: string | null };
 
 type LightboxProject = {
   title: string;
@@ -329,7 +330,6 @@ export function ProjectLightbox({
                   const fallbackCover =
                     groupMediaList.find((m) => m.type === "image")?.bakedThumbUrl ||
                     (groupMediaList[0] ? `/api/media/${groupMediaList[0].id}?w=800` : null);
-                  const cover = g.coverImageUrl || fallbackCover;
                   return (
                     <button
                       key={g.id}
@@ -338,10 +338,12 @@ export function ProjectLightbox({
                       className="group text-left"
                     >
                       <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-black/20">
-                        {cover && (
+                        {g.coverToken ? (
+                          <ProtectedCover token={g.coverToken} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
+                        ) : fallbackCover && (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
-                            src={cover}
+                            src={fallbackCover}
                             alt={g.name}
                             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                           />

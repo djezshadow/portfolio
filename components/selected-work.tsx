@@ -47,6 +47,8 @@ export type WorkCard = {
   id: string; title: string; role: string | null; poster: string | null; video: boolean;
   mediaId?: string;
   editCoverHref?: string;
+  coverOwner?: string;
+  inheritedCoverOwner?: string;
   workDate?: string;
   source?: { kind: "youtube"; videoId: string } | { kind: "instagram"; url: string };
 };
@@ -92,7 +94,7 @@ export async function SelectedWork({ work, locale, reel, layout, nextSection, cu
   const [lead, ...supporting] = work;
   const poster = lead?.poster ?? (reel?.provider === "youtube" ? `https://img.youtube.com/vi/${reel.videoId}/hqdefault.jpg` : null);
   const useEditorial = layout === "editorial" || !lead;
-  const cover = useEditorial ? await protectedCover(poster) : null;
+  const cover = useEditorial ? await protectedCover(poster, lead?.coverOwner, lead?.inheritedCoverOwner) : null;
   const portrait = layout === "vertical";
   const panoramic = layout === "horizontal";
   const tile = (project: WorkCard, index: number) => <WorkTile key={project.id} work={project} locale={locale} admin={admin}
@@ -157,7 +159,7 @@ export async function WorkTile({ work, locale, admin = false, sizing = "min-h-48
 }) {
   const en = locale === "en";
   const className = `group relative isolate flex min-w-0 flex-col justify-end overflow-hidden rounded-2xl bg-neutral-900 p-5 text-white focus-visible:outline-2 focus-visible:outline-offset-4 ${sizing} ${work.workDate ? "pb-12" : ""}`;
-  const cover = await protectedCover(work.poster);
+  const cover = await protectedCover(work.poster, work.coverOwner ?? `project:${work.id}`, work.inheritedCoverOwner);
   const content = <>
     {cover && <ProtectedCover token={cover} eager={eager}
       className="pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105" />}

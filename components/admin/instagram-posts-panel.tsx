@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { compressImageForUpload } from "@/lib/compress-image";
+import { CoverVariantsEditor } from "./cover-variants-editor";
 
 type Post = {
   id: string;
@@ -226,6 +227,7 @@ export function InstagramPostsPanel({
                       placeholder="Descripción corta (ES)"
                       className="min-w-[10rem] flex-1 rounded-lg border border-[var(--glass-border)] bg-transparent px-2 py-1.5 text-sm"
                     />
+                    <div className="w-full"><CoverVariantsEditor owner={`instagram:${p.id}`} /></div>
                     {!isHighlight && <FallbackYoutubeField videoId={p.fallbackYoutubeId} vertical={p.fallbackYoutubeVertical} preferred={p.preferYoutube} />}
                     <input name="captionEn" defaultValue={p.captionEn ?? ""} placeholder="Descripción corta (EN)"
                       className="min-w-[10rem] flex-1 rounded-lg border border-[var(--glass-border)] bg-transparent px-2 py-1.5 text-sm" />

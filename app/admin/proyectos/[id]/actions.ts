@@ -10,12 +10,37 @@ import { prisma } from "@/lib/prisma";
 import { verifySessionToken, SESSION_COOKIE_NAME } from "@/lib/auth";
 import { bakeMediaWatermark } from "@/lib/watermark-bake";
 import { getSiteSettings } from "@/lib/site-settings";
+import { parseVideoUrl } from "@/lib/video-url";
 
 async function assertAdmin() {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE_NAME)?.value;
   const valid = token ? await verifySessionToken(token) : false;
   if (!valid) throw new Error("No autorizado");
+}
+
+export async function applyProjectVideo(projectId: string, url: string) {
+  await assertAdmin();
+  const video = parseVideoUrl(url);
+  if (!video) return { error: "Ingresá un enlace válido de YouTube o Vimeo." };
+
+  const added = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "Project" WHERE id = ${projectId} FOR UPDATE`;
+    const existing = await tx.media.findFirst({
+      where: { projectId, type: "video", videoProvider: video.provider, videoId: video.videoId },
+      select: { id: true },
+    });
+    if (existing) return false;
+    const last = await tx.media.findFirst({ where: { projectId }, orderBy: { order: "desc" }, select: { order: true } });
+    await tx.media.create({ data: {
+      projectId, type: "video", url: "", videoProvider: video.provider, videoId: video.videoId,
+      videoVertical: video.vertical ?? null, order: (last?.order ?? -1) + 1, isThumbnail: !last,
+    } });
+    return true;
+  });
+  revalidatePath(`/admin/proyectos/${projectId}`);
+  revalidatePath("/", "layout");
+  return { added };
 }
 
 export async function updateProject(projectId: string, formData: FormData) {

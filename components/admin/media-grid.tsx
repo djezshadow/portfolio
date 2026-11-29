@@ -6,12 +6,14 @@ import { WatermarkOverrideForm } from "./watermark-override-form";
 import { ExifForm } from "./exif-form";
 import { AltTextForm } from "./alt-text-form";
 import { ReorderButtons } from "./reorder-buttons";
+import { getVideoThumbnail } from "@/lib/video-url";
 
 type MediaItem = {
   id: string;
   type: string;
   url: string;
   videoProvider: string | null;
+  videoId: string | null;
   videoVertical: boolean | null;
   groupId: string | null;
   isThumbnail: boolean;
@@ -150,8 +152,13 @@ export function MediaGrid({
                 className="aspect-square w-full rounded-xl object-cover"
               />
             ) : (
-              <div className="flex aspect-square items-center justify-center rounded-xl bg-black/30 font-mono text-[10px]">
+              <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-black/30 font-mono text-[10px]">
                 {m.videoProvider?.toUpperCase()}
+                {m.videoProvider === "youtube" && m.videoId && <img
+                  src={getVideoThumbnail("youtube", m.videoId) ?? undefined}
+                  alt="Miniatura del video de YouTube" loading="lazy"
+                  onError={(event) => { event.currentTarget.hidden = true; }}
+                  className="absolute inset-0 h-full w-full object-contain bg-black/60" />}
               </div>
             )}
             <span className="absolute inset-0 flex items-end justify-end rounded-xl bg-black/0 p-1 transition-colors hover:bg-black/40">

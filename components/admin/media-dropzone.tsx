@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { upload } from "@vercel/blob/client";
 import { discardProjectUpload } from "@/app/admin/proyectos/upload-actions";
 import clsx from "clsx";
-import { parseVideoUrl } from "@/lib/video-url";
+import { getVideoThumbnail, parseVideoUrl } from "@/lib/video-url";
 import { compressImageForUpload } from "@/lib/compress-image";
 
 type UploadItem = {
@@ -17,7 +17,9 @@ type UploadItem = {
   errorMessage?: string;
 };
 
-export function MediaDropzone() {
+export function MediaDropzone({ applyVideo }: {
+  applyVideo?: (url: string) => Promise<{ error?: string; added?: boolean }>;
+}) {
   const inputRef = useRef<HTMLInputElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const previewUrls = useRef(new Set<string>());
@@ -27,6 +29,9 @@ export function MediaDropzone() {
   const [dragging, setDragging] = useState(false);
   const [watermarkEnabled, setWatermarkEnabled] = useState(true);
   const [videoUrls, setVideoUrls] = useState<string[]>([""]);
+  const [applyingVideo, setApplyingVideo] = useState<number | null>(null);
+  const [confirmedVideos, setConfirmedVideos] = useState<string[]>([]);
+  const [videoMessage, setVideoMessage] = useState("");
 
   const uploadingCount = items.filter((it) => it.status === "uploading").length;
   const failedCount = items.filter((it) => it.status === "error").length;
@@ -49,6 +54,9 @@ export function MediaDropzone() {
       } else if (failedCount > 0) {
         e.preventDefault();
         alert("Reintentá o quitá las fotos que fallaron antes de guardar.");
+      } else if (applyingVideo !== null) {
+        e.preventDefault();
+        alert("Esperá a que termine de aplicarse el enlace del video.");
       } else if (invalidVideos) {
         e.preventDefault();
         alert("Revisá los enlaces de video marcados como no reconocidos.");
@@ -56,7 +64,31 @@ export function MediaDropzone() {
     };
     form.addEventListener("submit", guard);
     return () => form.removeEventListener("submit", guard);
-  }, [uploadingCount, failedCount, invalidVideos]);
+  }, [uploadingCount, failedCount, invalidVideos, applyingVideo]);
+
+  async function applyVideoLink(url: string, index: number) {
+    if (!parseVideoUrl(url) || applyingVideo !== null) return;
+    if (!applyVideo) {
+      setConfirmedVideos((current) => [...current, url]);
+      setVideoMessage("Enlace listo. Se agregará al crear el proyecto.");
+      return;
+    }
+    setApplyingVideo(index);
+    setVideoMessage("");
+    try {
+      const result = await applyVideo(url);
+      if (result.error) {
+        setVideoMessage(result.error);
+        return;
+      }
+      setVideoUrls((current) => current.length === 1 ? [""] : current.filter((_, position) => position !== index));
+      setVideoMessage(result.added ? "Video agregado a Media actual." : "El video ya está en Media actual.");
+    } catch {
+      setVideoMessage("No se pudo aplicar el enlace. Probá de nuevo.");
+    } finally {
+      setApplyingVideo(null);
+    }
+  }
 
   async function uploadOne(item: UploadItem) {
     try {
@@ -260,19 +292,23 @@ export function MediaDropzone() {
         <p className="font-mono text-[11px] text-[var(--ink-muted)]">Links de YouTube o Vimeo (opcional)</p>
         {videoUrls.map((url, i) => {
           const parsed = url ? parseVideoUrl(url) : null;
+          const confirmed = !applyVideo && confirmedVideos.includes(url);
+          const thumbnail = confirmed && parsed ? getVideoThumbnail(parsed.provider, parsed.videoId) : null;
           return (
-            <div key={i} className="flex items-center gap-2">
+            <div key={i} className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
               <input
                 name="videoUrls"
                 aria-invalid={!!url.trim() && !parsed}
                 value={url}
+                disabled={applyingVideo !== null}
                 onChange={(e) => {
                   const next = [...videoUrls];
                   next[i] = e.target.value;
                   setVideoUrls(next);
                 }}
                 placeholder="https://youtube.com/watch?v=... o https://vimeo.com/..."
-                className="w-full rounded-lg border border-[var(--glass-border)] bg-transparent px-3 py-2 font-mono text-sm"
+                className="min-w-0 flex-1 basis-40 rounded-lg border border-[var(--glass-border)] bg-transparent px-3 py-2 font-mono text-sm"
               />
               <span
                 className="w-16 shrink-0 font-mono text-[10px]"
@@ -280,9 +316,15 @@ export function MediaDropzone() {
               >
                 {url ? (parsed ? parsed.provider.toUpperCase() : "no reconocido") : ""}
               </span>
+              <button type="button" disabled={!parsed || applyingVideo !== null || confirmed}
+                onClick={() => void applyVideoLink(url, i)}
+                className="min-h-9 rounded-full border border-[var(--glass-border)] px-3 text-xs disabled:opacity-45">
+                {applyingVideo === i ? "Aplicando…" : confirmed ? "Listo" : "Aplicar"}
+              </button>
               {videoUrls.length > 1 && (
                 <button
                   type="button"
+                  disabled={applyingVideo !== null}
                   onClick={() => setVideoUrls(videoUrls.filter((_, idx) => idx !== i))}
                   data-cursor="magnetic"
                   className="shrink-0 font-mono text-xs text-[var(--accent-contrast)]"
@@ -290,17 +332,22 @@ export function MediaDropzone() {
                   Quitar
                 </button>
               )}
+              </div>
+              {thumbnail && <img src={thumbnail} alt="Miniatura del video de YouTube" loading="lazy"
+                className="aspect-video w-32 rounded-lg object-cover" />}
             </div>
           );
         })}
         <button
           type="button"
+          disabled={applyingVideo !== null}
           onClick={() => setVideoUrls([...videoUrls, ""])}
           data-cursor="magnetic"
           className="font-mono text-xs text-accent underline"
         >
           + agregar otro link
         </button>
+        {videoMessage && <p role="status" className="text-xs text-[var(--ink-muted)]">{videoMessage}</p>}
       </div>
 
       <div className="flex flex-wrap items-center gap-4 border-t border-[var(--glass-border)] pt-4 font-mono text-xs">

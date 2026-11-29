@@ -59,10 +59,11 @@ export function CoverVariantsEditor({ owner, sizes, sources = [] }: {
         data.set("image", image);
       } else data.set("remove", "yes");
       const url = await saveCoverVariant(owner, data);
+      const previousUrl = saved.find((item) => item.variant === variant)?.url;
       setSaved((current) => [...current.filter((item) => item.variant !== variant), ...(url ? [{ variant, url }] : [])]);
       if (input) input.value = "";
-      if (framing) setCrop(null);
-      setMessage(url ? "Portada guardada." : "Portada quitada.");
+      setCrop((current) => current && (current.variant === variant || current.source === previousUrl) ? null : current);
+      setMessage(url ? "Portada guardada." : `Portada de ${coverVariants[variant].label.toLowerCase()} quitada. El sitio usará otra portada disponible.`);
       router.refresh();
     } catch {
       setMessage("No se pudo guardar el cambio. Verificá el archivo y probá de nuevo.");
@@ -88,13 +89,14 @@ export function CoverVariantsEditor({ owner, sizes, sources = [] }: {
         const format = coverVariants[variant];
         const size = dimensions(variant);
         const installed = saved.some((item) => item.variant === variant);
-        const framing = crop?.variant === variant ? crop : null;
+        const framing = crop?.variant === variant && cropSources.some(({ url }) => url === crop.source) ? crop : null;
         return (
         <div key={variant} className="space-y-1" data-cover-slot>
           <label className="block">{format.label} · {size.width} × {size.height} px ({size.ratio})
             <input type="file" accept="image/jpeg,image/png,image/webp" aria-label={`Portada para ${format.label}`}
               className="mt-1 block w-full min-w-0 text-xs" />
           </label>
+          <p className="text-xs text-[var(--ink-muted)]">{installed ? "Portada personalizada guardada" : "Usa la portada de respaldo"}</p>
           <div className="flex flex-wrap items-center gap-3 text-xs">
             <button type="button" className="min-h-9 underline" onClick={(event) =>
               void save(variant, event.currentTarget.closest("[data-cover-slot]")?.querySelector("input") ?? null)}>
@@ -105,7 +107,7 @@ export function CoverVariantsEditor({ owner, sizes, sources = [] }: {
               {framing ? "Cerrar encuadre" : "Adaptar imagen existente"}
             </button>}
             {installed && <button type="button" className="min-h-9 text-red-500 underline"
-              onClick={() => void save(variant)}>Quitar</button>}
+              onClick={() => void save(variant)}>Quitar esta variante</button>}
           </div>
           {framing && <div className="space-y-3 rounded-lg border border-[var(--glass-border)] p-3">
             <label className="block text-xs">Imagen de origen

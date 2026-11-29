@@ -190,7 +190,7 @@ export function SelectedWorkForm({ entries, layout, cueSize, fullscreen, project
             Usá 1920 × 1080 px (16:9 horizontal). Mantené lo importante cerca del centro, porque el encuadre se recorta según el tamaño de pantalla.
           </p>
           {saved?.coverUrl && <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" name={`removeCover-${index}`} /> Volver a la portada automática
+            <input type="checkbox" name={`removeCover-${index}`} /> Volver a la portada automática al guardar la selección
           </label>}
         </div>
       </div>}

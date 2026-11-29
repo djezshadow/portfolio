@@ -8,6 +8,7 @@ import { AltTextForm } from "./alt-text-form";
 import { ReorderButtons } from "./reorder-buttons";
 import { getVideoThumbnail } from "@/lib/video-url";
 import { projectVideoVisibilities } from "@/lib/project-video-visibility";
+import { isWorkDate } from "@/lib/work-date";
 
 type MediaItem = {
   id: string;
@@ -68,6 +69,7 @@ export function MediaGrid({
 }) {
   const [order, setOrder] = useState(media);
   const [selection, setSelection] = useState<string[]>([]);
+  const [dateEdits, setDateEdits] = useState<Record<string, string>>({});
   useEffect(() => setOrder(media), [media]);
   const [dragId, setDragId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
@@ -218,11 +220,18 @@ export function MediaGrid({
             <input name={`videoTitleEn:${m.id}`} defaultValue={m.videoTitleEn ?? ""} placeholder="Título del video (EN)" aria-label="Título del video en inglés"
               maxLength={120} className="w-full rounded border border-[var(--glass-border)] bg-transparent px-2 py-1" />
           </div>}
-          <label className="block text-xs">{m.type === "video" ? "Fecha del video" : "Fecha de la foto (opcional)"}
+          <label className="block text-xs">{m.type === "video" ? "Fecha del video (opcional)" : "Fecha de la foto (opcional)"}
             <input type="date" name={`workDate:${m.id}`} data-video-work-date={m.type === "video" ? "" : undefined}
               defaultValue={m.workDate?.toISOString().slice(0, 10)}
+              onChange={(event) => {
+                if (m.type !== "video") return;
+                const value = event.target.value;
+                setDateEdits((current) => ({ ...current, [m.id]: value }));
+              }}
               className="block w-full rounded border border-[var(--glass-border)] bg-transparent px-2 py-1" />
           </label>
+          {m.type === "video" && !isWorkDate(dateEdits[m.id] ?? m.workDate?.toISOString().slice(0, 10)) &&
+            <p className="text-xs text-[var(--ink-muted)]">Falta la fecha para el archivo.</p>}
           {m.type === "image" && (
             <WatermarkOverrideForm
               mediaId={m.id}

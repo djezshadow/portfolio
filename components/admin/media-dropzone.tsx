@@ -57,6 +57,7 @@ export function MediaDropzone({ applyVideo, groups = [] }: {
     const form = wrapperRef.current?.closest("form");
     if (!form) return;
     const guard = (e: SubmitEvent) => {
+      if (e.target !== form) return;
       if (uploadingCount > 0 || discarding.current.size) {
         e.preventDefault();
         alert("Esperá a que terminen las operaciones pendientes con las fotos.");
@@ -69,22 +70,16 @@ export function MediaDropzone({ applyVideo, groups = [] }: {
       } else if (invalidVideos) {
         e.preventDefault();
         alert("Revisá los enlaces de video marcados como no reconocidos.");
-      } else if (undatedLinks) {
-        e.preventDefault();
-        alert("Indicá la fecha de cada video nuevo.");
       } else {
         const data = new FormData(form);
         const selected = new Set(data.getAll("batchMedia"));
         const removed = new Set(data.getAll("deleteMedia"));
         const bulkDate = data.get("batchWorkDate");
-        for (const input of form.querySelectorAll<HTMLInputElement>("[data-video-work-date]")) {
-          if (isWorkDate(input.value)) continue;
+        const undatedExisting = Array.from(form.querySelectorAll<HTMLInputElement>("[data-video-work-date]")).some((input) => {
           const id = input.name.slice("workDate:".length);
-          if (removed.has(id) || (selected.has(id) && isWorkDate(bulkDate))) continue;
-          e.preventDefault();
-          alert("Completá las fechas de los videos en Media actual o usá Editar selección por lote.");
-          break;
-        }
+          return !isWorkDate(input.value) && !removed.has(id) && !(selected.has(id) && isWorkDate(bulkDate));
+        });
+        if ((undatedLinks || undatedExisting) && !window.confirm("Hay videos sin fecha. ¿Querés guardar igual? Podés completar sus fechas más adelante desde Archivo.")) e.preventDefault();
       }
     };
     form.addEventListener("submit", guard);
@@ -92,8 +87,8 @@ export function MediaDropzone({ applyVideo, groups = [] }: {
   }, [uploadingCount, failedCount, invalidVideos, applyingVideo, undatedLinks]);
 
   async function applyVideoLink(url: string, index: number) {
-    const date = videoDates[index];
-    if (!parseVideoUrl(url) || !isWorkDate(date) || applyingVideo !== null) return;
+    const date = videoDates[index] ?? "";
+    if (!parseVideoUrl(url) || applyingVideo !== null || (date && !isWorkDate(date))) return;
     if (!applyVideo) {
       setConfirmedVideos((current) => [...current, url]);
       setVideoMessage("Enlace listo. Se agregará al crear el proyecto.");
@@ -353,6 +348,7 @@ export function MediaDropzone({ applyVideo, groups = [] }: {
         </div>}
         {videoUrls.map((url, i) => {
           const parsed = url ? parseVideoUrl(url) : null;
+          const missingDate = !!parsed && !videoDates[i];
           const confirmed = !applyVideo && confirmedVideos.includes(url);
           const thumbnail = confirmed && parsed ? getVideoThumbnail(parsed.provider, parsed.videoId) : null;
           return (
@@ -377,10 +373,10 @@ export function MediaDropzone({ applyVideo, groups = [] }: {
               >
                 {url ? (parsed ? parsed.provider.toUpperCase() : "no reconocido") : ""}
               </span>
-              <button type="button" disabled={!parsed || !isWorkDate(videoDates[i]) || applyingVideo !== null || confirmed}
+              <button type="button" disabled={!parsed || (!!videoDates[i] && !isWorkDate(videoDates[i])) || applyingVideo !== null || confirmed}
                 onClick={() => void applyVideoLink(url, i)}
                 className="min-h-9 rounded-full border border-[var(--glass-border)] px-3 text-xs disabled:opacity-45">
-                {applyingVideo === i ? "Aplicando…" : confirmed ? "Listo" : "Aplicar"}
+                {applyingVideo === i ? "Aplicando…" : confirmed ? "Listo" : missingDate ? "Aplicar sin fecha" : "Aplicar"}
               </button>
               {videoUrls.length > 1 && (
                 <button
@@ -408,12 +404,13 @@ export function MediaDropzone({ applyVideo, groups = [] }: {
                 </select>
               </label>
               <label className="flex flex-wrap items-center gap-2 text-xs">
-                Fecha del video
+                Fecha del video (opcional)
                 <input type="date" name="newVideoWorkDate" value={videoDates[i] ?? ""}
                   disabled={applyingVideo !== null}
                   onChange={(event) => setVideoDates(videoDates.map((value, index) => index === i ? event.target.value : value))}
                   className="rounded-lg border border-[var(--glass-border)] bg-transparent px-2 py-1" />
               </label>
+              {missingDate && <p className="text-xs text-[var(--ink-muted)]">Falta la fecha para el archivo. Podés completarla más adelante.</p>}
               {thumbnail && <img src={thumbnail} alt="Miniatura del video de YouTube" loading="lazy"
                 className="aspect-video w-32 rounded-lg object-cover" />}
             </div>

@@ -35,7 +35,7 @@ export function readProjectMedia(form: FormData, allowAlbum = false): Prisma.Med
     if (!video) throw new Error("Revisá los enlaces de video. Usá una URL válida de YouTube o Vimeo.");
     media.push({ type: "video", url: "", videoProvider: video.provider, videoId: video.videoId,
       videoVertical: video.vertical ?? null, videoVisibility: projectVideoVisibility(visibilities[index]),
-      workDate: readWorkDate(dates[index] ?? null, `Indicá la fecha del video ${index + 1}.`) });
+      workDate: readWorkDate(dates[index] ?? null) });
   }
   return media;
 }

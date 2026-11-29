@@ -25,7 +25,7 @@ export async function applyProjectVideo(projectId: string, url: string, visibili
   await assertAdmin();
   const video = parseVideoUrl(url);
   if (!video) return { error: "Ingresá un enlace válido de YouTube o Vimeo." };
-  if (!isWorkDate(date)) return { error: "Indicá la fecha del video." };
+  if (date && !isWorkDate(date)) return { error: "Indicá una fecha válida para el video." };
   const workDate = readWorkDate(date);
 
   const added = await prisma.$transaction(async (tx) => {
@@ -145,7 +145,6 @@ export async function updateProject(projectId: string, formData: FormData) {
       const enteredDate = dateInput === null ? item.workDate : readWorkDate(dateInput);
       const workDate = selected && batchWorkDate && (!batchOnlyMissing || !enteredDate)
         ? batchWorkDate : enteredDate;
-      if (item.type === "video" && !workDate) throw new Error(`Completá la fecha de ${videoTitle || item.videoId || "cada video"}.`);
       if (groupId === item.groupId && watermarkEnabled === item.watermarkEnabled && isThumbnail === item.isThumbnail &&
         videoVertical === item.videoVertical && videoVisibility === item.videoVisibility && videoTitle === item.videoTitle &&
         videoTitleEn === item.videoTitleEn && workDate?.getTime() === item.workDate?.getTime()) continue;

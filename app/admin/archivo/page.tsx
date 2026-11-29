@@ -27,7 +27,7 @@ export default async function ArchiveAdminPage() {
 
   return <main className="mx-auto max-w-4xl space-y-5 px-6 py-12">
     <h1 className="font-display text-3xl">Archivo · Fechas de trabajo</h1>
-    <p className="text-sm text-[var(--ink-muted)]">Completá la fecha real de cada proyecto y video. El período del CV y la fecha de publicación se guardan por separado.</p>
+    <p className="text-sm text-[var(--ink-muted)]">La fecha del proyecto es obligatoria. La de cada video es opcional y podés completarla más adelante. El período del CV y la fecha de publicación se guardan por separado.</p>
     <dl className="grid gap-3 sm:grid-cols-2">
       <div className="glass rounded-xl p-4">
         <dt className="text-sm">Proyectos con fecha</dt>

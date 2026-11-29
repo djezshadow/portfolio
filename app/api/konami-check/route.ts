@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import crypto from "node:crypto";
 import { prisma } from "@/lib/prisma";
+import { isAdmin } from "@/lib/private-albums";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,7 @@ export async function POST(req: Request) {
   const ipHash = crypto.createHash("sha256").update(ip).digest("hex");
 
   const [unlock, settings] = await Promise.all([
-    prisma.konamiUnlock.createMany({ data: { ipHash }, skipDuplicates: true }).catch((err) => {
+    isAdmin().then((admin) => admin ? null : prisma.konamiUnlock.createMany({ data: { ipHash }, skipDuplicates: true })).catch((err) => {
       console.error("Error en /api/konami-check:", err);
       return null;
     }),

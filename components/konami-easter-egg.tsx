@@ -19,6 +19,8 @@ const SWIPE_MIN_PX = 40;
 const SWIPE_AXIS_RATIO = 1.4;
 const SWIPE_IDLE_MS = 4500;
 const ACHIEVEMENT_DISPLAY_MS = 20_000;
+const SAVE_DISPLAY_MS = 6_000;
+const SAVE_UNLOCK_KEY = "djezshadow:konami-save-unlocked";
 const ANCHOR_HOLD_MS = 300;
 const ANCHOR_DRIFT_PX = 24;
 
@@ -27,12 +29,15 @@ const ANCHOR_DRIFT_PX = 24;
  * El teclado conserva la secuencia de flechas y las teclas B/A.
  */
 export function KonamiEasterEgg({ locale, soundUrl }: { locale: string; soundUrl?: string | null }) {
-  const [visible, setVisible] = useState(false);
+  const [achievementAt, setAchievementAt] = useState<Date | null>(null);
+  const [savedAt, setSavedAt] = useState<Date | null>(null);
+  const [saveUnlocked, setSaveUnlocked] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [showBA, setShowBA] = useState(false);
   const [locked, setLocked] = useState(false);
   const mobileActions = useRef<{ pressB: () => void; pressA: () => void } | null>(null);
   const preloadedSound = useRef<{ url: string; audio: HTMLAudioElement } | null>(null);
+  const fileMenu = useRef<HTMLDetailsElement>(null);
   const pathname = usePathname();
   const isHome = /^\/(?:es|en)\/?$/.test(pathname);
   const isEn = locale === "en";
@@ -55,10 +60,36 @@ export function KonamiEasterEgg({ locale, soundUrl }: { locale: string; soundUrl
   }, [soundUrl]);
 
   useEffect(() => {
-    if (!visible) return;
-    const timer = window.setTimeout(() => setVisible(false), ACHIEVEMENT_DISPLAY_MS);
+    if (!achievementAt) return;
+    const timer = window.setTimeout(() => setAchievementAt(null), ACHIEVEMENT_DISPLAY_MS);
     return () => window.clearTimeout(timer);
-  }, [visible]);
+  }, [achievementAt]);
+
+  useEffect(() => {
+    if (!savedAt) return;
+    const timer = window.setTimeout(() => setSavedAt(null), SAVE_DISPLAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [savedAt]);
+
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(SAVE_UNLOCK_KEY) === "yes") setSaveUnlocked(true);
+    } catch {
+      // El atajo sigue disponible durante esta visita.
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!saveUnlocked) return;
+    function onSaveShortcut(event: KeyboardEvent) {
+      if (!event.ctrlKey || event.altKey || event.shiftKey || event.metaKey ||
+        event.key.toLowerCase() !== "s" || event.isComposing) return;
+      event.preventDefault();
+      if (!event.repeat) setSavedAt(new Date());
+    }
+    window.addEventListener("keydown", onSaveShortcut);
+    return () => window.removeEventListener("keydown", onSaveShortcut);
+  }, [saveUnlocked]);
 
   useEffect(() => {
     let keyboardProgress = 0;
@@ -77,17 +108,21 @@ export function KonamiEasterEgg({ locale, soundUrl }: { locale: string; soundUrl
         const res = await fetch("/api/konami-check", { method: "POST" });
         if (!res.ok) return;
         const data = await res.json();
-        if (disposed || data.alreadySeen) return;
+        if (disposed) return;
+        setSaveUnlocked(true);
+        try { localStorage.setItem(SAVE_UNLOCK_KEY, "yes"); } catch { /* Disponible durante esta visita. */ }
+        if (data.alreadySeen) return;
 
         const custom = isEn ? data.messageEn : data.message;
         setMessage((custom || data.message || data.messageEn || "").trim() || null);
-        setVisible(true);
+        setAchievementAt(new Date());
 
         if (data.soundUrl) {
           try {
             const preload = preloadedSound.current;
             const audio = preload && preload.url === data.soundUrl ? preload.audio : new Audio(data.soundUrl);
             audio.volume = 0.6;
+            if (audio.currentTime > 0) audio.currentTime = 0;
             void audio.play().catch(() => {});
           } catch {
             // ignorar
@@ -139,6 +174,8 @@ export function KonamiEasterEgg({ locale, soundUrl }: { locale: string; soundUrl
     function onKeyDown(e: KeyboardEvent) {
       const dir = KEYS[e.key];
       const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+
+      if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
 
       if (keyboardProgress < DIRECTIONS.length) {
         if (dir === DIRECTIONS[keyboardProgress]) {
@@ -280,10 +317,11 @@ export function KonamiEasterEgg({ locale, soundUrl }: { locale: string; soundUrl
   return (
     <>
       {locked && <div aria-hidden="true" className="fixed inset-0 z-[229] touch-none overscroll-none" />}
-      <div className="pointer-events-none fixed right-4 top-20 z-[230] sm:right-6 sm:top-24">
+      <div className="pointer-events-none fixed right-4 top-20 z-[230] flex flex-col items-end gap-3 sm:right-6 sm:top-24">
         <AnimatePresence>
-          {visible && (
+          {achievementAt && (
             <motion.div
+              key="achievement"
               initial={{ opacity: 0, x: 80 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 80 }}
@@ -299,15 +337,45 @@ export function KonamiEasterEgg({ locale, soundUrl }: { locale: string; soundUrl
                 </p>
                 <p className="break-words font-display text-sm">{message || defaultMessage}</p>
               </div>
-              <button type="button" onClick={() => setVisible(false)}
+              <button type="button" onClick={() => setAchievementAt(null)}
                 aria-label={isEn ? "Dismiss achievement" : "Cerrar logro"}
                 className="grid size-11 shrink-0 place-items-center rounded-full text-xl hover:bg-[var(--glass-border)]">
                 <span aria-hidden="true">×</span>
               </button>
             </motion.div>
           )}
+          {savedAt && (
+            <motion.div key="project-saved" role="status"
+              initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
+              className="nav-surface max-w-[calc(100vw-2rem)] rounded-2xl px-4 py-3 shadow-lg">
+              <p className="font-display text-sm">{isEn ? "Project saved" : "Proyecto guardado"}</p>
+              <time dateTime={savedAt.toISOString()} className="font-mono text-xs text-[var(--ink-muted)]">
+                {savedAt.toLocaleString(isEn ? "en-US" : "es-AR", { dateStyle: "medium", timeStyle: "medium" })}
+              </time>
+            </motion.div>
+          )}
         </AnimatePresence>
       </div>
+
+      {saveUnlocked && <details ref={fileMenu}
+        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-[225] hidden max-md:block [@media(pointer:coarse)]:block">
+        <summary className="nav-surface flex min-h-11 min-w-14 cursor-pointer list-none items-center justify-center rounded-xl px-3 font-mono text-xs font-medium tracking-widest [&::-webkit-details-marker]:hidden">
+          FILE
+        </summary>
+        <div className="nav-surface absolute bottom-full right-0 mb-2 rounded-xl p-1.5 shadow-lg">
+          <button type="button" onClick={() => {
+            setSavedAt(new Date());
+            if (fileMenu.current) {
+              fileMenu.current.open = false;
+              fileMenu.current.querySelector("summary")?.focus({ preventScroll: true });
+            }
+          }}
+            className="flex min-h-12 min-w-40 items-center justify-between gap-4 rounded-lg px-3 text-left hover:bg-[var(--glass-border)]">
+            <span className="text-xs text-[var(--ink-muted)]">Save</span>
+            <kbd className="whitespace-nowrap font-mono text-base font-semibold">CTRL + S</kbd>
+          </button>
+        </div>
+      </details>}
 
       {/* Popup B/A — pedido: "en celular debe aparecer un popup con los
           botones B y A cuando hiciste lo de las flechas deslizando". */}

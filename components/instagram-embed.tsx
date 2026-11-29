@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ProtectedCover } from "./protected-cover";
+import { ReelTrigger } from "./reel-trigger";
 
 declare global {
   interface Window {
@@ -9,9 +10,16 @@ declare global {
   }
 }
 
+let processingScheduled = false;
+
 function processEmbeds() {
   if (window.instgrm) {
-    window.instgrm.Embeds.process();
+    if (processingScheduled) return;
+    processingScheduled = true;
+    requestAnimationFrame(() => {
+      processingScheduled = false;
+      window.instgrm?.Embeds.process();
+    });
     return;
   }
   if (document.getElementById("instagram-embed-script")) return;
@@ -19,13 +27,13 @@ function processEmbeds() {
   script.id = "instagram-embed-script";
   script.src = "https://www.instagram.com/embed.js";
   script.async = true;
-  script.addEventListener("load", () => window.instgrm?.Embeds.process(), { once: true });
+  script.addEventListener("load", processEmbeds, { once: true });
   script.addEventListener("error", () => script.remove(), { once: true });
   document.body.appendChild(script);
 }
 
-export function InstagramEmbedItem({ url, caption, coverToken, en = false }: {
-  url: string; caption?: string | null; coverToken?: string | null; en?: boolean;
+export function InstagramEmbedItem({ url, caption, coverToken, fallbackYoutubeId, en = false }: {
+  url: string; caption?: string | null; coverToken?: string | null; fallbackYoutubeId?: string | null; en?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
@@ -43,17 +51,20 @@ export function InstagramEmbedItem({ url, caption, coverToken, en = false }: {
   }, []);
 
   return (
-    <div ref={ref} className="instagram-embed min-w-0 overflow-hidden rounded-2xl">
-      <InstagramPreview key={url} url={url} caption={caption} coverToken={coverToken} near={near} en={en} />
+    <div ref={ref} className="instagram-embed relative min-w-0 overflow-hidden rounded-2xl">
+      <InstagramPreview key={url} url={url} caption={caption} coverToken={coverToken}
+        fallbackYoutubeId={fallbackYoutubeId} near={near} en={en} />
     </div>
   );
 }
 
-function InstagramPreview({ url, caption, coverToken, near, en }: {
-  url: string; caption?: string | null; coverToken?: string | null; near: boolean; en: boolean;
+function InstagramPreview({ url, caption, coverToken, fallbackYoutubeId, near, en }: {
+  url: string; caption?: string | null; coverToken?: string | null; fallbackYoutubeId?: string | null; near: boolean; en: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [waiting, setWaiting] = useState(true);
   const label = en ? "Open on Instagram" : "Abrir en Instagram";
 
   useEffect(() => {
@@ -82,16 +93,19 @@ function InstagramPreview({ url, caption, coverToken, near, en }: {
     }
     mutations.observe(container, { childList: true, subtree: true, attributes: true });
     processEmbeds();
+    const timeout = window.setTimeout(() => setWaiting(false), 7000);
     return () => {
+      window.clearTimeout(timeout);
       mutations.disconnect();
       resize.disconnect();
       container.replaceChildren();
     };
-  }, [near, url]);
+  }, [near, url, attempt]);
 
   return <>
     <div ref={host} inert={!expanded} aria-hidden={!expanded}
-      className={expanded ? undefined : "max-h-0 overflow-hidden"} />
+      className={expanded ? undefined : "pointer-events-none absolute inset-x-0 top-0 opacity-0"}
+      aria-busy={near && !expanded && waiting} />
     {!expanded && (
       <a href={url} target="_blank" rel="noopener noreferrer"
         className="glass relative isolate grid min-h-40 place-items-center overflow-hidden rounded-xl p-5 text-center text-sm hover:underline">
@@ -100,6 +114,19 @@ function InstagramPreview({ url, caption, coverToken, near, en }: {
       </a>
     )}
     {caption && <p className="mt-2 text-sm text-[var(--ink-muted)]">{caption}</p>}
+    {near && !expanded && !waiting && (
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        {fallbackYoutubeId && <ReelTrigger video={{ provider: "youtube", videoId: fallbackYoutubeId }} en={en}
+          label={en ? "Play YouTube version" : "Reproducir versión de YouTube"} />}
+        <button type="button" className="min-h-11 px-3 text-sm underline underline-offset-4"
+        onClick={() => {
+          setWaiting(true);
+          setAttempt((previous) => previous + 1);
+        }}>
+        {en ? "Retry preview" : "Reintentar vista previa"}
+        </button>
+      </div>
+    )}
     {expanded && <a href={url} target="_blank" rel="noopener noreferrer"
       className="mt-2 inline-flex min-h-10 items-center rounded-lg border border-[var(--glass-border)] px-3 text-sm hover:underline">
       {label} ↗

@@ -11,7 +11,18 @@ type Post = {
   captionEn: string | null;
   section: string;
   coverImageUrl: string | null;
+  fallbackYoutubeId: string | null;
 };
+
+function FallbackYoutubeField({ videoId }: { videoId?: string | null }) {
+  return <label className="block w-full space-y-1 text-sm">
+    <span>YouTube alternativo (opcional)</span>
+    <input name="fallbackYoutubeUrl" type="url" placeholder="https://www.youtube.com/watch?v=…"
+      defaultValue={videoId ? `https://www.youtube.com/watch?v=${videoId}` : ""}
+      className="block w-full rounded-lg border border-[var(--glass-border)] bg-transparent px-2 py-1.5" />
+    <span className="block text-xs text-[var(--ink-muted)]">Se ofrece si la vista previa de Instagram queda vacía.</span>
+  </label>;
+}
 
 const RING_GRADIENT = "linear-gradient(45deg, #feda75, #fa7e1e, #d62976, #962fbf, #4f5bd5)";
 
@@ -203,6 +214,7 @@ export function InstagramPostsPanel({
                       placeholder="Descripción corta (ES)"
                       className="min-w-[10rem] flex-1 rounded-lg border border-[var(--glass-border)] bg-transparent px-2 py-1.5 text-sm"
                     />
+                    {!isHighlight && <FallbackYoutubeField videoId={p.fallbackYoutubeId} />}
                     <input name="captionEn" defaultValue={p.captionEn ?? ""} placeholder="Descripción corta (EN)"
                       className="min-w-[10rem] flex-1 rounded-lg border border-[var(--glass-border)] bg-transparent px-2 py-1.5 text-sm" />
                     {(
@@ -264,6 +276,7 @@ export function InstagramPostsPanel({
             placeholder="Descripción corta (ES)"
             className="min-w-[10rem] flex-1 rounded-lg border border-[var(--glass-border)] bg-transparent px-2 py-1.5 text-sm"
           />
+          {!isHighlight && <FallbackYoutubeField />}
           <input name="captionEn" placeholder="Descripción corta (EN)"
             className="min-w-[10rem] flex-1 rounded-lg border border-[var(--glass-border)] bg-transparent px-2 py-1.5 text-sm" />
           <button

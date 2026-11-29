@@ -208,7 +208,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
     // The rest of the homepage remains available when the selection cannot load.
   }
 
-  let instagramFeedPosts: { id: string; url: string; caption: string | null; coverToken: string | null }[] = [];
+  let instagramFeedPosts: { id: string; url: string; caption: string | null; coverToken: string | null; fallbackYoutubeId: string | null }[] = [];
   let instagramHighlightPosts: { id: string; url: string; caption: string | null; coverToken: string | null }[] = [];
   if (instagramEnabled) {
     try {
@@ -216,6 +216,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
       instagramFeedPosts = await Promise.all(posts.filter((p) => p.section === "feed").map(async (post) => ({
         id: post.id, url: post.url, caption: locale === "en" ? post.captionEn || post.caption : post.caption,
         coverToken: await protectedCover(post.coverImageUrl).catch(() => null),
+        fallbackYoutubeId: post.fallbackYoutubeId,
       })));
       instagramHighlightPosts = await Promise.all(posts.filter((p) => p.section === "highlight").map(async (post) => ({
         id: post.id, url: post.url, caption: locale === "en" ? post.captionEn || post.caption : post.caption, coverToken: await protectedCover(post.coverImageUrl),
@@ -420,8 +421,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
     colaboradores: colaboradoresSection,
     instagram: instagramSection,
   };
-  const sectionLabels: Record<string, string> = {
-    hero: locale === "en" ? "Introduction" : "Presentación",
+  const sectionLabels: Partial<Record<string, string>> = {
     categorias: locale === "en" ? "Categories" : "Categorías",
     novedades: updatesFeedTitle,
     colaboradores: locale === "en" ? "Who I've worked with" : "Con quién trabajé",

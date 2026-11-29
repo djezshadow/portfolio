@@ -6,6 +6,15 @@ import { put, del } from "@vercel/blob";
 import sharp from "sharp";
 import { prisma } from "@/lib/prisma";
 import { verifySessionToken, SESSION_COOKIE_NAME } from "@/lib/auth";
+import { parseVideoUrl } from "@/lib/video-url";
+
+function readFallbackVideo(formData: FormData, section: string) {
+  const raw = section === "feed" ? String(formData.get("fallbackYoutubeUrl") ?? "").trim() : "";
+  if (!raw) return { id: null };
+  const video = parseVideoUrl(raw);
+  if (video?.provider !== "youtube") return { error: "Ingresá un enlace válido de YouTube para el video alternativo." };
+  return { id: video.videoId };
+}
 
 async function assertAdmin() {
   const store = await cookies();
@@ -72,6 +81,8 @@ export async function addInstagramPost(formData: FormData): Promise<{ ok: boolea
   const rawUrl = String(formData.get("url") ?? "");
   if (!rawUrl.trim()) return { ok: false, error: "Falta el link." };
   const section = formData.get("section") === "highlight" ? "highlight" : "feed";
+  const fallback = readFallbackVideo(formData, section);
+  if (fallback.error) return { ok: false, error: fallback.error };
   const normalized = normalizeInstagramUrl(rawUrl, section === "highlight" ? "any" : "embeddable");
   if ("error" in normalized) return { ok: false, error: normalized.error };
   const url = normalized.url;
@@ -107,7 +118,7 @@ export async function addInstagramPost(formData: FormData): Promise<{ ok: boolea
     // Devolviendo el error como dato normal (no como excepción), Next lo
     // deja pasar tal cual lo escribimos.
     const count = await prisma.instagramPost.count({ where: { section } });
-    await prisma.instagramPost.create({ data: { url, title, caption, captionEn, section, order: count, coverImageUrl } });
+    await prisma.instagramPost.create({ data: { url, title, caption, captionEn, section, order: count, coverImageUrl, fallbackYoutubeId: fallback.id } });
   } catch (err) {
     console.error("Error en addInstagramPost:", err);
     // P2021 = "la tabla no existe" — el caso más probable si acabás de
@@ -134,6 +145,8 @@ export async function updateInstagramPost(postId: string, formData: FormData): P
 
   const current = await prisma.instagramPost.findUnique({ where: { id: postId } });
   if (!current) return { ok: false, error: "No se encontró el post." };
+  const fallback = readFallbackVideo(formData, current.section);
+  if (fallback.error) return { ok: false, error: fallback.error };
 
   const rawUrl = String(formData.get("url") ?? "");
   if (!rawUrl.trim()) return { ok: false, error: "Falta el link." };
@@ -159,7 +172,7 @@ export async function updateInstagramPost(postId: string, formData: FormData): P
       return { ok: false, error: "Las destacadas necesitan una foto de portada (círculo)." };
     }
 
-    await prisma.instagramPost.update({ where: { id: postId }, data: { url, title, caption, captionEn, coverImageUrl } });
+    await prisma.instagramPost.update({ where: { id: postId }, data: { url, title, caption, captionEn, coverImageUrl, fallbackYoutubeId: fallback.id } });
     if (current.coverImageUrl && current.coverImageUrl !== coverImageUrl) {
       await del(current.coverImageUrl).catch((error) => console.error("No se pudo borrar la portada anterior de Instagram:", error));
     }

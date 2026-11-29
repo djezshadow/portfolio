@@ -9,12 +9,12 @@ import { SelectedWorkRail } from "./selected-work-rail";
 import type { SelectedWorkCueSize, SelectedWorkLayout } from "@/lib/selected-entries";
 
 const cueStyles = {
-  compact: { body: "gap-3 py-2 pe-2 ps-4 text-sm", icon: "size-9 text-lg" },
-  medium: { body: "gap-4 py-3 pe-3 ps-5 text-base", icon: "size-11 text-xl" },
-  large: { body: "gap-5 py-4 pe-4 ps-6 text-lg", icon: "size-14 text-2xl" },
+  compact: { body: "gap-2 px-4 py-2 text-sm", icon: "size-9 text-lg" },
+  medium: { body: "gap-2.5 px-6 py-3 text-base", icon: "size-11 text-xl" },
+  large: { body: "gap-3 px-8 py-4 text-lg", icon: "size-14 text-2xl" },
 };
 
-function ExploreCue({ target, size, en }: { target: { id: string; label: string }; size: SelectedWorkCueSize; en: boolean }) {
+function ExploreCue({ target, size, en }: { target: { id: string; label?: string }; size: SelectedWorkCueSize; en: boolean }) {
   const label = en ? "Keep exploring" : "Seguí explorando";
   const href = `#${target.id}`;
   if (size === "original") return (
@@ -26,13 +26,11 @@ function ExploreCue({ target, size, en }: { target: { id: string; label: string 
 
   const { body, icon } = cueStyles[size];
   return (
-    <a href={href} className={`glass glass-distort group inline-flex max-w-full items-center rounded-[2rem] font-medium focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent ${body}`}>
-      <span className="flex min-w-0 flex-col items-start gap-1.5 leading-tight">
-        <span>{label}</span>
-        <span className="glass max-w-full break-words rounded-full px-3 py-1 text-xs font-normal text-[var(--ink-muted)]">
-          <span className="sr-only">{en ? "Next: " : "Siguiente: "}</span>{target.label}
-        </span>
-      </span>
+    <a href={href} className={`glass glass-distort group inline-flex max-w-full flex-col items-center rounded-[2rem] text-center font-medium leading-tight focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent ${body}`}>
+      <span>{label}</span>
+      {target.label && <span className="glass max-w-full break-words rounded-full px-3 py-1 text-xs font-normal text-[var(--ink-muted)]">
+        <span className="sr-only">{en ? "Next: " : "Siguiente: "}</span>{target.label}
+      </span>}
       <span aria-hidden="true" className={`glass grid shrink-0 place-items-center rounded-full text-accent motion-safe:transition-transform motion-safe:group-hover:translate-y-0.5 ${icon}`}>↓</span>
     </a>
   );
@@ -86,7 +84,7 @@ function WorkAction({ work, locale }: { work: WorkCard; locale: string }) {
 
 export async function SelectedWork({ work, locale, reel, layout, nextSection, cueSize, admin = false }: {
   work: WorkCard[]; locale: string; reel: ParsedVideo | null; layout: SelectedWorkLayout;
-  nextSection?: { id: string; label: string }; cueSize: SelectedWorkCueSize; admin?: boolean;
+  nextSection?: { id: string; label?: string }; cueSize: SelectedWorkCueSize; admin?: boolean;
 }) {
   if (!work.length && !reel) return null;
   const en = locale === "en";

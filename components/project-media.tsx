@@ -14,7 +14,8 @@ export function ProjectMedia({ project, en, directMediaId }: { project: Project;
   const images = project.media.filter((media) => media.type === "image");
   if (!project.media.length) return null;
   return <section className="space-y-5">
-    {video?.videoProvider && video.videoId && <VideoEmbed provider={video.videoProvider} videoId={video.videoId} title={project.title} />}
+    {video?.videoProvider && video.videoId && <VideoEmbed key={video.id} provider={video.videoProvider}
+      videoId={video.videoId} vertical={video.videoVertical} title={project.title} />}
     {!!images.length && <button type="button" onClick={() => setViewer("gallery")} className="glass min-h-11 rounded-full px-5">
       {en ? "Browse gallery" : "Abrir galería"}
     </button>}

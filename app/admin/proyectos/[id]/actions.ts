@@ -90,11 +90,14 @@ export async function updateProject(projectId: string, formData: FormData) {
       const watermarkEnabled = selected && item.type === "image" && (batchWatermark === "on" || batchWatermark === "off")
         ? batchWatermark === "on" : item.watermarkEnabled;
       const isThumbnail = item.id === validThumbnail;
-      if (groupId === item.groupId && watermarkEnabled === item.watermarkEnabled && isThumbnail === item.isThumbnail) continue;
+      const format = item.type === "video" ? formData.get(`videoFormat:${item.id}`) : null;
+      const videoVertical = format === "auto" ? null
+        : format === "portrait" ? true : format === "landscape" ? false : item.videoVertical;
+      if (groupId === item.groupId && watermarkEnabled === item.watermarkEnabled && isThumbnail === item.isThumbnail && videoVertical === item.videoVertical) continue;
       const watermarkChanged = watermarkEnabled !== item.watermarkEnabled;
       if (watermarkChanged) rebake.push(item.url);
       await tx.media.update({ where: { id: item.id }, data: {
-        groupId, watermarkEnabled, isThumbnail, ...(watermarkChanged ? { bakedThumbUrl: null, bakedFullUrl: null } : {}),
+        groupId, watermarkEnabled, isThumbnail, videoVertical, ...(watermarkChanged ? { bakedThumbUrl: null, bakedFullUrl: null } : {}),
       } });
     }
     const order = Math.max(-1, ...retained.map((item) => item.order)) + 1;

@@ -12,6 +12,7 @@ type MediaItem = {
   type: string;
   url: string;
   videoProvider: string | null;
+  videoVertical: boolean | null;
   groupId: string | null;
   isThumbnail: boolean;
   watermarkPositionOverride: string | null;
@@ -175,6 +176,15 @@ export function MediaGrid({
             <input type="radio" name="thumbnailMediaId" value={m.id} defaultChecked={m.isThumbnail} />
             Portada
           </label>
+          {m.type === "video" && <label className="block font-mono text-[10px] text-[var(--ink-muted)]">
+            Formato del video
+            <select name={`videoFormat:${m.id}`} defaultValue={m.videoVertical === null ? "auto" : m.videoVertical ? "portrait" : "landscape"}
+              className="block w-full rounded-lg border border-[var(--glass-border)] bg-transparent px-1.5 py-1">
+              <option value="auto">Automático</option>
+              <option value="portrait">Vertical (9:16)</option>
+              <option value="landscape">Horizontal (16:9)</option>
+            </select>
+          </label>}
           {m.type === "image" && (
             <WatermarkOverrideForm
               mediaId={m.id}

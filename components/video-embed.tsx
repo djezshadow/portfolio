@@ -8,6 +8,8 @@ type VideoEmbedProps = {
   provider: "youtube" | "vimeo";
   videoId: string;
   title?: string;
+  vertical?: boolean | null;
+  fitViewer?: boolean;
 };
 
 /**
@@ -15,21 +17,21 @@ type VideoEmbedProps = {
  * real (YouTube la sirve gratis por URL, sin API key) con un botón de play
  * encima, y solo montamos el iframe al click (item #12: lazy loading).
  * Suma: link para abrir en la app nativa (mobile), y detección de video
- * vertical (Shorts) vía oEmbed para no dejar bordes negros en mobile —
- * en PC se queda siempre en 16:9 (no importa la orientación real).
+ * vertical (Shorts) vía oEmbed si el formato no fue guardado.
  */
-export function VideoEmbed({ provider, videoId, title = "Proyecto" }: VideoEmbedProps) {
+export function VideoEmbed({ provider, videoId, title = "Proyecto", vertical, fitViewer = false }: VideoEmbedProps) {
   const [playing, setPlaying] = useState(false);
-  const [isVertical, setIsVertical] = useState(false);
+  const [detectedVertical, setDetectedVertical] = useState(false);
+  const isVertical = vertical ?? detectedVertical;
 
   useEffect(() => {
-    if (provider !== "youtube") return;
+    if (provider !== "youtube" || vertical != null) return;
     let cancelled = false;
     fetch(`https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${videoId}&format=json`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!cancelled && data?.height && data?.width && data.height > data.width) {
-          setIsVertical(true);
+          setDetectedVertical(true);
         }
       })
       .catch(() => {
@@ -38,11 +40,11 @@ export function VideoEmbed({ provider, videoId, title = "Proyecto" }: VideoEmbed
     return () => {
       cancelled = true;
     };
-  }, [provider, videoId]);
+  }, [provider, videoId, vertical]);
 
   const embedSrc =
     provider === "youtube"
-      ? `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0`
+      ? `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0&playsinline=1`
       : `https://player.vimeo.com/video/${videoId}?autoplay=1`;
 
   const watchUrl =
@@ -56,12 +58,11 @@ export function VideoEmbed({ provider, videoId, title = "Proyecto" }: VideoEmbed
     {provider === "youtube" ? "YouTube" : "Vimeo"} ↗
   </a>;
 
-  // En mobile, un video vertical (Short) se adapta por altura en vez de
-  // ancho — así no quedan franjas negras a los costados. En desktop (sm+)
-  // siempre 16:9, como pediste ("en PC da igual").
   const frameClass = clsx(
-    "relative overflow-hidden rounded-2xl bg-black",
-    isVertical ? "h-full aspect-[9/16] max-w-full sm:h-auto sm:w-full sm:aspect-video sm:max-w-none" : "w-full aspect-video max-h-full"
+    "relative mx-auto shrink-0 overflow-hidden rounded-2xl bg-black",
+    isVertical
+      ? `aspect-[9/16] ${fitViewer ? "w-[min(100%,56.25cqh)]" : "w-[min(100%,45dvh)]"}`
+      : `aspect-video ${fitViewer ? "w-[min(100%,177.77cqh)]" : "w-full"}`
   );
 
   if (playing) {

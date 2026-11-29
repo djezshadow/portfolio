@@ -22,6 +22,7 @@ type MediaItem = {
   type: "image" | "video";
   url: string;
   videoProvider?: "youtube" | "vimeo" | null;
+  videoVertical?: boolean | null;
   videoId?: string | null;
   groupId?: string | null;
   bakedThumbUrl?: string | null;
@@ -149,8 +150,9 @@ export function ProjectLightbox({
 
   function renderMedia(item: MediaItem | undefined, active = true) {
     return item?.type === "video" && item.videoProvider && item.videoId ? (
-      <div className="flex h-full items-center justify-center p-2 sm:p-6">
-        {active ? <VideoEmbed provider={item.videoProvider} videoId={item.videoId} title={project.title} /> : <span aria-hidden="true" className="text-white">▶</span>}
+      <div className="flex h-full w-full items-center justify-center p-2 [container-type:size] sm:p-6">
+        {active ? <VideoEmbed key={item.id} provider={item.videoProvider} videoId={item.videoId} vertical={item.videoVertical}
+          title={project.title} fitViewer /> : <span aria-hidden="true" className="text-white">▶</span>}
       </div>
     ) : item?.url ? (
       <button type="button" onClick={() => setZoomed((z) => !z)} aria-label={zoomed ? "Achicar foto" : "Ampliar foto"}

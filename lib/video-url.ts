@@ -1,4 +1,4 @@
-export type ParsedVideo = { provider: "youtube" | "vimeo"; videoId: string };
+export type ParsedVideo = { provider: "youtube" | "vimeo"; videoId: string; vertical?: boolean };
 
 /**
  * Acepta cualquier formato común de link de YouTube o Vimeo y devuelve
@@ -25,7 +25,9 @@ export function parseVideoUrl(raw: string): ParsedVideo | null {
       const v = u.searchParams.get("v");
       if (v && youtubeId.test(v)) return { provider: "youtube", videoId: v };
       const match = u.pathname.match(/^\/(?:embed|shorts|live)\/([^/]+)\/?$/);
-      if (match && youtubeId.test(match[1])) return { provider: "youtube", videoId: match[1] };
+      if (match && youtubeId.test(match[1])) return {
+        provider: "youtube", videoId: match[1], ...(u.pathname.startsWith("/shorts/") ? { vertical: true } : {}),
+      };
     }
 
     if (host === "vimeo.com" || host === "player.vimeo.com") {

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { saveSelectedEntries } from "@/app/admin/configuracion/selected-work-actions";
-import type { SelectedEntry } from "@/lib/selected-entries";
+import { selectedWorkLayouts, type SelectedEntry, type SelectedWorkLayout } from "@/lib/selected-entries";
 import { SubmitButton } from "./submit-button";
 import { getVideoThumbnail, parseVideoUrl } from "@/lib/video-url";
 import { compressImageForUpload } from "@/lib/compress-image";
@@ -10,12 +10,13 @@ import { compressImageForUpload } from "@/lib/compress-image";
 type Option = { id: string; label: string; detail: string; poster: string | null; editUrl?: string; originalUrl?: string; media?: { id: string; label: string; photo: boolean }[] };
 const field = "block w-full min-w-0 rounded-lg border border-[var(--glass-border)] bg-[var(--bg)] px-3 py-2 text-sm";
 
-export function SelectedWorkForm({ entries, projects, instagram }: {
-  entries: SelectedEntry[]; projects: Option[]; instagram: Option[];
+export function SelectedWorkForm({ entries, layout, projects, instagram }: {
+  entries: SelectedEntry[]; layout: SelectedWorkLayout; projects: Option[]; instagram: Option[];
 }) {
   const [kinds, setKinds] = useState<string[]>(() => Array.from({ length: 3 }, (_, i) => entries[i]?.kind ?? ""));
   const [values, setValues] = useState(() => Array.from({ length: 3 }, (_, i) => entries[i]?.value ?? ""));
   const [message, setMessage] = useState("");
+  const [format, setFormat] = useState(layout);
 
   function setValue(index: number, value: string) {
     setValues((current) => current.map((entry, position) => position === index ? value : entry));
@@ -59,8 +60,15 @@ export function SelectedWorkForm({ entries, projects, instagram }: {
       setMessage("No se pudo guardar la selección.");
     }
   }} className="glass space-y-4 rounded-xl p-5">
+    <label className="block space-y-1 text-sm">
+      <span>Formato en el inicio</span>
+      <select name="selectedWorkLayout" value={format}
+        onChange={(event) => setFormat(event.target.value as SelectedWorkLayout)} className={field}>
+        {Object.entries(selectedWorkLayouts).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+      </select>
+    </label>
     <p className="text-sm text-[var(--ink-muted)]">
-      La primera pieza ocupa la portada grande. Si dejás las tres posiciones vacías, se usa la selección automática de proyectos destacados.
+      El formato Editorial y el Carrusel destacado le dan más espacio a la primera pieza. Si dejás las tres posiciones vacías, se usa la selección automática.
     </p>
     {kinds.map((kind, index) => {
       const value = values[index];
@@ -68,7 +76,7 @@ export function SelectedWorkForm({ entries, projects, instagram }: {
       const contentId = reference?.id ?? (kind === "youtube" ? "" : value);
       const saved = entries.find((entry) => entry.kind === kind && entry.value === contentId);
       return <fieldset key={index} id={`seleccion-${index + 1}`} className="scroll-mt-28 space-y-2 rounded-lg border border-[var(--glass-border)] p-3">
-      <legend className="px-2 text-sm">{index === 0 ? "Portada principal" : `Trabajo ${index + 1}`}
+      <legend className="px-2 text-sm">{`Trabajo ${index + 1}`}
         {saved?.internalName ? ` · ${saved.internalName}` : ""}</legend>
       <label className="block text-sm">Origen
         <select name={`kind-${index}`} value={kind} className={field} onChange={(event) => {

@@ -186,6 +186,15 @@ html:lang(en) .djez-loading-en {
   margin-inline: auto;
 }
 
+.home-section-seleccion {
+  padding-bottom: clamp(2.5rem, 6vw, 5rem);
+}
+
+.home-section-seleccion + .home-section-hero .home-hero {
+  min-height: auto;
+  padding-bottom: clamp(3rem, 8vw, 7rem);
+}
+
 .horizontal-rail {
   touch-action: pan-y pinch-zoom;
 }

@@ -7,7 +7,7 @@ import { isAdmin } from "@/lib/private-albums";
 import { prisma } from "@/lib/prisma";
 import { parseVideoUrl } from "@/lib/video-url";
 import { isManagedBlob } from "@/lib/managed-blob";
-import { isSelectedWorkDate, readSelectedEntries, type SelectedEntry } from "@/lib/selected-entries";
+import { isSelectedWorkDate, readSelectedEntries, readSelectedWorkLayout, type SelectedEntry } from "@/lib/selected-entries";
 
 function managedCover(url: string) {
   return isManagedBlob(url) && new URL(url).pathname.startsWith("/selected-work/");
@@ -92,10 +92,11 @@ export async function saveSelectedEntries(data: FormData) {
       }
       entries.push(coverUrl ? { ...entry, coverUrl } : entry);
     }
+    const selection = { entries, layout: readSelectedWorkLayout({ layout: data.get("selectedWorkLayout") }) };
     await prisma.siteSettings.upsert({
       where: { id: "default" },
-      update: { selectedWorkEntries: entries },
-      create: { id: "default", selectedWorkEntries: entries },
+      update: { selectedWorkEntries: selection },
+      create: { id: "default", selectedWorkEntries: selection },
     });
   } catch (error) {
     console.error("No se pudieron guardar las portadas seleccionadas", error);

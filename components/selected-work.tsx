@@ -5,6 +5,8 @@ import { InstagramWorkTrigger } from "./instagram-work-trigger";
 import { protectedCover } from "@/lib/protected-cover";
 import { ProtectedCover } from "./protected-cover";
 import { AdminEditLink } from "./admin-edit-link";
+import { SelectedWorkRail } from "./selected-work-rail";
+import type { SelectedWorkLayout } from "@/lib/selected-entries";
 
 function CoverLabel({ children }: { children: React.ReactNode }) {
   return <span aria-hidden="true" className="pointer-events-none inline-flex min-h-11 items-center rounded-full border border-white/55 bg-black/35 px-5 group-hover:bg-black/70">
@@ -52,19 +54,28 @@ function WorkAction({ work, locale }: { work: WorkCard; locale: string }) {
   </>;
 }
 
-export async function SelectedWork({ work, locale, reel, admin = false }: { work: WorkCard[]; locale: string; reel: ParsedVideo | null; admin?: boolean }) {
+export async function SelectedWork({ work, locale, reel, layout, nextSection, admin = false }: {
+  work: WorkCard[]; locale: string; reel: ParsedVideo | null; layout: SelectedWorkLayout; nextSection?: string; admin?: boolean;
+}) {
   if (!work.length && !reel) return null;
   const en = locale === "en";
   const [lead, ...supporting] = work;
   const poster = lead?.poster ?? (reel?.provider === "youtube" ? `https://img.youtube.com/vi/${reel.videoId}/hqdefault.jpg` : null);
-  const cover = await protectedCover(poster);
+  const useEditorial = layout === "editorial" || !lead;
+  const cover = useEditorial ? await protectedCover(poster) : null;
+  const portrait = layout === "vertical";
+  const panoramic = layout === "horizontal";
+  const tile = (project: WorkCard, index: number) => <WorkTile key={project.id} work={project} locale={locale} admin={admin}
+    sizing={portrait ? (work.length === 1 ? "aspect-[4/5] sm:max-w-md sm:w-full sm:justify-self-center" : "aspect-[4/5]")
+      : panoramic ? "min-h-64 sm:aspect-[23/10]"
+      : "min-h-72 sm:min-h-96"} eager={index === 0} />;
   return (
-    <section aria-labelledby="selected-work" className="pb-16 pt-5 sm:pb-24 sm:pt-9">
+    <section aria-labelledby="selected-work" className="min-w-0 pt-5 sm:pt-9">
       <div className="mb-5 flex flex-col items-center gap-2 border-b border-[var(--glass-border)] pb-4 text-center sm:flex-row sm:items-baseline sm:justify-between sm:gap-5 sm:text-left">
         <h2 id="selected-work" className="font-display text-3xl leading-tight sm:text-5xl">{en ? "Selected work" : "Trabajos seleccionados"}</h2>
         {work.length > 0 && <a href="#categorias" className="shrink-0 text-sm text-accent hover:underline">{en ? "Categories" : "Categorías"}</a>}
       </div>
-      <div className={`grid gap-3 ${supporting.length ? "lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]" : ""}`}>
+      {useEditorial ? <div className={`grid gap-3 ${supporting.length ? "lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]" : ""}`}>
         <article className={`group relative isolate flex min-h-[24rem] flex-col justify-end overflow-hidden rounded-2xl bg-neutral-900 p-5 text-white sm:min-h-[30rem] sm:p-8 ${lead?.workDate ? "pb-12 sm:pb-12" : ""}`}>
           {cover && <ProtectedCover token={cover} eager
             className="pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-700 motion-safe:group-hover:scale-[1.03]" />}
@@ -87,17 +98,41 @@ export async function SelectedWork({ work, locale, reel, admin = false }: { work
         {!!supporting.length && <div className={`grid gap-3 ${supporting.length > 1 ? "sm:grid-cols-2 lg:grid-cols-1" : ""}`}>
           {supporting.map((project) => <WorkTile key={project.id} work={project} locale={locale} admin={admin} />)}
         </div>}
-      </div>
+      </div> : (panoramic || portrait || !supporting.length) ? (
+        <div className={`grid gap-3 ${portrait && supporting.length ? "grid-cols-1 sm:grid-cols-2 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none" : ""}`}>
+          {work.map(tile)}
+        </div>
+      ) : (
+        <SelectedWorkRail en={en}>
+          {work.map((project, index) => (
+            <div key={project.id} className={`min-w-0 shrink-0 snap-start ${layout === "spotlight" && index === 0
+              ? "w-[89%] sm:w-[74%]" : "w-[78%] sm:w-[65%]"} [&>*]:h-full`}>
+              {tile(project, index)}
+            </div>
+          ))}
+        </SelectedWorkRail>
+      )}
+      {!useEditorial && reel && <div className="mt-5 flex justify-center"><ReelTrigger video={reel} en={en} /></div>}
+      {nextSection && !supporting.length && (
+        <div className="mt-8 flex justify-center sm:mt-14">
+          <a href={`#${nextSection}`} className="group flex min-h-11 flex-col items-center gap-2 rounded-full px-5 py-2 text-sm hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2">
+            {en ? "Keep exploring" : "Seguí explorando"}
+            <span aria-hidden="true" className="grid size-9 place-items-center rounded-full border border-current text-lg text-accent motion-safe:transition-transform motion-safe:group-hover:translate-y-1">↓</span>
+          </a>
+        </div>
+      )}
     </section>
   );
 }
 
-export async function WorkTile({ work, locale, admin = false }: { work: WorkCard; locale: string; admin?: boolean }) {
+export async function WorkTile({ work, locale, admin = false, sizing = "min-h-48", eager = false }: {
+  work: WorkCard; locale: string; admin?: boolean; sizing?: string; eager?: boolean;
+}) {
   const en = locale === "en";
-  const className = `group relative isolate flex min-h-48 flex-col justify-end overflow-hidden rounded-2xl bg-neutral-900 p-5 text-white focus-visible:outline-2 focus-visible:outline-offset-4 ${work.workDate ? "pb-12" : ""}`;
+  const className = `group relative isolate flex min-w-0 flex-col justify-end overflow-hidden rounded-2xl bg-neutral-900 p-5 text-white focus-visible:outline-2 focus-visible:outline-offset-4 ${sizing} ${work.workDate ? "pb-12" : ""}`;
   const cover = await protectedCover(work.poster);
   const content = <>
-    {cover && <ProtectedCover token={cover}
+    {cover && <ProtectedCover token={cover} eager={eager}
       className="pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105" />}
     <span aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-black/95 via-black/25 to-transparent" />
     <span className="mb-1 font-mono text-xs uppercase tracking-wider text-white/85">{work.role ?? (work.video ? "Film" : en ? "Photography" : "Fotografía")}</span>

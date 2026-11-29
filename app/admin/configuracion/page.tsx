@@ -1,5 +1,5 @@
 import { SelectedWorkForm } from "@/components/admin/selected-work-form";
-import { readSelectedEntries } from "@/lib/selected-entries";
+import { readSelectedEntries, readSelectedWorkLayout } from "@/lib/selected-entries";
 import { prisma } from "@/lib/prisma";
 import Image from "next/image";
 import { getSiteSettings } from "@/lib/site-settings";
@@ -264,6 +264,7 @@ export default async function ConfiguracionPage() {
 
       <h2 id="trabajos-seleccionados" className="mb-3 mt-10 scroll-mt-28 font-display text-xl">Trabajos seleccionados</h2>
       <SelectedWorkForm entries={readSelectedEntries(settings.selectedWorkEntries)}
+        layout={readSelectedWorkLayout(settings.selectedWorkEntries)}
         projects={projects.map((project) => {
           const photos = project.media.filter((item) => item.type === "image" && item.url);
           const cover = photos.find((item) => item.isThumbnail) ?? photos[0];

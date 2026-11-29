@@ -1,7 +1,7 @@
 import { isAdmin } from "@/lib/private-albums";
 import { protectedCover } from "@/lib/protected-cover";
 import { AdminEditLink } from "@/components/admin-edit-link";
-import { readSelectedEntries, type SelectedEntry } from "@/lib/selected-entries";
+import { readSelectedEntries, readSelectedWorkLayout, type SelectedEntry, type SelectedWorkLayout } from "@/lib/selected-entries";
 import { SelectedWork, type WorkCard } from "@/components/selected-work";
 import { projectPoster, publicProjectWhere, toWorkCard, workCardSelect } from "@/lib/public-projects";
 import { parseVideoUrl, type ParsedVideo } from "@/lib/video-url";
@@ -91,12 +91,14 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   let updatesFeedVisible: number = 3;
   let reel: ParsedVideo | null = null;
   let selectedEntries: SelectedEntry[] = [];
+  let selectedWorkLayout: SelectedWorkLayout = "editorial";
   let homeSectionOrder: string | null = null;
   try {
     const [settings, profile] = await Promise.all([getSiteSettings(), getProfile()]);
     cvEnabled = profile.cvEnabled;
     reel = parseVideoUrl(settings.showreelUrl ?? "");
     selectedEntries = readSelectedEntries(settings.selectedWorkEntries);
+    selectedWorkLayout = readSelectedWorkLayout(settings.selectedWorkEntries);
     heroTitle1 = locOrNull(settings.heroTitle1, settings.heroTitle1En, locale) || dict.hero.title1;
     heroTitle2 = locOrNull(settings.heroTitle2, settings.heroTitle2En, locale) || dict.hero.title2;
     heroSubtitle = locOrNull(settings.heroSubtitle, settings.heroSubtitleEn, locale) || dict.hero.subtitle;
@@ -284,7 +286,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   const heroSection = (
     <section
       key="hero"
-      className={`flex min-h-[70vh] flex-col items-center justify-center gap-6 text-center ${
+      className={`home-hero flex min-h-[70vh] flex-col items-center justify-center gap-6 text-center ${
         homeAlign === "center"
           ? ""
           : homeAlign === "right"
@@ -409,7 +411,6 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   // Pedido: "dejame acomodar el lugar de novedades también" — ahora
   // Novedades es una sección más del orden, ya no queda fija.
   const sectionsByKey: Record<string, ReactNode> = {
-    seleccion: <SelectedWork key="seleccion" work={work} locale={locale} reel={reel} admin={admin} />,
     novedades: novedadesSection,
     hero: heroSection,
     categorias: categoriasSection,
@@ -422,7 +423,9 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   // es de antes de que existiera, la agregamos al final para que nunca
   // desaparezca silenciosamente.
   const ordered = savedOrder.includes("seleccion") ? savedOrder : ["seleccion", ...savedOrder];
-  const finalOrder = [...new Set([...ordered, ...defaultOrder])];
+  const finalOrder = [...new Set([...ordered, ...defaultOrder])].filter((key) =>
+    key === "seleccion" ? work.length > 0 || !!reel : !!sectionsByKey[key]
+  );
 
   return (
     <div className="portfolio-page mx-auto max-w-6xl px-6">
@@ -459,7 +462,15 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
       {/* Las 4 secciones de abajo (hero, categorías, colaboradores,
           Instagram) se renderizan en el orden que se configuró en
           Configuración → Orden del home — ver finalOrder más arriba. */}
-      {finalOrder.map((key) => sectionsByKey[key])}
+      {finalOrder.map((key, index) => {
+        const next = finalOrder[index + 1];
+        return <div key={key} id={`home-section-${key}`} className={`home-section-${key} min-w-0 scroll-mt-24`}>
+          {key === "seleccion"
+            ? <SelectedWork work={work} locale={locale} reel={reel} admin={admin} layout={selectedWorkLayout}
+                nextSection={next ? `home-section-${next}` : undefined} />
+            : sectionsByKey[key]}
+        </div>;
+      })}
     </div>
   );
 }

@@ -22,7 +22,8 @@ export function ReelTrigger({ video, en, label: customLabel, cover = false }: { 
     </button>
     {open && <PortfolioDialog title={label} closeLabel={en ? "Close" : "Cerrar"} onClose={() => setOpen(false)} wide>
       <iframe src={src} title={label} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen
-        className="aspect-video w-full rounded-xl bg-black" />
+        className={video.vertical ? "mx-auto block aspect-[9/16] w-[min(100%,38dvh)] rounded-xl bg-black"
+          : "aspect-video w-full rounded-xl bg-black"} />
       <a href={watchUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-sm text-accent underline">
         {en ? "Open on" : "Abrir en"} {youtube ? "YouTube" : "Vimeo"}
       </a>

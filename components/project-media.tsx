@@ -8,11 +8,14 @@ import { LockedProjectVideo } from "./locked-project-video";
 
 type Project = React.ComponentProps<typeof ProjectLightbox>["project"];
 
-export function ProjectMedia({ project, en, directMediaId }: { project: Project; en: boolean; directMediaId?: string }) {
+export function ProjectMedia({ project, en, directMediaId, directGroupId }: {
+  project: Project; en: boolean; directMediaId?: string; directGroupId?: string;
+}) {
   const direct = project.media.find((item) => item.id === directMediaId);
-  const [viewer, setViewer] = useState<"direct" | "gallery" | null>(direct ? "direct" : null);
+  const [viewer, setViewer] = useState<"direct" | "gallery" | null>(direct || directGroupId ? "direct" : null);
   const video = project.media.find((media) => media.type === "video" && media.videoProvider && media.videoId);
   const images = project.media.filter((media) => media.type === "image");
+  const albumTitle = project.groups?.find(({ id }) => id === directGroupId)?.name;
   const locked = project.media.filter((media) => media.type === "video" && media.videoVisibility === "locked");
   if (!project.media.length) return null;
   return <section className="space-y-5">
@@ -26,7 +29,8 @@ export function ProjectMedia({ project, en, directMediaId }: { project: Project;
       {en ? "Browse all videos" : "Ver todos los videos"}
     </button>}
     <AnimatePresence>{viewer && <ProjectLightbox key={viewer} en={en}
-      project={viewer === "direct" && direct ? { ...project, media: [direct], groups: [] } : project}
+      project={viewer === "direct" ? { ...project, title: albumTitle ?? project.title, groups: [],
+        media: direct ? [direct] : images.filter((item) => directGroupId === "ungrouped" ? !item.groupId : item.groupId === directGroupId) } : project}
       onClose={() => setViewer(null)} />}</AnimatePresence>
   </section>;
 }

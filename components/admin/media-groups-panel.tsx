@@ -6,7 +6,7 @@ import { useState } from "react";
 import { compressImageForUpload } from "@/lib/compress-image";
 import { ReorderButtons } from "./reorder-buttons";
 
-type Group = { id: string; name: string; nameEn: string | null; coverImageUrl: string | null };
+type Group = { id: string; name: string; nameEn: string | null; coverImageUrl: string | null; workDate: Date | null };
 type OtherProject = { id: string; title: string };
 
 export function MediaGroupsPanel({
@@ -72,12 +72,16 @@ export function MediaGroupsPanel({
                       placeholder="English (opcional)"
                       className="min-w-[8rem] flex-1 rounded-lg border border-[var(--glass-border)] bg-transparent px-2 py-1 text-sm"
                     />
+                    <label className="flex items-center gap-2 text-xs">Fecha del trabajo
+                      <input type="date" name="workDate" defaultValue={g.workDate?.toISOString().slice(0, 10)}
+                        className="rounded-lg border border-[var(--glass-border)] bg-transparent px-2 py-1" />
+                    </label>
                     <button
                       type="submit"
                       data-cursor="magnetic"
                       className="shrink-0 rounded-full bg-[var(--accent)] px-3 py-1 font-mono text-[11px] text-[var(--bg)]"
                     >
-                      Renombrar
+                      Guardar
                     </button>
                   </form>
                 </div>
@@ -186,6 +190,9 @@ export function MediaGroupsPanel({
             placeholder="English (opcional)"
             className="min-w-[8rem] flex-1 rounded-lg border border-[var(--glass-border)] bg-transparent px-2 py-1 text-sm"
           />
+          <label className="flex items-center gap-2 text-xs">Fecha del trabajo
+            <input type="date" name="workDate" className="rounded-lg border border-[var(--glass-border)] bg-transparent px-2 py-1" />
+          </label>
           <button
             type="submit"
             data-cursor="magnetic"

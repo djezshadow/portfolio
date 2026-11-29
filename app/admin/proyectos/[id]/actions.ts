@@ -12,6 +12,13 @@ import { bakeMediaWatermark } from "@/lib/watermark-bake";
 import { getSiteSettings } from "@/lib/site-settings";
 import { parseVideoUrl } from "@/lib/video-url";
 import { projectVideoVisibility } from "@/lib/project-video-visibility";
+import { isSelectedWorkDate } from "@/lib/selected-entries";
+
+function readWorkDate(value: FormDataEntryValue | null) {
+  if (!value) return null;
+  if (!isSelectedWorkDate(value)) throw new Error("Ingresá una fecha de trabajo válida.");
+  return new Date(`${value}T00:00:00Z`);
+}
 
 async function assertAdmin() {
   const store = await cookies();
@@ -129,12 +136,19 @@ export async function updateProject(projectId: string, formData: FormData) {
         : format === "portrait" ? true : format === "landscape" ? false : item.videoVertical;
       const visibility = item.type === "video" ? formData.get(`videoVisibility:${item.id}`) : null;
       const videoVisibility = visibility === null ? item.videoVisibility : projectVideoVisibility(visibility);
+      const titleInput = item.type === "video" ? formData.get(`videoTitle:${item.id}`) : null;
+      const titleEnInput = item.type === "video" ? formData.get(`videoTitleEn:${item.id}`) : null;
+      const dateInput = item.type === "video" ? formData.get(`workDate:${item.id}`) : null;
+      const videoTitle = typeof titleInput === "string" ? titleInput.trim().slice(0, 120) || null : item.videoTitle;
+      const videoTitleEn = typeof titleEnInput === "string" ? titleEnInput.trim().slice(0, 120) || null : item.videoTitleEn;
+      const workDate = dateInput === null ? item.workDate : readWorkDate(dateInput);
       if (groupId === item.groupId && watermarkEnabled === item.watermarkEnabled && isThumbnail === item.isThumbnail &&
-        videoVertical === item.videoVertical && videoVisibility === item.videoVisibility) continue;
+        videoVertical === item.videoVertical && videoVisibility === item.videoVisibility && videoTitle === item.videoTitle &&
+        videoTitleEn === item.videoTitleEn && workDate?.getTime() === item.workDate?.getTime()) continue;
       const watermarkChanged = watermarkEnabled !== item.watermarkEnabled;
       if (watermarkChanged) rebake.push(item.url);
       await tx.media.update({ where: { id: item.id }, data: {
-        groupId, watermarkEnabled, isThumbnail, videoVertical, videoVisibility,
+        groupId, watermarkEnabled, isThumbnail, videoVertical, videoVisibility, videoTitle, videoTitleEn, workDate,
         ...(watermarkChanged ? { bakedThumbUrl: null, bakedFullUrl: null } : {}),
       } });
     }
@@ -186,7 +200,7 @@ export async function createMediaGroup(projectId: string, formData: FormData) {
 
   const count = await prisma.mediaGroup.count({ where: { projectId } });
   await prisma.mediaGroup.create({
-    data: { projectId, name, nameEn, order: count },
+    data: { projectId, name, nameEn, workDate: readWorkDate(formData.get("workDate")), order: count },
   });
 
   revalidatePath(`/admin/proyectos/${projectId}`);
@@ -201,10 +215,11 @@ export async function renameMediaGroup(groupId: string, formData: FormData) {
 
   const group = await prisma.mediaGroup.update({
     where: { id: groupId },
-    data: { name, nameEn },
+    data: { name, nameEn, workDate: readWorkDate(formData.get("workDate")) },
   });
 
   revalidatePath(`/admin/proyectos/${group.projectId}`);
+  revalidatePath("/", "layout");
 }
 
 export async function deleteMediaGroup(groupId: string, _formData: FormData) {
@@ -470,7 +485,7 @@ export async function duplicateProject(projectId: string) {
       collaboratorId: source.collaboratorId,
       categories: { create: source.categories.map(({ categoryId }) => ({ categoryId })) },
       tags: { create: source.tags.map(({ tagId }) => ({ tagId })) },
-      mediaGroups: { create: source.mediaGroups.map(({ name, nameEn, order }) => ({ name, nameEn, order })) },
+      mediaGroups: { create: source.mediaGroups.map(({ name, nameEn, order, workDate }) => ({ name, nameEn, order, workDate })) },
     },
   });
   revalidatePath("/admin");

@@ -49,6 +49,9 @@ function CoverLabel({ children }: { children: React.ReactNode }) {
 export type WorkCard = {
   id: string; title: string; role: string | null; poster: string | null; video: boolean;
   mediaId?: string;
+  groupId?: string;
+  videoPlayback?: ParsedVideo;
+  locked?: boolean;
   editCoverHref?: string;
   coverOwner?: string;
   inheritedCoverOwner?: string;
@@ -66,17 +69,19 @@ function WorkDate({ date, locale }: { date?: string; locale: string }) {
 
 function projectHref(work: WorkCard, locale: string) {
   const path = `/${locale}/proyecto/${work.id}`;
-  return work.mediaId ? `${path}?media=${encodeURIComponent(work.mediaId)}` : path;
+  if (work.mediaId) return `${path}?media=${encodeURIComponent(work.mediaId)}`;
+  return work.groupId ? `${path}?album=${encodeURIComponent(work.groupId)}` : path;
 }
 
 function WorkAction({ work, locale }: { work: WorkCard; locale: string }) {
   const en = locale === "en";
-  const label = work.mediaId
+  const label = work.locked ? (en ? "Coming soon" : "Próximamente") : work.mediaId
     ? (work.video ? (en ? "Watch video" : "Ver video") : (en ? "View photo" : "Ver foto"))
-    : (en ? "View project" : "Ver trabajo");
-  if (work.source?.kind === "youtube") {
+    : work.groupId ? (en ? "View album" : "Ver álbum") : (en ? "View project" : "Ver trabajo");
+  if (work.videoPlayback || work.source?.kind === "youtube") {
     const videoLabel = en ? "Play video" : "Ver video";
-    return <><CoverLabel>{videoLabel}</CoverLabel><ReelTrigger video={{ provider: "youtube", videoId: work.source.videoId }} en={en} label={videoLabel} cover /></>;
+    const video = work.videoPlayback ?? (work.source?.kind === "youtube" ? { provider: "youtube" as const, videoId: work.source.videoId } : undefined);
+    if (video) return <><CoverLabel>{videoLabel}</CoverLabel><ReelTrigger video={video} en={en} label={`${videoLabel}: ${work.title}`} cover /></>;
   }
   if (work.source?.kind === "instagram") {
     return <><CoverLabel>{en ? "View Instagram post" : "Ver publicación"}</CoverLabel><InstagramWorkTrigger url={work.source.url} title={work.title} en={en} /></>;
@@ -173,7 +178,8 @@ export async function WorkTile({ work, locale, admin = false, sizing = "min-h-48
 }) {
   const en = locale === "en";
   const className = `group relative isolate flex min-w-0 flex-col justify-end overflow-hidden rounded-2xl bg-neutral-900 p-5 text-white focus-visible:outline-2 focus-visible:outline-offset-4 ${sizing} ${work.workDate ? "pb-12" : ""}`;
-  const cover = await protectedCover(work.poster, work.coverOwner ?? `project:${work.id}`, work.inheritedCoverOwner);
+  const owner = work.coverOwner ?? (work.videoPlayback || work.locked ? undefined : `project:${work.id}`);
+  const cover = await protectedCover(work.poster, owner, work.inheritedCoverOwner);
   const content = <>
     {cover && <ProtectedCover token={cover} eager={eager}
       className="pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105" />}
@@ -182,7 +188,7 @@ export async function WorkTile({ work, locale, admin = false, sizing = "min-h-48
     <h3 className={`break-words font-display ${aspect ? "line-clamp-3 text-lg leading-tight sm:text-2xl" : "text-2xl"}`}>{work.title}</h3>
     <WorkDate date={work.workDate} locale={locale} />
   </>;
-  if (work.source || admin) return <article className={className} style={aspect}>
+  if (work.source || work.videoPlayback || work.groupId || work.locked || admin) return <article className={className} style={aspect}>
     {content}
     <div className="mt-3"><WorkAction work={work} locale={locale} /></div>
     {admin && <AdminEditLink href={work.editCoverHref ?? `/${locale}/proyecto/${work.id}?editar=ficha`} label="Editar portada del trabajo" />}

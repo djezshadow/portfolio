@@ -14,7 +14,7 @@ import { publicProjectMedia } from "@/lib/project-video-visibility";
 import { ProtectedCover } from "@/components/protected-cover";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
-type PageProps = Props & { searchParams: Promise<{ media?: string | string[]; editar?: string }> };
+type PageProps = Props & { searchParams: Promise<{ media?: string | string[]; album?: string | string[]; editar?: string }> };
 export const dynamic = "force-dynamic";
 
 const findProject = cache((id: string) => prisma.project.findFirst({
@@ -42,9 +42,11 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
   const { id, locale: language } = await params;
   const locale = language === "en" ? "en" : "es";
   const en = locale === "en";
-  const [project, admin, { media: requested, editar }] = await Promise.all([findProject(id), isAdmin(), searchParams]);
+  const [project, admin, { media: requested, album, editar }] = await Promise.all([findProject(id), isAdmin(), searchParams]);
   if (!project) notFound();
   const visibleMedia = publicProjectMedia(project.media);
+  const albumId = typeof album === "string" && (album === "ungrouped" || project.mediaGroups.some((group) => group.id === album)) &&
+    visibleMedia.some((item) => item.groupId === (album === "ungrouped" ? null : album) && item.type === "image" && item.url) ? album : undefined;
   const direct = typeof requested === "string" ? visibleMedia.find((item) => item.id === requested &&
     (item.type === "image" ? Boolean(item.url) : item.videoVisibility === "locked" || Boolean(item.videoProvider && item.videoId))) : undefined;
   const title = loc(project.title, project.titleEn, locale);
@@ -86,7 +88,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
         </Link>}
       </div>
     </header>
-    <ProjectMedia key={direct?.id ?? "project"} en={en} directMediaId={direct?.id} project={{
+    <ProjectMedia key={direct?.id ?? albumId ?? "project"} en={en} directMediaId={direct?.id} directGroupId={albumId} project={{
       title, role, description, collaboratorName: project.collaborator?.name,
       dateLabel: formatDateRange(project.dateStart, project.dateEnd, project.isOngoing, locale),
       media: visibleMedia.map(({ url, altText, altTextEn, ...media }) => ({

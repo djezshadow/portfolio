@@ -17,6 +17,9 @@ type MediaItem = {
   videoId: string | null;
   videoVertical: boolean | null;
   videoVisibility: string;
+  videoTitle: string | null;
+  videoTitleEn: string | null;
+  workDate: Date | null;
   groupId: string | null;
   isThumbnail: boolean;
   watermarkPositionOverride: string | null;
@@ -201,6 +204,16 @@ export function MediaGrid({
               {Object.entries(projectVideoVisibilities).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
           </label>}
+          {m.type === "video" && <div className="space-y-1 text-xs">
+            <input name={`videoTitle:${m.id}`} defaultValue={m.videoTitle ?? ""} placeholder="Título del video (ES)" aria-label="Título del video en español"
+              maxLength={120} className="w-full rounded border border-[var(--glass-border)] bg-transparent px-2 py-1" />
+            <input name={`videoTitleEn:${m.id}`} defaultValue={m.videoTitleEn ?? ""} placeholder="Título del video (EN)" aria-label="Título del video en inglés"
+              maxLength={120} className="w-full rounded border border-[var(--glass-border)] bg-transparent px-2 py-1" />
+            <label className="block">Fecha del trabajo
+              <input type="date" name={`workDate:${m.id}`} defaultValue={m.workDate?.toISOString().slice(0, 10)}
+                className="block w-full rounded border border-[var(--glass-border)] bg-transparent px-2 py-1" />
+            </label>
+          </div>}
           {m.type === "image" && (
             <WatermarkOverrideForm
               mediaId={m.id}

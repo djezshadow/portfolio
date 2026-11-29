@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { finishProjectMedia, projectEditorialFields, readProjectMedia } from "@/lib/project-publication";
 import { prisma } from "@/lib/prisma";
 import { verifySessionToken, SESSION_COOKIE_NAME } from "@/lib/auth";
+import { readWorkDate } from "@/lib/work-date";
 
 async function assertAdmin() {
   const store = await cookies();
@@ -51,6 +52,7 @@ export async function createProject(formData: FormData) {
     throw new Error("Elegí una fecha válida para publicar.");
   }
   const media = readProjectMedia(formData);
+  const workDate = readWorkDate(formData.get("projectWorkDate"), "Indicá la fecha del proyecto.");
 
   const project = await prisma.project.create({
     data: {
@@ -69,6 +71,7 @@ export async function createProject(formData: FormData) {
       publishedAt,
       collaboratorId,
       dateStart,
+      workDate,
       dateEnd,
       isOngoing,
       categories: { create: [{ categoryId }] },

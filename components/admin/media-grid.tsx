@@ -109,6 +109,14 @@ export function MediaGrid({
           <option value="on">Agregar marca</option>
           <option value="off">Quitar marca</option>
         </select>
+          <label className="flex flex-wrap items-center gap-2 text-xs">
+            Fecha del contenido seleccionado
+            <input type="date" name="batchWorkDate" disabled={!selection.length}
+              className="glass rounded px-2 py-1" />
+          </label>
+          <label className="flex items-center gap-2 text-xs">
+            <input type="checkbox" name="batchWorkDateOnlyMissing" defaultChecked /> Solo elementos sin fecha
+          </label>
         <p className="w-full text-[var(--ink-muted)]">Los cambios se aplican al guardar el proyecto.</p>
       </fieldset>}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -209,11 +217,12 @@ export function MediaGrid({
               maxLength={120} className="w-full rounded border border-[var(--glass-border)] bg-transparent px-2 py-1" />
             <input name={`videoTitleEn:${m.id}`} defaultValue={m.videoTitleEn ?? ""} placeholder="Título del video (EN)" aria-label="Título del video en inglés"
               maxLength={120} className="w-full rounded border border-[var(--glass-border)] bg-transparent px-2 py-1" />
-            <label className="block">Fecha del trabajo
-              <input type="date" name={`workDate:${m.id}`} defaultValue={m.workDate?.toISOString().slice(0, 10)}
-                className="block w-full rounded border border-[var(--glass-border)] bg-transparent px-2 py-1" />
-            </label>
           </div>}
+          <label className="block text-xs">{m.type === "video" ? "Fecha del video" : "Fecha de la foto (opcional)"}
+            <input type="date" name={`workDate:${m.id}`} data-video-work-date={m.type === "video" ? "" : undefined}
+              defaultValue={m.workDate?.toISOString().slice(0, 10)}
+              className="block w-full rounded border border-[var(--glass-border)] bg-transparent px-2 py-1" />
+          </label>
           {m.type === "image" && (
             <WatermarkOverrideForm
               mediaId={m.id}

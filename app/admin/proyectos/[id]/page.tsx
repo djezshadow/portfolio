@@ -59,7 +59,7 @@ export default async function EditProjectPage({ params }: { params: Promise<{ id
       </div>
 
       <div className="mb-6 flex flex-wrap gap-3">
-        <form action={duplicateProject.bind(null, project.id)}><SubmitButton>Duplicar ficha como borrador</SubmitButton></form>
+        {project.workDate && <form action={duplicateProject.bind(null, project.id)}><SubmitButton>Duplicar ficha como borrador</SubmitButton></form>}
         {publishState === "now" && !project.isComingSoon &&
           categories.some((category) => !category.isComingSoon && project.categories.some((entry) => entry.categoryId === category.id)) && <>
             <Link href={`/es/proyecto/${project.id}`} className="glass inline-flex items-center rounded-full px-4 py-2">Abrir ficha pública</Link>
@@ -187,7 +187,11 @@ export default async function EditProjectPage({ params }: { params: Promise<{ id
         </div>
 
         <div className="glass space-y-3 rounded-2xl p-4">
-          <p className="font-mono text-xs text-[var(--ink-muted)]">Fechas (opcional, tipo CV)</p>
+          <label className="block text-sm">Fecha del proyecto (obligatoria)
+            <input type="date" name="projectWorkDate" required defaultValue={project.workDate?.toISOString().slice(0, 10)}
+              className="mt-1 block w-full rounded-lg border border-[var(--glass-border)] bg-transparent px-3 py-2" />
+          </label>
+          <p className="font-mono text-xs text-[var(--ink-muted)]">Período de trabajo (opcional, tipo CV)</p>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="mb-1 block font-mono text-[11px] text-[var(--ink-muted)]">Desde</label>

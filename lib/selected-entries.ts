@@ -1,3 +1,7 @@
+import { isWorkDate as isSelectedWorkDate } from "./work-date";
+
+export { isSelectedWorkDate };
+
 export type SelectedEntry = {
   kind: "project" | "instagram" | "youtube";
   value: string;
@@ -64,10 +68,4 @@ export function readSelectedEntries(input: unknown): SelectedEntry[] {
       mediaId: entry.kind === "project" && typeof entry.mediaId === "string" ? entry.mediaId : undefined,
     }];
   });
-}
-
-export function isSelectedWorkDate(value: unknown): value is string {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(value + "T00:00:00Z");
-  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }

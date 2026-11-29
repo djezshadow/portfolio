@@ -7,6 +7,7 @@ import clsx from "clsx";
 import { getVideoThumbnail, parseVideoUrl } from "@/lib/video-url";
 import { compressImageForUpload } from "@/lib/compress-image";
 import { projectVideoVisibilities } from "@/lib/project-video-visibility";
+import { isWorkDate } from "@/lib/work-date";
 
 type UploadItem = {
   id: string;
@@ -20,7 +21,7 @@ type UploadItem = {
 };
 
 export function MediaDropzone({ applyVideo, groups = [] }: {
-  applyVideo?: (url: string, visibility: string) => Promise<{ error?: string; added?: boolean }>;
+  applyVideo?: (url: string, visibility: string, date: string) => Promise<{ error?: string; added?: boolean }>;
   groups?: { id: string; name: string }[];
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -34,6 +35,8 @@ export function MediaDropzone({ applyVideo, groups = [] }: {
   const [watermarkEnabled, setWatermarkEnabled] = useState(true);
   const [videoUrls, setVideoUrls] = useState<string[]>([""]);
   const [videoVisibilities, setVideoVisibilities] = useState<string[]>(["public"]);
+  const [videoDates, setVideoDates] = useState<string[]>([""]);
+  const [batchVideoDate, setBatchVideoDate] = useState("");
   const [applyingVideo, setApplyingVideo] = useState<number | null>(null);
   const [confirmedVideos, setConfirmedVideos] = useState<string[]>([]);
   const [videoMessage, setVideoMessage] = useState("");
@@ -41,6 +44,7 @@ export function MediaDropzone({ applyVideo, groups = [] }: {
   const uploadingCount = items.filter((it) => it.status === "uploading").length;
   const failedCount = items.filter((it) => it.status === "error").length;
   const invalidVideos = videoUrls.some((url) => url.trim() && !parseVideoUrl(url));
+  const undatedLinks = videoUrls.some((url, index) => url.trim() && !isWorkDate(videoDates[index]));
 
   useEffect(() => {
     const urls = previewUrls.current;
@@ -65,14 +69,31 @@ export function MediaDropzone({ applyVideo, groups = [] }: {
       } else if (invalidVideos) {
         e.preventDefault();
         alert("Revisá los enlaces de video marcados como no reconocidos.");
+      } else if (undatedLinks) {
+        e.preventDefault();
+        alert("Indicá la fecha de cada video nuevo.");
+      } else {
+        const data = new FormData(form);
+        const selected = new Set(data.getAll("batchMedia"));
+        const removed = new Set(data.getAll("deleteMedia"));
+        const bulkDate = data.get("batchWorkDate");
+        for (const input of form.querySelectorAll<HTMLInputElement>("[data-video-work-date]")) {
+          if (isWorkDate(input.value)) continue;
+          const id = input.name.slice("workDate:".length);
+          if (removed.has(id) || (selected.has(id) && isWorkDate(bulkDate))) continue;
+          e.preventDefault();
+          alert("Completá las fechas de los videos en Media actual o usá Editar selección por lote.");
+          break;
+        }
       }
     };
     form.addEventListener("submit", guard);
     return () => form.removeEventListener("submit", guard);
-  }, [uploadingCount, failedCount, invalidVideos, applyingVideo]);
+  }, [uploadingCount, failedCount, invalidVideos, applyingVideo, undatedLinks]);
 
   async function applyVideoLink(url: string, index: number) {
-    if (!parseVideoUrl(url) || applyingVideo !== null) return;
+    const date = videoDates[index];
+    if (!parseVideoUrl(url) || !isWorkDate(date) || applyingVideo !== null) return;
     if (!applyVideo) {
       setConfirmedVideos((current) => [...current, url]);
       setVideoMessage("Enlace listo. Se agregará al crear el proyecto.");
@@ -81,13 +102,14 @@ export function MediaDropzone({ applyVideo, groups = [] }: {
     setApplyingVideo(index);
     setVideoMessage("");
     try {
-      const result = await applyVideo(url, videoVisibilities[index] ?? "public");
+      const result = await applyVideo(url, videoVisibilities[index] ?? "public", date);
       if (result.error) {
         setVideoMessage(result.error);
         return;
       }
       setVideoUrls((current) => current.length === 1 ? [""] : current.filter((_, position) => position !== index));
       setVideoVisibilities((current) => current.length === 1 ? ["public"] : current.filter((_, position) => position !== index));
+      setVideoDates((current) => current.length === 1 ? [batchVideoDate] : current.filter((_, position) => position !== index));
       setVideoMessage(result.added ? "Video agregado a Media actual." : "El video ya está en Media actual.");
     } catch {
       setVideoMessage("No se pudo aplicar el enlace. Probá de nuevo.");
@@ -319,6 +341,16 @@ export function MediaDropzone({ applyVideo, groups = [] }: {
       {/* Links de video — mismo contenedor que las fotos, se pueden agregar varios */}
       <div className="space-y-2 border-t border-[var(--glass-border)] pt-4">
         <p className="font-mono text-[11px] text-[var(--ink-muted)]">Links de YouTube o Vimeo (opcional)</p>
+        {videoUrls.length > 1 && <div className="flex flex-wrap items-end gap-2 text-xs">
+          <label className="grid gap-1">Fecha para todos los enlaces de esta lista
+            <input type="date" value={batchVideoDate} disabled={applyingVideo !== null}
+              onChange={(event) => setBatchVideoDate(event.target.value)}
+              className="rounded-lg border border-[var(--glass-border)] bg-transparent px-2 py-1" />
+          </label>
+          <button type="button" disabled={!isWorkDate(batchVideoDate) || applyingVideo !== null}
+            onClick={() => setVideoDates(videoUrls.map(() => batchVideoDate))}
+            className="min-h-9 text-accent underline disabled:opacity-45">Aplicar fecha a todos</button>
+        </div>}
         {videoUrls.map((url, i) => {
           const parsed = url ? parseVideoUrl(url) : null;
           const confirmed = !applyVideo && confirmedVideos.includes(url);
@@ -345,7 +377,7 @@ export function MediaDropzone({ applyVideo, groups = [] }: {
               >
                 {url ? (parsed ? parsed.provider.toUpperCase() : "no reconocido") : ""}
               </span>
-              <button type="button" disabled={!parsed || applyingVideo !== null || confirmed}
+              <button type="button" disabled={!parsed || !isWorkDate(videoDates[i]) || applyingVideo !== null || confirmed}
                 onClick={() => void applyVideoLink(url, i)}
                 className="min-h-9 rounded-full border border-[var(--glass-border)] px-3 text-xs disabled:opacity-45">
                 {applyingVideo === i ? "Aplicando…" : confirmed ? "Listo" : "Aplicar"}
@@ -357,6 +389,7 @@ export function MediaDropzone({ applyVideo, groups = [] }: {
                   onClick={() => {
                     setVideoUrls(videoUrls.filter((_, idx) => idx !== i));
                     setVideoVisibilities(videoVisibilities.filter((_, idx) => idx !== i));
+                    setVideoDates(videoDates.filter((_, idx) => idx !== i));
                   }}
                   data-cursor="magnetic"
                   className="shrink-0 font-mono text-xs text-[var(--accent-contrast)]"
@@ -374,6 +407,13 @@ export function MediaDropzone({ applyVideo, groups = [] }: {
                   {Object.entries(projectVideoVisibilities).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 </select>
               </label>
+              <label className="flex flex-wrap items-center gap-2 text-xs">
+                Fecha del video
+                <input type="date" name="newVideoWorkDate" value={videoDates[i] ?? ""}
+                  disabled={applyingVideo !== null}
+                  onChange={(event) => setVideoDates(videoDates.map((value, index) => index === i ? event.target.value : value))}
+                  className="rounded-lg border border-[var(--glass-border)] bg-transparent px-2 py-1" />
+              </label>
               {thumbnail && <img src={thumbnail} alt="Miniatura del video de YouTube" loading="lazy"
                 className="aspect-video w-32 rounded-lg object-cover" />}
             </div>
@@ -385,6 +425,7 @@ export function MediaDropzone({ applyVideo, groups = [] }: {
           onClick={() => {
             setVideoUrls([...videoUrls, ""]);
             setVideoVisibilities([...videoVisibilities, "public"]);
+            setVideoDates([...videoDates, batchVideoDate]);
           }}
           data-cursor="magnetic"
           className="font-mono text-xs text-accent underline"

@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { getSiteSettings } from "@/lib/site-settings";
 import { bakeMediaWatermark } from "@/lib/watermark-bake";
 import { projectVideoVisibility } from "@/lib/project-video-visibility";
+import { readWorkDate } from "@/lib/work-date";
 
 export function projectEditorialFields(form: FormData) {
   const rankValue = String(form.get("featuredRank") ?? "").trim();
@@ -26,13 +27,15 @@ export function readProjectMedia(form: FormData, allowAlbum = false): Prisma.Med
     ...(allowAlbum ? { groupId: String(form.get(`uploadedImageGroup:${url}`) ?? "") || null } : {}),
   }));
   const visibilities = form.getAll("newVideoVisibility");
+  const dates = form.getAll("newVideoWorkDate");
   for (const [index, value] of form.getAll("videoUrls").entries()) {
     const url = String(value).trim();
     if (!url) continue;
     const video = parseVideoUrl(url);
     if (!video) throw new Error("Revisá los enlaces de video. Usá una URL válida de YouTube o Vimeo.");
     media.push({ type: "video", url: "", videoProvider: video.provider, videoId: video.videoId,
-      videoVertical: video.vertical ?? null, videoVisibility: projectVideoVisibility(visibilities[index]) });
+      videoVertical: video.vertical ?? null, videoVisibility: projectVideoVisibility(visibilities[index]),
+      workDate: readWorkDate(dates[index] ?? null, `Indicá la fecha del video ${index + 1}.`) });
   }
   return media;
 }

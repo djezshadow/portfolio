@@ -11,6 +11,7 @@ import { useTheme, resolveCategoryTheme } from "./theme-provider";
 import { categoryStyleToCSS } from "@/lib/category-style";
 import { loc, locOrNull } from "@/lib/i18n/content";
 import { formatDateRange } from "@/lib/date-range";
+import { formatWorkDate } from "@/lib/work-date";
 import type { Locale } from "@/lib/i18n/dictionaries";
 import { ProjectLightbox } from "./project-lightbox";
 import { Reveal } from "./reveal";
@@ -104,7 +105,8 @@ export function CategoryView({
             const title = loc(project.title, project.titleEn, locale);
             const description = locOrNull(project.description, project.descriptionEn, locale);
             const role = locOrNull(project.role, project.roleEn, locale);
-            const dateLabel = formatDateRange(project.dateStart, project.dateEnd, project.isOngoing, locale);
+            const dateLabel = project.workDate ? formatWorkDate(project.workDate, locale)
+              : formatDateRange(project.dateStart, project.dateEnd, project.isOngoing, locale);
             const extraCount = project.media.length - 1;
             const coverCandidates = project.media.filter((item) => item.type !== "video" || item.videoVisibility === "public");
             const coverMedia = coverCandidates.find((m) => m.isThumbnail) ?? coverCandidates[0];
@@ -187,7 +189,8 @@ export function CategoryView({
             role: locOrNull(openProject.role, openProject.roleEn, locale),
             description: locOrNull(openProject.description, openProject.descriptionEn, locale),
             collaboratorName: openProject.collaborator?.name,
-            dateLabel: formatDateRange(openProject.dateStart, openProject.dateEnd, openProject.isOngoing, locale),
+            dateLabel: openProject.workDate ? formatWorkDate(openProject.workDate, locale)
+              : formatDateRange(openProject.dateStart, openProject.dateEnd, openProject.isOngoing, locale),
             media: openProject.media.map((m) => ({
               ...m,
               alt: locOrNull(m.altText, m.altTextEn, locale) || undefined,

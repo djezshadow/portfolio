@@ -192,6 +192,7 @@ model Project {
   /// Rango de fechas del proyecto/colaboración (item pendiente: "fechas
   /// año a año, o actualidad"). dateEnd queda null si isOngoing es true.
   dateStart      DateTime?
+  workDate       DateTime? @db.Date
   dateEnd        DateTime?
   isOngoing      Boolean           @default(false)
   role           String?
@@ -222,6 +223,8 @@ model Project {
   mediaGroups    MediaGroup[]
   tags           ProjectTag[]
   createdAt      DateTime          @default(now())
+
+  @@index([workDate])
 }
 
 /// Un proyecto puede vivir en más de una categoría (item #8).
@@ -303,6 +306,8 @@ model Media {
   /// proyecto (nunca queda alt="" en las fotos de proyectos).
   altText   String?
   altTextEn String?
+
+  @@index([projectId, type, workDate])
 }
 
 /// Subcategoría dentro de un proyecto (ej: "Making of", "Fotos finales",

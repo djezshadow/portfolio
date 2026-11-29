@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { ProjectMedia } from "@/components/project-media";
 import { formatDateRange } from "@/lib/date-range";
+import { formatWorkDate } from "@/lib/work-date";
 import { loc, locOrNull } from "@/lib/i18n/content";
 import { prisma } from "@/lib/prisma";
 import { projectPoster, publicProjectWhere } from "@/lib/public-projects";
@@ -82,6 +83,9 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
         {admin && <ProjectQuickEdit id={id} fields={fields} photos={photos} initiallyOpen={editar === "ficha"} />}
         {role && <p className="font-mono text-xs uppercase tracking-widest text-accent">{role}</p>}
         <h1 className="break-words font-display text-4xl leading-tight sm:text-6xl">{title}</h1>
+        {project.workDate && <time dateTime={project.workDate.toISOString().slice(0, 10)} className="block font-mono text-xs text-[var(--ink-muted)]">
+          {formatWorkDate(project.workDate, locale)}
+        </time>}
         {description && <p className="whitespace-pre-line text-[var(--ink-muted)]">{description}</p>}
         {project.collaborator && <Link className="inline-flex min-h-11 items-center underline" href={`/${locale}/colaboradores/${project.collaborator.id}`}>
           {en ? "With" : "Con"} {project.collaborator.name}
@@ -90,7 +94,8 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
     </header>
     <ProjectMedia key={direct?.id ?? albumId ?? "project"} en={en} directMediaId={direct?.id} directGroupId={albumId} project={{
       title, role, description, collaboratorName: project.collaborator?.name,
-      dateLabel: formatDateRange(project.dateStart, project.dateEnd, project.isOngoing, locale),
+      dateLabel: project.workDate ? formatWorkDate(project.workDate, locale)
+        : formatDateRange(project.dateStart, project.dateEnd, project.isOngoing, locale),
       media: visibleMedia.map(({ url, altText, altTextEn, ...media }) => ({
         ...media, url: media.type === "image" && url ? `/api/media/${media.id}` : "",
         alt: locOrNull(altText, altTextEn, locale) || undefined,

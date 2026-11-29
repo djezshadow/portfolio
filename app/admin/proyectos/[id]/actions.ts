@@ -12,13 +12,7 @@ import { bakeMediaWatermark } from "@/lib/watermark-bake";
 import { getSiteSettings } from "@/lib/site-settings";
 import { parseVideoUrl } from "@/lib/video-url";
 import { projectVideoVisibility } from "@/lib/project-video-visibility";
-import { isSelectedWorkDate } from "@/lib/selected-entries";
-
-function readWorkDate(value: FormDataEntryValue | null) {
-  if (!value) return null;
-  if (!isSelectedWorkDate(value)) throw new Error("Ingresá una fecha de trabajo válida.");
-  return new Date(`${value}T00:00:00Z`);
-}
+import { isWorkDate, readWorkDate } from "@/lib/work-date";
 
 async function assertAdmin() {
   const store = await cookies();
@@ -27,10 +21,12 @@ async function assertAdmin() {
   if (!valid) throw new Error("No autorizado");
 }
 
-export async function applyProjectVideo(projectId: string, url: string, visibility: string) {
+export async function applyProjectVideo(projectId: string, url: string, visibility: string, date: string) {
   await assertAdmin();
   const video = parseVideoUrl(url);
   if (!video) return { error: "Ingresá un enlace válido de YouTube o Vimeo." };
+  if (!isWorkDate(date)) return { error: "Indicá la fecha del video." };
+  const workDate = readWorkDate(date);
 
   const added = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM "Project" WHERE id = ${projectId} FOR UPDATE`;
@@ -42,7 +38,7 @@ export async function applyProjectVideo(projectId: string, url: string, visibili
     const last = await tx.media.findFirst({ where: { projectId }, orderBy: { order: "desc" }, select: { order: true } });
     await tx.media.create({ data: {
       projectId, type: "video", url: "", videoProvider: video.provider, videoId: video.videoId,
-      videoVertical: video.vertical ?? null, videoVisibility: projectVideoVisibility(visibility),
+      videoVertical: video.vertical ?? null, videoVisibility: projectVideoVisibility(visibility), workDate,
       order: (last?.order ?? -1) + 1, isThumbnail: !last,
     } });
     return true;
@@ -92,10 +88,13 @@ export async function updateProject(projectId: string, formData: FormData) {
     throw new Error("Elegí una fecha válida para publicar.");
   }
   const media = readProjectMedia(formData, true);
+  const projectWorkDate = readWorkDate(formData.get("projectWorkDate"), "Indicá la fecha del proyecto.");
   const markedForDeletion = new Set(formData.getAll("deleteMedia").map(String));
   const batchSelection = new Set(formData.getAll("batchMedia").map(String));
   const batchGroup = formData.get("batchGroup");
   const batchWatermark = formData.get("batchWatermark");
+  const batchWorkDate = readWorkDate(formData.get("batchWorkDate"));
+  const batchOnlyMissing = formData.get("batchWorkDateOnlyMissing") === "on";
   const thumbnailId = String(formData.get("thumbnailMediaId") ?? "");
 
   const { removed, newPhotos, rebake } = await prisma.$transaction(async (tx) => {
@@ -140,10 +139,13 @@ export async function updateProject(projectId: string, formData: FormData) {
       const videoVisibility = visibility === null ? item.videoVisibility : projectVideoVisibility(visibility);
       const titleInput = item.type === "video" ? formData.get(`videoTitle:${item.id}`) : null;
       const titleEnInput = item.type === "video" ? formData.get(`videoTitleEn:${item.id}`) : null;
-      const dateInput = item.type === "video" ? formData.get(`workDate:${item.id}`) : null;
+      const dateInput = formData.get(`workDate:${item.id}`);
       const videoTitle = typeof titleInput === "string" ? titleInput.trim().slice(0, 120) || null : item.videoTitle;
       const videoTitleEn = typeof titleEnInput === "string" ? titleEnInput.trim().slice(0, 120) || null : item.videoTitleEn;
-      const workDate = dateInput === null ? item.workDate : readWorkDate(dateInput);
+      const enteredDate = dateInput === null ? item.workDate : readWorkDate(dateInput);
+      const workDate = selected && batchWorkDate && (!batchOnlyMissing || !enteredDate)
+        ? batchWorkDate : enteredDate;
+      if (item.type === "video" && !workDate) throw new Error(`Completá la fecha de ${videoTitle || item.videoId || "cada video"}.`);
       if (groupId === item.groupId && watermarkEnabled === item.watermarkEnabled && isThumbnail === item.isThumbnail &&
         videoVertical === item.videoVertical && videoVisibility === item.videoVisibility && videoTitle === item.videoTitle &&
         videoTitleEn === item.videoTitleEn && workDate?.getTime() === item.workDate?.getTime()) continue;
@@ -172,6 +174,7 @@ export async function updateProject(projectId: string, formData: FormData) {
       comingSoonHintEn,
       publishedAt,
       dateStart,
+      workDate: projectWorkDate,
       dateEnd,
       isOngoing,
       collaborator: collaboratorId ? { connect: { id: collaboratorId } } : { disconnect: true },
@@ -480,13 +483,14 @@ export async function duplicateProject(projectId: string) {
   const source = await prisma.project.findUniqueOrThrow({
     where: { id: projectId }, include: { categories: true, tags: true, mediaGroups: true },
   });
+  if (!source.workDate) throw new Error("Completá la fecha del proyecto en Archivo antes de duplicarlo.");
   const draft = await prisma.project.create({
     data: {
       title: `${source.title} (copia)`, titleEn: source.titleEn ? `${source.titleEn} (copy)` : null,
       description: source.description, descriptionEn: source.descriptionEn,
       role: source.role, roleEn: source.roleEn,
       behindScenes: source.behindScenes, behindScenesEn: source.behindScenesEn,
-      dateStart: source.dateStart, dateEnd: source.dateEnd, isOngoing: source.isOngoing,
+      dateStart: source.dateStart, dateEnd: source.dateEnd, isOngoing: source.isOngoing, workDate: source.workDate,
       collaboratorId: source.collaboratorId,
       categories: { create: source.categories.map(({ categoryId }) => ({ categoryId })) },
       tags: { create: source.tags.map(({ tagId }) => ({ tagId })) },

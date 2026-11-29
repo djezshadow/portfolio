@@ -1,3 +1,4 @@
+import { readSelectedEntries, type SelectedEntry } from "@/lib/selected-entries";
 import { SelectedWork, type WorkCard } from "@/components/selected-work";
 import { publicProjectWhere, toWorkCard, workCardSelect } from "@/lib/public-projects";
 import { parseVideoUrl, type ParsedVideo } from "@/lib/video-url";
@@ -84,11 +85,13 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   let updatesFeedTitle: string = "";
   let updatesFeedVisible: number = 3;
   let reel: ParsedVideo | null = null;
+  let selectedEntries: SelectedEntry[] = [];
   let homeSectionOrder: string | null = null;
   try {
     const [settings, profile] = await Promise.all([getSiteSettings(), getProfile()]);
     cvEnabled = profile.cvEnabled;
     reel = parseVideoUrl(settings.showreelUrl ?? "");
+    selectedEntries = readSelectedEntries(settings.selectedWorkEntries);
     heroTitle1 = locOrNull(settings.heroTitle1, settings.heroTitle1En, locale) || dict.hero.title1;
     heroTitle2 = locOrNull(settings.heroTitle2, settings.heroTitle2En, locale) || dict.hero.title2;
     heroSubtitle = locOrNull(settings.heroSubtitle, settings.heroSubtitleEn, locale) || dict.hero.subtitle;
@@ -138,16 +141,49 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
 
   let work: WorkCard[] = [];
   try {
-    const featured = await prisma.project.findMany({
-      where: { ...publicProjectWhere(), featured: true },
-      orderBy: [{ featuredRank: { sort: "asc", nulls: "last" } }, { order: "asc" }, { publishedAt: "desc" }, { id: "asc" }],
-      select: workCardSelect,
-      take: 3,
-    });
-    const chosen = featured.length ? featured : await prisma.project.findMany({
-      where: publicProjectWhere(), orderBy: [{ publishedAt: "desc" }, { id: "asc" }], select: workCardSelect, take: 3,
-    });
-    work = chosen.map((project, index) => toWorkCard(project, locale, index === 0 ? "feature" : undefined));
+    if (selectedEntries.length) {
+      const projectIds = selectedEntries.filter(({ kind }) => kind === "project").map(({ value }) => value);
+      const instagramIds = selectedEntries.filter(({ kind }) => kind === "instagram").map(({ value }) => value);
+      const [projects, instagram] = await Promise.all([
+        projectIds.length ? prisma.project.findMany({
+          where: { ...publicProjectWhere(), id: { in: projectIds } }, select: workCardSelect,
+        }) : [],
+        instagramIds.length ? prisma.instagramPost.findMany({
+          where: { id: { in: instagramIds }, section: "feed" }, select: { id: true, url: true, coverImageUrl: true },
+        }) : [],
+      ]);
+      work = selectedEntries.flatMap<WorkCard>((entry, index) => {
+        if (entry.kind === "project") {
+          const project = projects.find(({ id }) => id === entry.value);
+          if (!project) return [];
+          const card = toWorkCard(project, locale, index === 0 ? "feature" : undefined);
+          return [{ ...card, title: entry.title || card.title }];
+        }
+        if (entry.kind === "instagram") {
+          const post = instagram.find(({ id }) => id === entry.value);
+          if (!post) return [];
+          return [{ id: `instagram:${post.id}`, title: entry.title || (locale === "en" ? "Instagram post" : "Publicación de Instagram"),
+            role: "Instagram", poster: post.coverImageUrl, video: false, source: { kind: "instagram", url: post.url } }];
+        }
+        const video = parseVideoUrl(entry.value);
+        if (video?.provider !== "youtube") return [];
+        return [{ id: `youtube:${video.videoId}`, title: entry.title || (locale === "en" ? "Selected video" : "Video seleccionado"),
+          role: "YouTube", video: true, poster: `https://img.youtube.com/vi/${video.videoId}/hqdefault.jpg`,
+          source: { kind: "youtube", videoId: video.videoId } }];
+      });
+    }
+    if (!work.length) {
+      const featured = await prisma.project.findMany({
+        where: { ...publicProjectWhere(), featured: true },
+        orderBy: [{ featuredRank: { sort: "asc", nulls: "last" } }, { order: "asc" }, { publishedAt: "desc" }, { id: "asc" }],
+        select: workCardSelect,
+        take: 3,
+      });
+      const chosen = featured.length ? featured : await prisma.project.findMany({
+        where: publicProjectWhere(), orderBy: [{ publishedAt: "desc" }, { id: "asc" }], select: workCardSelect, take: 3,
+      });
+      work = chosen.map((project, index) => toWorkCard(project, locale, index === 0 ? "feature" : undefined));
+    }
   } catch {
     // The rest of the homepage remains available when the selection cannot load.
   }
@@ -324,6 +360,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
       <InstagramFeed
         key="instagram"
         title={instagramTitle}
+        en={locale === "en"}
         handle={instagramHandle}
         feed={instagramFeedPosts}
         highlights={instagramHighlightPosts}

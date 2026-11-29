@@ -1,7 +1,7 @@
 "use client";
 
 import { useHorizontalRail } from "@/lib/use-horizontal-rail";
-import { InstagramEmbedItem, InstagramEmbedScript } from "./instagram-embed";
+import { InstagramEmbedItem } from "./instagram-embed";
 
 export type InstagramPostItem = { id: string; url: string; caption: string | null };
 export type InstagramHighlightItem = { id: string; url: string; caption: string | null; coverImageUrl: string | null };
@@ -43,11 +43,13 @@ export function InstagramFeed({
   feed,
   highlights,
   labels,
+  en = false,
 }: {
   title: string;
   handle: string | null;
   feed: InstagramPostItem[];
   highlights: InstagramHighlightItem[];
+  en?: boolean;
   labels: { feed: string; highlights: string; followOn: string };
 }) {
   const rail = useHorizontalRail();
@@ -55,7 +57,6 @@ export function InstagramFeed({
 
   return (
     <section className="pb-24">
-      <InstagramEmbedScript />
       <div className="mb-6 flex flex-wrap items-center justify-center gap-3 text-center sm:justify-between sm:text-left">
         <h2 className="font-mono text-xs uppercase tracking-widest text-[var(--ink-muted)]">{title}</h2>
         {handle && (
@@ -93,7 +94,7 @@ export function InstagramFeed({
           )}
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {feed.map((post) => (
-              <InstagramEmbedItem key={post.id} url={post.url} caption={post.caption} />
+              <InstagramEmbedItem key={post.id} url={post.url} caption={post.caption} en={en} />
             ))}
           </div>
         </div>

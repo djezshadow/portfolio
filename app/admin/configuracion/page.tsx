@@ -1,3 +1,6 @@
+import { SelectedWorkForm } from "@/components/admin/selected-work-form";
+import { readSelectedEntries } from "@/lib/selected-entries";
+import { prisma } from "@/lib/prisma";
 import Image from "next/image";
 import { getSiteSettings } from "@/lib/site-settings";
 import { updateWatermarkSettings, updateHeroSettings, updateLogoSettings, updateContactSettings, updateFooterSocials, updateSecretSpecs, updateKonamiSound, updateHomeSectionOrder } from "./actions";
@@ -31,6 +34,7 @@ export default async function ConfiguracionPage() {
     heroSubtitle: null as string | null,
     heroSubtitleEn: null as string | null,
     showreelUrl: null as string | null,
+    selectedWorkEntries: null as unknown,
     heroKicker: null as string | null,
     heroKickerEn: null as string | null,
     heroKickerShowTimecode: true,
@@ -66,6 +70,10 @@ export default async function ConfiguracionPage() {
     console.error("No se pudo leer SiteSettings (¿corriste prisma db push?):", err);
   }
 
+  const [projects, instagram] = await Promise.all([
+    prisma.project.findMany({ select: { id: true, title: true, publishedAt: true, isComingSoon: true }, orderBy: { title: "asc" } }).catch(() => []),
+    prisma.instagramPost.findMany({ where: { section: "feed" }, select: { id: true, title: true, url: true }, orderBy: { order: "asc" } }).catch(() => []),
+  ]);
   const es = getDictionary("es");
 
   return (
@@ -244,6 +252,12 @@ export default async function ConfiguracionPage() {
           <SubmitButton>Guardar redes sociales</SubmitButton>
         </div>
       </form>
+
+      <h2 className="mb-3 mt-10 font-display text-xl">Trabajos seleccionados</h2>
+      <SelectedWorkForm entries={readSelectedEntries(settings.selectedWorkEntries)}
+        projects={projects.map((project) => ({ id: project.id, label: project.title + (!project.publishedAt || project.publishedAt > new Date() || project.isComingSoon ? " (todavía no público)" : "") }))}
+        instagram={instagram.map((post) => ({ id: post.id, label: post.title || post.url }))} />
+      <p className="mt-2 text-sm text-[var(--ink-muted)]">Podés cargar publicaciones y elegir su portada en <a href="/admin/instagram" className="underline">Admin → Instagram</a>.</p>
 
       {/* --- Orden del home (arrastre) --- */}
       <h2 className="mb-1 mt-10 font-display text-xl">Orden del home</h2>

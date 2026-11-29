@@ -2,12 +2,13 @@
 
 import { useEffect, useRef } from "react";
 
-export function PortfolioDialog({ title, children, onClose, closeLabel = "Cerrar", wide = false }: {
+export function PortfolioDialog({ title, children, onClose, closeLabel = "Cerrar", wide = false, quiet = false }: {
   title: string;
   children: React.ReactNode;
   onClose: () => void;
   closeLabel?: string;
   wide?: boolean;
+  quiet?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -19,11 +20,11 @@ export function PortfolioDialog({ title, children, onClose, closeLabel = "Cerrar
     <dialog ref={ref} aria-label={title} onCancel={onClose}
       onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
       className={`m-auto max-h-[90dvh] overflow-auto rounded-2xl bg-transparent p-0 text-[var(--ink)] backdrop:bg-black/65 ${wide ? "w-[min(94vw,64rem)]" : "max-w-[min(90vw,24rem)]"}`}>
-      <div className="nav-surface rounded-2xl p-6 text-center">
+      <div className={`nav-surface rounded-2xl p-6 text-center ${quiet ? "bg-[var(--bg-elevated)]" : ""}`}>
         <h2 className="mb-3 font-display text-xl">{title}</h2>
         {children}
         <button type="button" autoFocus onClick={onClose}
-          className="mt-4 rounded-full bg-[var(--accent)] px-4 py-2 text-sm text-[var(--bg)]">
+          className={`mt-4 min-h-10 rounded-full px-4 py-2 text-sm ${quiet ? "border border-[var(--glass-border)] text-[var(--ink)] hover:bg-[var(--glass-border)]" : "bg-[var(--accent)] text-[var(--bg)]"}`}>
           {closeLabel}
         </button>
       </div>

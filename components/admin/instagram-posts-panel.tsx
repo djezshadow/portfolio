@@ -174,7 +174,7 @@ export function InstagramPostsPanel({
                       setError(null);
                       const file = formData.get("image") as File | null;
                       if (file && file.size > 0) {
-                        const compressed = await compressImageForUpload(file, { maxWidth: 400, maxHeight: 400 });
+                        const compressed = await compressImageForUpload(file, { maxWidth: isHighlight ? 400 : 960, maxHeight: isHighlight ? 400 : 960 });
                         formData.set("image", compressed);
                       }
                       const result = await editAction(p.id, formData);
@@ -201,9 +201,9 @@ export function InstagramPostsPanel({
                       placeholder="Descripción corta (opcional)"
                       className="min-w-[10rem] flex-1 rounded-lg border border-[var(--glass-border)] bg-transparent px-2 py-1.5 text-sm"
                     />
-                    {isHighlight && (
+                    {(
                       <label className="flex items-center gap-2 font-mono text-[11px] text-[var(--ink-muted)]">
-                        Reemplazar portada:
+                        {isHighlight ? "Reemplazar portada" : "Portada para Trabajos seleccionados (opcional)"}
                         <input type="file" name="image" accept="image/*" className="text-xs" />
                       </label>
                     )}
@@ -229,7 +229,7 @@ export function InstagramPostsPanel({
             setError(null);
             const file = formData.get("image") as File | null;
             if (file && file.size > 0) {
-              const compressed = await compressImageForUpload(file, { maxWidth: 400, maxHeight: 400 });
+              const compressed = await compressImageForUpload(file, { maxWidth: isHighlight ? 400 : 960, maxHeight: isHighlight ? 400 : 960 });
               formData.set("image", compressed);
             }
             const result = await addAction(formData);
@@ -249,10 +249,10 @@ export function InstagramPostsPanel({
             placeholder={isHighlight ? "Link de la destacada (instagram.com/stories/highlights/... o /s/...)" : "https://www.instagram.com/p/... o /reel/..."}
             className="min-w-[16rem] flex-1 rounded-lg border border-[var(--glass-border)] bg-transparent px-2 py-1.5 text-sm"
           />
-          {isHighlight && (
+          {(
             <label className="flex items-center gap-2 font-mono text-[11px] text-[var(--ink-muted)]">
-              Portada (círculo):
-              <input type="file" name="image" accept="image/*" required className="text-xs" />
+              {isHighlight ? "Portada (círculo)" : "Portada para Trabajos seleccionados (opcional)"}
+              <input type="file" name="image" accept="image/*" required={isHighlight} className="text-xs" />
             </label>
           )}
           <input

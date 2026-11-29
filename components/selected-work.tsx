@@ -1,8 +1,19 @@
 import Link from "next/link";
 import { ReelTrigger } from "./reel-trigger";
 import type { ParsedVideo } from "@/lib/video-url";
+import { InstagramWorkTrigger } from "./instagram-work-trigger";
 
-export type WorkCard = { id: string; title: string; role: string | null; poster: string | null; video: boolean };
+export type WorkCard = {
+  id: string; title: string; role: string | null; poster: string | null; video: boolean;
+  source?: { kind: "youtube"; videoId: string } | { kind: "instagram"; url: string };
+};
+
+function WorkAction({ work, locale }: { work: WorkCard; locale: string }) {
+  const en = locale === "en";
+  if (work.source?.kind === "youtube") return <ReelTrigger video={{ provider: "youtube", videoId: work.source.videoId }} en={en} label={en ? "Play video" : "Ver video"} />;
+  if (work.source?.kind === "instagram") return <InstagramWorkTrigger url={work.source.url} title={work.title} en={en} />;
+  return <Link href={`/${locale}/proyecto/${work.id}`} className="inline-flex min-h-11 items-center rounded-full border border-white/55 bg-black/35 px-5 hover:bg-black/70">{en ? "View project" : "Ver trabajo"}</Link>;
+}
 
 export function SelectedWork({ work, locale, reel }: { work: WorkCard[]; locale: string; reel: ParsedVideo | null }) {
   if (!work.length && !reel) return null;
@@ -27,7 +38,7 @@ export function SelectedWork({ work, locale, reel }: { work: WorkCard[]; locale:
           {!lead && <h3 className="font-display text-4xl leading-tight sm:text-6xl">{en ? "Showreel" : "Reel"}</h3>}
           <div className="mt-5 flex flex-wrap items-center gap-3">
             {reel && <ReelTrigger video={reel} en={en} />}
-            {lead && <Link href={`/${locale}/proyecto/${lead.id}`} className="inline-flex min-h-11 items-center rounded-full border border-white/55 bg-black/35 px-5 hover:bg-black/70">{en ? "View project" : "Ver trabajo"}</Link>}
+            {lead && <WorkAction work={lead} locale={locale} />}
           </div>
         </article>
         {!!supporting.length && <div className={`grid gap-3 ${supporting.length > 1 ? "sm:grid-cols-2 lg:grid-cols-1" : ""}`}>
@@ -40,13 +51,17 @@ export function SelectedWork({ work, locale, reel }: { work: WorkCard[]; locale:
 
 export function WorkTile({ work, locale }: { work: WorkCard; locale: string }) {
   const en = locale === "en";
-  return <Link href={`/${locale}/proyecto/${work.id}`}
-    className="group relative isolate flex min-h-48 flex-col justify-end overflow-hidden rounded-2xl bg-neutral-900 p-5 text-white focus-visible:outline-2 focus-visible:outline-offset-4">
+  const className = "group relative isolate flex min-h-48 flex-col justify-end overflow-hidden rounded-2xl bg-neutral-900 p-5 text-white focus-visible:outline-2 focus-visible:outline-offset-4";
+  const content = <>
     {work.poster && <img src={work.poster} alt="" loading="lazy" draggable={false}
       className="pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105" />}
     <span aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-black/95 via-black/25 to-transparent" />
-    <span className="mb-1 font-mono text-xs uppercase tracking-wider text-white/85">{work.video ? "Film" : en ? "Photography" : "Fotografía"}</span>
+    <span className="mb-1 font-mono text-xs uppercase tracking-wider text-white/85">{work.role ?? (work.video ? "Film" : en ? "Photography" : "Fotografía")}</span>
     <h3 className="break-words font-display text-2xl">{work.title}</h3>
-    {work.role && <p className="mt-1 text-sm text-white/85">{work.role}</p>}
-  </Link>;
+  </>;
+  if (work.source) return <article className={className}>
+    {content}
+    <div className="mt-3"><WorkAction work={work} locale={locale} /></div>
+  </article>;
+  return <Link href={`/${locale}/proyecto/${work.id}`} className={className}>{content}</Link>;
 }

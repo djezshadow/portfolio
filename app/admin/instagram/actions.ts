@@ -87,13 +87,11 @@ export async function addInstagramPost(formData: FormData): Promise<{ ok: boolea
   try {
     if (image && image.size > 0) {
       const buffer = Buffer.from(await image.arrayBuffer());
-      // Cuadrada y chica: es un CÍRCULO de ~64px en pantalla, no hace
-      // falta más resolución — así el archivo pesa poquísimo.
       const webp = await sharp(buffer)
-        .resize({ width: 400, height: 400, fit: "cover" })
+        .rotate().resize(section === "highlight" ? { width: 400, height: 400, fit: "cover" } : { width: 960, height: 960, fit: "inside", withoutEnlargement: true })
         .webp({ quality: 85 })
         .toBuffer();
-      const blob = await put(`instagram/highlight-${Date.now()}.webp`, webp, {
+      const blob = await put(`instagram/cover-${Date.now()}.webp`, webp, {
         access: "public",
         contentType: "image/webp",
       });
@@ -151,14 +149,7 @@ export async function updateInstagramPost(postId: string, formData: FormData): P
     if (image && image.size > 0) {
       const buffer = Buffer.from(await image.arrayBuffer());
       const webp = await sharp(buffer).resize({ width: 400, height: 400, fit: "cover" }).webp({ quality: 85 }).toBuffer();
-      const blob = await put(`instagram/highlight-${Date.now()}.webp`, webp, { access: "public", contentType: "image/webp" });
-      if (current.coverImageUrl) {
-        try {
-          await del(current.coverImageUrl);
-        } catch {
-          // ignorar
-        }
-      }
+      const blob = await put(`instagram/cover-${Date.now()}.webp`, webp, { access: "public", contentType: "image/webp" });
       coverImageUrl = blob.url;
     }
 
@@ -167,6 +158,9 @@ export async function updateInstagramPost(postId: string, formData: FormData): P
     }
 
     await prisma.instagramPost.update({ where: { id: postId }, data: { url, title, caption, coverImageUrl } });
+    if (current.coverImageUrl && current.coverImageUrl !== coverImageUrl) {
+      await del(current.coverImageUrl).catch((error) => console.error("No se pudo borrar la portada anterior de Instagram:", error));
+    }
   } catch (err) {
     console.error("Error en updateInstagramPost:", err);
     return { ok: false, error: err instanceof Error ? err.message : "No se pudo guardar el cambio." };

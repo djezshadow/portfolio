@@ -2,11 +2,13 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PrivateAlbumPhotoCache } from "@/lib/private-album-photo-cache";
+import { PhotoSwipe, useTouchPhotoSwipe } from "./photo-swipe";
 
 export function PrivateGallery({ photos, en, token }: { photos: { id: string; alt: string }[]; en: boolean; token?: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [index, setIndex] = useState(0);
   const [open, setOpen] = useState(false);
+  const touchSwipe = useTouchPhotoSwipe();
   const active = photos[index] ?? photos[0];
   const cache = useMemo(() => new PrivateAlbumPhotoCache(token), [token]);
 
@@ -53,7 +55,11 @@ export function PrivateGallery({ photos, en, token }: { photos: { id: string; al
       <div className="flex justify-end">
         <button type="button" autoFocus onClick={() => dialog.current?.close()} className="rounded px-3 py-2">{en ? "Close" : "Cerrar"}</button>
       </div>
-      {open && <PrivatePhoto key={active.id} id={active.id} alt={active.alt || label(index)} en={en} cache={cache} />}
+      {open && (touchSwipe ? <div className="relative h-[min(62dvh,100vw)] bg-black">
+        <PhotoSwipe ids={photos.map((photo) => photo.id)} index={index} onIndex={setIndex}
+          render={(position) => <PrivatePhoto id={photos[position].id} alt={photos[position].alt || label(position)}
+            en={en} cache={cache} fill />} />
+      </div> : <PrivatePhoto key={active.id} id={active.id} alt={active.alt || label(index)} en={en} cache={cache} />)}
       <div className="mt-2 flex items-center justify-between">
         <button type="button" disabled={photos.length < 2} onClick={() => move(-1)} className="rounded px-3 py-2 disabled:opacity-40">{en ? "Previous" : "Anterior"}</button>
         <span aria-live="polite">{index + 1} / {photos.length}</span>
@@ -64,11 +70,12 @@ export function PrivateGallery({ photos, en, token }: { photos: { id: string; al
 }
 
 
-function PrivatePhoto({ id, alt, en, cache }: {
+function PrivatePhoto({ id, alt, en, cache, fill = false }: {
   id: string;
   alt: string;
   en: boolean;
   cache: PrivateAlbumPhotoCache;
+  fill?: boolean;
 }) {
   const [status, setStatus] = useState<"loading" | "loaded" | "error">("loading");
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -101,9 +108,9 @@ function PrivatePhoto({ id, alt, en, cache }: {
     return () => { cancelled = true; };
   }, [cache, id]);
 
-  return <div className="relative grid min-h-32 place-items-center" aria-busy={status === "loading"}>
+  return <div className={`relative grid place-items-center ${fill ? "h-full" : "min-h-32"}`} aria-busy={status === "loading"}>
     <canvas key={id} ref={canvas} aria-hidden="true"
-      className={`mx-auto max-h-[72dvh] w-full object-contain ${status === "loaded" ? "" : "invisible"}`} />
+      className={`mx-auto w-full object-contain ${fill ? "absolute inset-0 h-full" : "max-h-[72dvh]"} ${status === "loaded" ? "" : "invisible"}`} />
     {status !== "error" && <img src={src} draggable={false} alt={alt}
       className={`absolute inset-0 h-full w-full object-contain ${status === "loaded" ? "opacity-0" : ""}`} />}
     {status === "error" && <p role="status" className="absolute">{en ? "Photo unavailable." : "No se pudo cargar la foto."}</p>}

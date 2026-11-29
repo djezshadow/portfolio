@@ -7,6 +7,7 @@ import { VideoEmbed } from "./video-embed";
 import { getVideoThumbnail } from "@/lib/video-url";
 import { ProgressiveImage } from "./progressive-image";
 import { ExifHud } from "./exif-hud";
+import { PhotoSwipe, useTouchPhotoSwipe } from "./photo-swipe";
 
 // Ancho tope para la vista grande del lightbox. Antes se pedía la imagen
 // a resolución ORIGINAL (podía ser 6000px+ de una cámara) — eso hacía que
@@ -109,6 +110,7 @@ export function ProjectLightbox({
   const closeRef = useRef<HTMLButtonElement>(null);
   const activeThumbnailRef = useRef<HTMLButtonElement>(null);
   const reduceMotion = useReducedMotion();
+  const touchSwipe = useTouchPhotoSwipe();
 
   // Antes acá se hacía setZoomed(false) — por eso cada vez que tocabas
   // una flechita el visor "saltaba" fuera de pantalla completa. Ahora el
@@ -144,6 +146,33 @@ export function ProjectLightbox({
   const current = media[index];
   const showingPicker = activeGroupId === null;
 
+  function renderMedia(item: MediaItem | undefined, active = true) {
+    return item?.type === "video" && item.videoProvider && item.videoId ? (
+      <div className="flex h-full items-center justify-center p-2 sm:p-6">
+        {active ? <VideoEmbed provider={item.videoProvider} videoId={item.videoId} title={project.title} /> : <span aria-hidden="true" className="text-white">▶</span>}
+      </div>
+    ) : item?.url ? (
+      <button type="button" onClick={() => setZoomed((z) => !z)} aria-label={zoomed ? "Achicar foto" : "Ampliar foto"}
+        className={`absolute inset-0 w-full ${zoomed ? "cursor-zoom-out" : "cursor-zoom-in"}`}>
+        <ProgressiveImage
+          key={item.id}
+          src={item.bakedFullUrl || `/api/media/${item.id}?w=${LIGHTBOX_WIDTH}`}
+          alt={item.alt || project.title}
+          priority={active}
+          className="absolute inset-0"
+          imgClassName="h-full w-full object-contain"
+        />
+        <ExifHud
+          camera={item.exifCamera}
+          aperture={item.exifAperture}
+          shutterSpeed={item.exifShutterSpeed}
+          iso={item.exifIso}
+          fps={item.exifFps}
+        />
+      </button>
+    ) : null;
+  }
+
   function closeStep() {
     if (zoomed) setZoomed(false);
     else if (!showingPicker && groups.length) setActiveGroupId(null);
@@ -169,7 +198,7 @@ export function ProjectLightbox({
         e.preventDefault();
         closeStep();
       } else if (e.key === "Tab") {
-        const controls = [...(dialogRef.current?.querySelectorAll<HTMLElement>("button:not([disabled]), a[href], iframe") ?? [])];
+        const controls = [...(dialogRef.current?.querySelectorAll<HTMLElement>("button:not([disabled]), a[href], iframe") ?? [])].filter((item) => !item.closest("[inert]"));
         const first = controls.at(0);
         const last = controls.at(-1);
         if (!first || !last) return;
@@ -191,7 +220,7 @@ export function ProjectLightbox({
   }, [media.length, groups.length, onClose, showingPicker, zoomed]);
 
   useEffect(() => {
-    if (showingPicker || media.length < 2) return;
+    if (touchSwipe || showingPicker || media.length < 2) return;
     const indexes = new Set([(index + 1) % media.length, (index - 1 + media.length) % media.length]);
     for (const nearby of indexes) {
       const item = media[nearby];
@@ -200,7 +229,7 @@ export function ProjectLightbox({
       image.fetchPriority = "low";
       image.src = item.bakedFullUrl || `/api/media/${item.id}?w=${LIGHTBOX_WIDTH}`;
     }
-  }, [media, index, showingPicker]);
+  }, [media, index, showingPicker, touchSwipe]);
 
   useEffect(() => {
     if (!zoomed && !showingPicker) {
@@ -342,8 +371,10 @@ export function ProjectLightbox({
             </div>
           ) : (
             <>
-              <motion.div
-                className="relative min-h-0 flex-1 touch-pan-y bg-black"
+              <div className="relative min-h-0 flex-1 bg-black">
+              {touchSwipe ? <PhotoSwipe key={activeGroupId ?? "all"} ids={media.map((item) => item.id)} index={index}
+                onIndex={goTo} render={(position, active) => renderMedia(media[position], active)} /> : <motion.div
+                className="absolute inset-0 touch-pan-y bg-black"
                 drag={media.length > 1 && current?.type === "image" ? "x" : false}
                 dragConstraints={{ left: 0, right: 0 }}
                 dragElastic={0.6}
@@ -373,32 +404,10 @@ export function ProjectLightbox({
                     }}
                     className="absolute inset-0"
                   >
-                    {current?.type === "video" && current.videoProvider && current.videoId ? (
-                      <div className="flex h-full items-center justify-center p-2 sm:p-6">
-                        <VideoEmbed provider={current.videoProvider} videoId={current.videoId} title={project.title} />
-                      </div>
-                    ) : current?.url ? (
-                      <button type="button" onClick={() => setZoomed((z) => !z)} aria-label={zoomed ? "Achicar foto" : "Ampliar foto"}
-                        className={`absolute inset-0 w-full ${zoomed ? "cursor-zoom-out" : "cursor-zoom-in"}`}>
-                        <ProgressiveImage
-                          key={current.id}
-                          src={current.bakedFullUrl || `/api/media/${current.id}?w=${LIGHTBOX_WIDTH}`}
-                          alt={current.alt || project.title}
-                          priority
-                          className="absolute inset-0"
-                          imgClassName="h-full w-full object-contain"
-                        />
-                        <ExifHud
-                          camera={current.exifCamera}
-                          aperture={current.exifAperture}
-                          shutterSpeed={current.exifShutterSpeed}
-                          iso={current.exifIso}
-                          fps={current.exifFps}
-                        />
-                      </button>
-                    ) : null}
+                    {renderMedia(current)}
                   </motion.div>
                 </AnimatePresence>
+              </motion.div>}
 
                 {media.length > 1 && (
                   <>
@@ -420,7 +429,7 @@ export function ProjectLightbox({
                     </button>
                   </>
                 )}
-              </motion.div>
+              </div>
 
               {!zoomed && media.length > 1 && (
                 <div className="flex shrink-0 items-center gap-1.5 overflow-x-auto p-3">

@@ -4,9 +4,9 @@ import { useState } from "react";
 import { PortfolioDialog } from "./portfolio-dialog";
 import type { ParsedVideo } from "@/lib/video-url";
 
-export function ReelTrigger({ video, en }: { video: ParsedVideo; en: boolean }) {
+export function ReelTrigger({ video, en, label: customLabel }: { video: ParsedVideo; en: boolean; label?: string }) {
   const [open, setOpen] = useState(false);
-  const label = en ? "Play showreel" : "Ver reel";
+  const label = customLabel ?? (en ? "Play showreel" : "Ver reel");
   const youtube = video.provider === "youtube";
   const id = encodeURIComponent(video.videoId);
   const src = youtube

@@ -68,21 +68,25 @@ export function CollaboratorCard({
         )}
       </button>
 
-      {open && <PortfolioDialog title={collaborator.name} onClose={() => setOpen(false)} closeLabel={locale === "en" ? "Close" : "Cerrar"}>
+      {open && <PortfolioDialog title={collaborator.name} quiet onClose={() => setOpen(false)} closeLabel={locale === "en" ? "Close" : "Cerrar"}>
               <div className="w-full space-y-2">
                 <Link href={`/${locale}/colaboradores/${collaborator.id}`} onClick={() => setOpen(false)}
                   className="block rounded-full bg-[var(--accent)] px-4 py-3 font-medium text-[var(--bg)]">
                   {locale === "en" ? "See projects together" : "Ver trabajos juntos"}
                 </Link>
+              </div>
+              {(collaborator.website || collaborator.instagram) && <section className="mt-5 border-t border-[var(--glass-border)] pt-4">
+                <h3 className="mb-2 text-sm font-medium">{locale === "en" ? "Web and social" : "Web y redes"}</h3>
+                <div className="flex flex-wrap justify-center gap-2">
                 {collaborator.website && (
                   <a
                     href={collaborator.website}
                     target="_blank"
                     rel="noopener noreferrer"
                     data-cursor="magnetic"
-                    className="block w-full rounded-full bg-[var(--accent)] py-2 font-mono text-xs text-[var(--bg)]"
+                    className="inline-flex min-h-10 items-center rounded-lg border border-[var(--glass-border)] px-3 text-sm hover:underline"
                   >
-                    Website ↗
+                    {locale === "en" ? "Website" : "Sitio web"} ↗
                   </a>
                 )}
                 {collaborator.instagram && (
@@ -91,15 +95,16 @@ export function CollaboratorCard({
                     target="_blank"
                     rel="noopener noreferrer"
                     data-cursor="magnetic"
-                    className="glass block w-full rounded-full py-2 font-mono text-xs"
+                    className="inline-flex min-h-10 items-center rounded-lg border border-[var(--glass-border)] px-3 text-sm hover:underline"
                   >
                     Instagram ↗
                   </a>
                 )}
-              </div>
+                </div>
+              </section>}
 
               {participants.length > 0 && (
-                <div className="w-full space-y-2 border-t border-[var(--glass-border)] pt-4">
+                <div className="mt-5 w-full space-y-3 border-t border-[var(--glass-border)] pt-4">
                   <p className="font-mono text-[10px] uppercase text-[var(--ink-muted)]">
                     {locale === "en" ? "Team" : "Participantes"}
                   </p>

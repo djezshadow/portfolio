@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 declare global {
   interface Window {
@@ -8,45 +8,50 @@ declare global {
   }
 }
 
-/// Un solo post/reel embebido con el widget PÚBLICO de Instagram
-/// (embed.js) — no usa la Graph API, no necesita token ni cuenta
-/// business vinculada: alcanza con que el post sea público. El script
-/// se carga una sola vez para toda la página (ver InstagramFeed).
-export function InstagramEmbedItem({ url, caption }: { url: string; caption?: string | null }) {
-  const ref = useRef<HTMLQuoteElement>(null);
-
-  useEffect(() => {
-    window.instgrm?.Embeds.process();
-  }, []);
-
-  return (
-    <div className="instagram-embed min-w-0 overflow-hidden rounded-2xl">
-      <blockquote
-        ref={ref}
-        className="instagram-media"
-        data-instgrm-permalink={url}
-        data-instgrm-version="14"
-        style={{ margin: 0, width: "100%" }}
-      />
-      {caption && <p className="mt-2 font-mono text-xs text-[var(--ink-muted)]">{caption}</p>}
-    </div>
-  );
+function processEmbeds() {
+  if (window.instgrm) {
+    window.instgrm.Embeds.process();
+    return;
+  }
+  if (document.getElementById("instagram-embed-script")) return;
+  const script = document.createElement("script");
+  script.id = "instagram-embed-script";
+  script.src = "https://www.instagram.com/embed.js";
+  script.async = true;
+  script.addEventListener("load", () => window.instgrm?.Embeds.process(), { once: true });
+  script.addEventListener("error", () => script.remove(), { once: true });
+  document.body.appendChild(script);
 }
 
-/// Carga embed.js una única vez y re-procesa los embeds nuevos que
-/// vayan apareciendo (por ejemplo al cambiar de sección Feed/Destacadas).
-export function InstagramEmbedScript() {
+export function InstagramEmbedItem({ url, caption, en = false }: { url: string; caption?: string | null; en?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+
   useEffect(() => {
-    if (document.getElementById("instagram-embed-script")) {
-      window.instgrm?.Embeds.process();
-      return;
-    }
-    const script = document.createElement("script");
-    script.id = "instagram-embed-script";
-    script.src = "https://www.instagram.com/embed.js";
-    script.async = true;
-    document.body.appendChild(script);
+    const element = ref.current;
+    if (!element) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      setNear(true);
+      observer.disconnect();
+    }, { rootMargin: "250px" });
+    observer.observe(element);
+    return () => observer.disconnect();
   }, []);
 
-  return null;
+  useEffect(() => {
+    if (near) processEmbeds();
+  }, [near, url]);
+
+  return (
+    <div ref={ref} className="instagram-embed min-w-0 overflow-hidden rounded-2xl">
+      {near && <blockquote key={url} className="instagram-media" data-instgrm-permalink={url}
+        data-instgrm-version="14" style={{ margin: 0, width: "100%" }} />}
+      {caption && <p className="mt-2 text-sm text-[var(--ink-muted)]">{caption}</p>}
+      <a href={url} target="_blank" rel="noopener noreferrer"
+        className="mt-2 inline-flex min-h-10 items-center rounded-lg border border-[var(--glass-border)] px-3 text-sm hover:underline">
+        {en ? "Open on Instagram" : "Abrir en Instagram"} ↗
+      </a>
+    </div>
+  );
 }

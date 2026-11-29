@@ -5,6 +5,7 @@ import { Footer } from "@/components/footer";
 import { RandomExifCapsule } from "@/components/random-exif-capsule";
 import { KonamiEasterEgg } from "@/components/konami-easter-egg";
 import { MobileViewportWidth } from "@/components/mobile-viewport-width";
+import { VideoQualityNotice } from "@/components/video-quality-notice";
 import { isAdmin } from "@/lib/private-albums";
 
 export function generateStaticParams() {
@@ -30,6 +31,7 @@ export default async function LocaleLayout({
       <Footer locale={locale} admin={admin} />
       <RandomExifCapsule />
       <KonamiEasterEgg locale={locale} />
+      <VideoQualityNotice en={locale === "en"} />
     </div>
   );
 }

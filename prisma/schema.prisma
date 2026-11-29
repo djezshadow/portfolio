@@ -530,6 +530,8 @@ model InstagramPost {
   caption   String?
   captionEn String?
   fallbackYoutubeId String?
+  fallbackYoutubeVertical Boolean @default(false)
+  preferYoutube Boolean @default(false)
   section   String   @default("feed") // feed | highlight
   order     Int      @default(0)
   createdAt DateTime @default(now())

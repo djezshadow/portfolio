@@ -12,16 +12,28 @@ type Post = {
   section: string;
   coverImageUrl: string | null;
   fallbackYoutubeId: string | null;
+  fallbackYoutubeVertical: boolean;
+  preferYoutube: boolean;
 };
 
-function FallbackYoutubeField({ videoId }: { videoId?: string | null }) {
-  return <label className="block w-full space-y-1 text-sm">
-    <span>YouTube alternativo (opcional)</span>
-    <input name="fallbackYoutubeUrl" type="url" placeholder="https://www.youtube.com/watch?v=…"
-      defaultValue={videoId ? `https://www.youtube.com/watch?v=${videoId}` : ""}
-      className="block w-full rounded-lg border border-[var(--glass-border)] bg-transparent px-2 py-1.5" />
-    <span className="block text-xs text-[var(--ink-muted)]">Se ofrece si la vista previa de Instagram queda vacía.</span>
-  </label>;
+function FallbackYoutubeField({ videoId, vertical, preferred }: { videoId?: string | null; vertical?: boolean; preferred?: boolean }) {
+  return <div className="w-full space-y-2 text-sm">
+    <label className="block space-y-1">
+      <span>Enlace de YouTube (opcional)</span>
+      <input name="fallbackYoutubeUrl" type="url" placeholder="https://www.youtube.com/watch?v=…"
+        defaultValue={videoId ? `https://www.youtube.com/watch?v=${videoId}` : ""}
+        className="block w-full rounded-lg border border-[var(--glass-border)] bg-transparent px-2 py-1.5" />
+      <span className="block text-xs text-[var(--ink-muted)]">Por defecto se muestra si la vista previa de Instagram queda vacía.</span>
+    </label>
+    <label className="flex items-center gap-2">
+      <input name="preferYoutube" type="checkbox" defaultChecked={preferred} />
+      Priorizar YouTube en el feed
+    </label>
+    <label className="flex items-center gap-2">
+      <input name="fallbackYoutubeVertical" type="checkbox" defaultChecked={vertical} />
+      Formato vertical (9:16). Los enlaces /shorts/ se detectan automáticamente.
+    </label>
+  </div>;
 }
 
 const RING_GRADIENT = "linear-gradient(45deg, #feda75, #fa7e1e, #d62976, #962fbf, #4f5bd5)";
@@ -214,7 +226,7 @@ export function InstagramPostsPanel({
                       placeholder="Descripción corta (ES)"
                       className="min-w-[10rem] flex-1 rounded-lg border border-[var(--glass-border)] bg-transparent px-2 py-1.5 text-sm"
                     />
-                    {!isHighlight && <FallbackYoutubeField videoId={p.fallbackYoutubeId} />}
+                    {!isHighlight && <FallbackYoutubeField videoId={p.fallbackYoutubeId} vertical={p.fallbackYoutubeVertical} preferred={p.preferYoutube} />}
                     <input name="captionEn" defaultValue={p.captionEn ?? ""} placeholder="Descripción corta (EN)"
                       className="min-w-[10rem] flex-1 rounded-lg border border-[var(--glass-border)] bg-transparent px-2 py-1.5 text-sm" />
                     {(

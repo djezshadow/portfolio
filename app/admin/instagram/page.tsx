@@ -13,7 +13,7 @@ export default async function InstagramAdminPage() {
     instagramFeedTitle: null as string | null,
     instagramFeedTitleEn: null as string | null,
   };
-  let posts: { id: string; url: string; title: string | null; caption: string | null; captionEn: string | null; section: string; coverImageUrl: string | null; fallbackYoutubeId: string | null }[] = [];
+  let posts: { id: string; url: string; title: string | null; caption: string | null; captionEn: string | null; section: string; coverImageUrl: string | null; fallbackYoutubeId: string | null; fallbackYoutubeVertical: boolean; preferYoutube: boolean }[] = [];
   try {
     settings = await getSiteSettings();
     posts = await prisma.instagramPost.findMany({ orderBy: { order: "asc" } });

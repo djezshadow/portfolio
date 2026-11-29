@@ -5,7 +5,10 @@ import { InstagramEmbedItem } from "./instagram-embed";
 import { AdminEditLink } from "./admin-edit-link";
 import { ProtectedCover } from "./protected-cover";
 
-export type InstagramPostItem = { id: string; url: string; caption: string | null; coverToken: string | null; fallbackYoutubeId: string | null };
+export type InstagramPostItem = {
+  id: string; url: string; caption: string | null; coverToken: string | null;
+  fallbackYoutubeId: string | null; fallbackYoutubeVertical: boolean; preferYoutube: boolean;
+};
 export type InstagramHighlightItem = { id: string; url: string; caption: string | null; coverToken: string | null };
 
 // El degradé exacto que usa Instagram en el aro de las Historias/Destacadas.
@@ -102,7 +105,8 @@ export function InstagramFeed({
             {feed.map((post) => (
               <div key={post.id} className="relative min-w-0">
                 <InstagramEmbedItem url={post.url} caption={post.caption} coverToken={post.coverToken}
-                  fallbackYoutubeId={post.fallbackYoutubeId} en={en} />
+                  fallbackYoutubeId={post.fallbackYoutubeId} fallbackYoutubeVertical={post.fallbackYoutubeVertical}
+                  preferYoutube={post.preferYoutube} en={en} />
                 {admin && <AdminEditLink href={`/admin/instagram#post-${post.id}`} label="Editar publicación de Instagram" />}
               </div>
             ))}

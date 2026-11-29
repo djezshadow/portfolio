@@ -17,7 +17,7 @@ import { SiteLogo } from "@/components/site-logo";
 import { getProfile } from "@/lib/profile";
 import { CvDownloadLink } from "@/components/cv-download-link";
 import { getCollaboratorTypes } from "@/lib/collaborator-types";
-import { InstagramFeed } from "@/components/instagram-feed";
+import { InstagramFeed, type InstagramPostItem } from "@/components/instagram-feed";
 import { UpdatesFeed, type UpdateFeedItem } from "@/components/updates-feed";
 import { getPublicUpdatesFeed } from "@/lib/updates-feed";
 
@@ -208,7 +208,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
     // The rest of the homepage remains available when the selection cannot load.
   }
 
-  let instagramFeedPosts: { id: string; url: string; caption: string | null; coverToken: string | null; fallbackYoutubeId: string | null }[] = [];
+  let instagramFeedPosts: InstagramPostItem[] = [];
   let instagramHighlightPosts: { id: string; url: string; caption: string | null; coverToken: string | null }[] = [];
   if (instagramEnabled) {
     try {
@@ -217,6 +217,8 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
         id: post.id, url: post.url, caption: locale === "en" ? post.captionEn || post.caption : post.caption,
         coverToken: await protectedCover(post.coverImageUrl).catch(() => null),
         fallbackYoutubeId: post.fallbackYoutubeId,
+        fallbackYoutubeVertical: post.fallbackYoutubeVertical,
+        preferYoutube: post.preferYoutube,
       })));
       instagramHighlightPosts = await Promise.all(posts.filter((p) => p.section === "highlight").map(async (post) => ({
         id: post.id, url: post.url, caption: locale === "en" ? post.captionEn || post.caption : post.caption, coverToken: await protectedCover(post.coverImageUrl),

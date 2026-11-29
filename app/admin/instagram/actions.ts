@@ -10,10 +10,11 @@ import { parseVideoUrl } from "@/lib/video-url";
 
 function readFallbackVideo(formData: FormData, section: string) {
   const raw = section === "feed" ? String(formData.get("fallbackYoutubeUrl") ?? "").trim() : "";
-  if (!raw) return { id: null };
+  if (!raw) return { id: null, vertical: false, preferred: false };
   const video = parseVideoUrl(raw);
   if (video?.provider !== "youtube") return { error: "Ingresá un enlace válido de YouTube para el video alternativo." };
-  return { id: video.videoId };
+  const vertical = /^https?:\/\/[^/]+\/shorts\//i.test(raw) || formData.get("fallbackYoutubeVertical") === "on";
+  return { id: video.videoId, vertical, preferred: formData.get("preferYoutube") === "on" };
 }
 
 async function assertAdmin() {
@@ -118,7 +119,8 @@ export async function addInstagramPost(formData: FormData): Promise<{ ok: boolea
     // Devolviendo el error como dato normal (no como excepción), Next lo
     // deja pasar tal cual lo escribimos.
     const count = await prisma.instagramPost.count({ where: { section } });
-    await prisma.instagramPost.create({ data: { url, title, caption, captionEn, section, order: count, coverImageUrl, fallbackYoutubeId: fallback.id } });
+    await prisma.instagramPost.create({ data: { url, title, caption, captionEn, section, order: count, coverImageUrl,
+      fallbackYoutubeId: fallback.id, fallbackYoutubeVertical: fallback.vertical, preferYoutube: fallback.preferred } });
   } catch (err) {
     console.error("Error en addInstagramPost:", err);
     // P2021 = "la tabla no existe" — el caso más probable si acabás de
@@ -172,7 +174,8 @@ export async function updateInstagramPost(postId: string, formData: FormData): P
       return { ok: false, error: "Las destacadas necesitan una foto de portada (círculo)." };
     }
 
-    await prisma.instagramPost.update({ where: { id: postId }, data: { url, title, caption, captionEn, coverImageUrl, fallbackYoutubeId: fallback.id } });
+    await prisma.instagramPost.update({ where: { id: postId }, data: { url, title, caption, captionEn, coverImageUrl,
+      fallbackYoutubeId: fallback.id, fallbackYoutubeVertical: fallback.vertical, preferYoutube: fallback.preferred } });
     if (current.coverImageUrl && current.coverImageUrl !== coverImageUrl) {
       await del(current.coverImageUrl).catch((error) => console.error("No se pudo borrar la portada anterior de Instagram:", error));
     }

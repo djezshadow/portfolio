@@ -31,15 +31,24 @@ function processEmbeds() {
   document.body.appendChild(script);
 }
 
-export function InstagramEmbedItem({ url, caption, coverToken, fallbackYoutubeId, en = false }: {
-  url: string; caption?: string | null; coverToken?: string | null; fallbackYoutubeId?: string | null; en?: boolean;
-}) {
+type EmbedProps = {
+  url: string;
+  caption?: string | null;
+  coverToken?: string | null;
+  fallbackYoutubeId?: string | null;
+  fallbackYoutubeVertical?: boolean;
+  preferYoutube?: boolean;
+  en?: boolean;
+};
+
+export function InstagramEmbedItem(props: EmbedProps) {
+  const { url, fallbackYoutubeId, preferYoutube } = props;
   const ref = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
 
   useEffect(() => {
     const element = ref.current;
-    if (!element) return;
+    if (!element || (preferYoutube && fallbackYoutubeId)) return;
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry?.isIntersecting) return;
       setNear(true);
@@ -47,29 +56,29 @@ export function InstagramEmbedItem({ url, caption, coverToken, fallbackYoutubeId
     }, { rootMargin: "250px" });
     observer.observe(element);
     return () => observer.disconnect();
-  }, []);
+  }, [preferYoutube, fallbackYoutubeId]);
 
   return (
     <div ref={ref} className="instagram-embed relative min-w-0 overflow-hidden rounded-2xl">
-      <InstagramPreview key={url} url={url} caption={caption} coverToken={coverToken}
-        fallbackYoutubeId={fallbackYoutubeId} near={near} en={en} />
+      <InstagramPreview key={url} {...props} near={near} />
     </div>
   );
 }
 
-function InstagramPreview({ url, caption, coverToken, fallbackYoutubeId, near, en }: {
-  url: string; caption?: string | null; coverToken?: string | null; fallbackYoutubeId?: string | null; near: boolean; en: boolean;
-}) {
+function InstagramPreview({
+  url, caption, coverToken, fallbackYoutubeId, fallbackYoutubeVertical, preferYoutube, near, en,
+}: EmbedProps & { near: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [waiting, setWaiting] = useState(true);
   const label = en ? "Open on Instagram" : "Abrir en Instagram";
-  const showYoutube = near && !expanded && !waiting && !!fallbackYoutubeId;
+  const playYoutubeFirst = !!fallbackYoutubeId && !!preferYoutube;
+  const showYoutube = !!fallbackYoutubeId && (playYoutubeFirst || (near && !expanded && !waiting));
 
   useEffect(() => {
     const container = host.current;
-    if (!container || !near) return;
+    if (!container || !near || playYoutubeFirst) return;
     const placeholder = document.createElement("blockquote");
     placeholder.className = "instagram-media";
     placeholder.dataset.instgrmPermalink = url;
@@ -112,19 +121,20 @@ function InstagramPreview({ url, caption, coverToken, fallbackYoutubeId, near, e
       resize.disconnect();
       container.replaceChildren();
     };
-  }, [near, url, attempt, fallbackYoutubeId]);
+  }, [near, url, attempt, fallbackYoutubeId, playYoutubeFirst]);
 
   return <>
-    <div ref={host} inert={!expanded} aria-hidden={!expanded}
+    {!playYoutubeFirst && <div ref={host} inert={!expanded} aria-hidden={!expanded}
       className={expanded ? undefined : "pointer-events-none absolute inset-x-0 top-0 opacity-0"}
-      aria-busy={near && !expanded && waiting} />
+      aria-busy={near && !expanded && waiting} />}
     {showYoutube && (
       <iframe
         src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(fallbackYoutubeId)}?playsinline=1&rel=0`}
         title={en ? "YouTube video" : "Video de YouTube"}
+        loading="lazy"
         allow="encrypted-media; fullscreen; picture-in-picture"
         allowFullScreen
-        className="aspect-video w-full rounded-xl bg-black"
+        className={`block w-full rounded-xl bg-black ${fallbackYoutubeVertical ? "aspect-[9/16]" : "aspect-video"}`}
       />
     )}
     {!expanded && !showYoutube && (

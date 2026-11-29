@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ProtectedCover } from "./protected-cover";
-import { ReelTrigger } from "./reel-trigger";
 
 declare global {
   interface Window {
@@ -66,6 +65,7 @@ function InstagramPreview({ url, caption, coverToken, fallbackYoutubeId, near, e
   const [attempt, setAttempt] = useState(0);
   const [waiting, setWaiting] = useState(true);
   const label = en ? "Open on Instagram" : "Abrir en Instagram";
+  const showYoutube = near && !expanded && !waiting && !!fallbackYoutubeId;
 
   useEffect(() => {
     const container = host.current;
@@ -81,6 +81,9 @@ function InstagramPreview({ url, caption, coverToken, fallbackYoutubeId, near, e
     const resize = new ResizeObserver(update);
     const mutations = new MutationObserver(update);
     let observed: HTMLIFrameElement | null = null;
+    function hasPreview() {
+      return (container?.querySelector("iframe")?.getBoundingClientRect().height ?? 0) >= 96;
+    }
     // Instagram can insert an iframe that stays collapsed if the post is unavailable.
     function update() {
       const iframe = container?.querySelector("iframe") ?? null;
@@ -89,24 +92,42 @@ function InstagramPreview({ url, caption, coverToken, fallbackYoutubeId, near, e
         observed = iframe;
         if (iframe) resize.observe(iframe);
       }
-      setExpanded(!!iframe && iframe.getBoundingClientRect().height >= 96);
+      setExpanded(hasPreview());
     }
     mutations.observe(container, { childList: true, subtree: true, attributes: true });
     processEmbeds();
-    const timeout = window.setTimeout(() => setWaiting(false), 7000);
+    const timeout = window.setTimeout(() => {
+      if (fallbackYoutubeId && !hasPreview()) {
+        // Keep a late Instagram response from interrupting the YouTube player.
+        mutations.disconnect();
+        resize.disconnect();
+        container.replaceChildren();
+        setExpanded(false);
+      }
+      setWaiting(false);
+    }, 7000);
     return () => {
       window.clearTimeout(timeout);
       mutations.disconnect();
       resize.disconnect();
       container.replaceChildren();
     };
-  }, [near, url, attempt]);
+  }, [near, url, attempt, fallbackYoutubeId]);
 
   return <>
     <div ref={host} inert={!expanded} aria-hidden={!expanded}
       className={expanded ? undefined : "pointer-events-none absolute inset-x-0 top-0 opacity-0"}
       aria-busy={near && !expanded && waiting} />
-    {!expanded && (
+    {showYoutube && (
+      <iframe
+        src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(fallbackYoutubeId)}?playsinline=1&rel=0`}
+        title={en ? "YouTube video" : "Video de YouTube"}
+        allow="encrypted-media; fullscreen; picture-in-picture"
+        allowFullScreen
+        className="aspect-video w-full rounded-xl bg-black"
+      />
+    )}
+    {!expanded && !showYoutube && (
       <a href={url} target="_blank" rel="noopener noreferrer"
         className="glass relative isolate grid min-h-40 place-items-center overflow-hidden rounded-xl p-5 text-center text-sm hover:underline">
         {coverToken && <ProtectedCover token={coverToken} className="absolute inset-0 -z-10 h-full w-full object-cover" />}
@@ -114,20 +135,16 @@ function InstagramPreview({ url, caption, coverToken, fallbackYoutubeId, near, e
       </a>
     )}
     {caption && <p className="mt-2 text-sm text-[var(--ink-muted)]">{caption}</p>}
-    {near && !expanded && !waiting && (
-      <div className="mt-2 flex flex-wrap items-center gap-2">
-        {fallbackYoutubeId && <ReelTrigger video={{ provider: "youtube", videoId: fallbackYoutubeId }} en={en}
-          label={en ? "Play YouTube version" : "Reproducir versión de YouTube"} />}
-        <button type="button" className="min-h-11 px-3 text-sm underline underline-offset-4"
+    {near && !expanded && !waiting && !showYoutube && (
+      <button type="button" className="mt-2 min-h-11 px-3 text-sm underline underline-offset-4"
         onClick={() => {
           setWaiting(true);
           setAttempt((previous) => previous + 1);
         }}>
         {en ? "Retry preview" : "Reintentar vista previa"}
-        </button>
-      </div>
+      </button>
     )}
-    {expanded && <a href={url} target="_blank" rel="noopener noreferrer"
+    {(expanded || showYoutube) && <a href={url} target="_blank" rel="noopener noreferrer"
       className="mt-2 inline-flex min-h-10 items-center rounded-lg border border-[var(--glass-border)] px-3 text-sm hover:underline">
       {label} ↗
     </a>}

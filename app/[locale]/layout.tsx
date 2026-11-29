@@ -7,6 +7,7 @@ import { KonamiEasterEgg } from "@/components/konami-easter-egg";
 import { MobileViewportWidth } from "@/components/mobile-viewport-width";
 import { VideoQualityNotice } from "@/components/video-quality-notice";
 import { isAdmin } from "@/lib/private-albums";
+import { prisma } from "@/lib/prisma";
 
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
@@ -21,7 +22,13 @@ export default async function LocaleLayout({
 }) {
   const { locale: rawLocale } = await params;
   const locale: Locale = rawLocale === "en" ? "en" : "es";
-  const admin = await isAdmin();
+  const [admin, konamiSettings] = await Promise.all([
+    isAdmin(),
+    prisma.siteSettings.findUnique({
+      where: { id: "default" },
+      select: { konamiSoundUrl: true },
+    }).catch(() => null),
+  ]);
   return (
     <div className="djez-public-layout djez-content-offset flex min-h-screen w-full min-w-0 flex-col">
       <MobileViewportWidth />
@@ -30,7 +37,7 @@ export default async function LocaleLayout({
       <div className="djez-public-content w-full min-w-0 flex-1">{children}</div>
       <Footer locale={locale} admin={admin} />
       <RandomExifCapsule />
-      <KonamiEasterEgg locale={locale} />
+      <KonamiEasterEgg locale={locale} soundUrl={konamiSettings?.konamiSoundUrl} />
       <VideoQualityNotice en={locale === "en"} />
     </div>
   );

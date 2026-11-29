@@ -17,6 +17,7 @@ const KEYS: Record<string, (typeof DIRECTIONS)[number]> = {
 const SWIPE_MIN_PX = 40;
 const SWIPE_AXIS_RATIO = 1.4;
 const SWIPE_IDLE_MS = 4500;
+const ACHIEVEMENT_DISPLAY_MS = 20_000;
 const LOCK_STEP = 4;
 
 /**
@@ -27,14 +28,37 @@ const LOCK_STEP = 4;
  * desktop sigue funcionando con el teclado como antes, incluyendo las
  * teclas B/A reales.
  */
-export function KonamiEasterEgg({ locale }: { locale: string }) {
+export function KonamiEasterEgg({ locale, soundUrl }: { locale: string; soundUrl?: string | null }) {
   const [visible, setVisible] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [showBA, setShowBA] = useState(false);
   const [locked, setLocked] = useState(false);
   const mobileActions = useRef<{ pressB: () => void; pressA: () => void } | null>(null);
+  const preloadedSound = useRef<{ url: string; audio: HTMLAudioElement } | null>(null);
   const isEn = locale === "en";
   const defaultMessage = isEn ? "Cut. This scene isn’t in the script." : "Corte. Esta escena no estaba en el guion.";
+
+  useEffect(() => {
+    if (!soundUrl) return;
+    const audio = new Audio();
+    audio.preload = "auto";
+    audio.volume = 0.6;
+    audio.src = soundUrl;
+    audio.load();
+    preloadedSound.current = { url: soundUrl, audio };
+    return () => {
+      preloadedSound.current = null;
+      audio.pause();
+      audio.removeAttribute("src");
+      audio.load();
+    };
+  }, [soundUrl]);
+
+  useEffect(() => {
+    if (!visible) return;
+    const timer = window.setTimeout(() => setVisible(false), ACHIEVEMENT_DISPLAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [visible]);
 
   useEffect(() => {
     let keyboardProgress = 0;
@@ -43,7 +67,6 @@ export function KonamiEasterEgg({ locale }: { locale: string }) {
     let waitingForButtons = false;
     let tappedB = false;
     let disposed = false;
-    let hideTimer: ReturnType<typeof setTimeout>;
     let baTimeout: ReturnType<typeof setTimeout>;
     let checking = false;
 
@@ -59,12 +82,11 @@ export function KonamiEasterEgg({ locale }: { locale: string }) {
         const custom = isEn ? data.messageEn : data.message;
         setMessage((custom || data.message || data.messageEn || "").trim() || null);
         setVisible(true);
-        clearTimeout(hideTimer);
-        hideTimer = setTimeout(() => setVisible(false), 5000);
 
         if (data.soundUrl) {
           try {
-            const audio = new Audio(data.soundUrl);
+            const preload = preloadedSound.current;
+            const audio = preload && preload.url === data.soundUrl ? preload.audio : new Audio(data.soundUrl);
             audio.volume = 0.6;
             void audio.play().catch(() => {});
           } catch {
@@ -203,7 +225,6 @@ export function KonamiEasterEgg({ locale }: { locale: string }) {
       window.removeEventListener("touchend", onTouchEnd);
       window.removeEventListener("touchcancel", onTouchCancel);
       clearTimeout(swipeTimeout);
-      clearTimeout(hideTimer);
       clearTimeout(baTimeout);
       document.documentElement.classList.remove("konami-scroll-lock");
       mobileActions.current = null;
@@ -221,17 +242,22 @@ export function KonamiEasterEgg({ locale }: { locale: string }) {
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 80 }}
               transition={{ type: "spring", stiffness: 300, damping: 26 }}
-              className="nav-surface flex items-center gap-3 rounded-2xl p-3 pr-5 shadow-lg"
+              className="nav-surface pointer-events-auto flex max-w-[min(calc(100vw-2rem),26rem)] items-start gap-3 rounded-2xl p-3 shadow-lg"
             >
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent)] text-lg">
                 🏆
               </span>
-              <div>
+              <div role="status" className="min-w-0 flex-1">
                 <p className="font-mono text-[9px] uppercase tracking-widest text-[var(--ink-muted)]">
                   {isEn ? "Achievement unlocked" : "Logro desbloqueado"}
                 </p>
-                <p className="font-display text-sm">{message || defaultMessage}</p>
+                <p className="break-words font-display text-sm">{message || defaultMessage}</p>
               </div>
+              <button type="button" onClick={() => setVisible(false)}
+                aria-label={isEn ? "Dismiss achievement" : "Cerrar logro"}
+                className="grid size-11 shrink-0 place-items-center rounded-full text-xl hover:bg-[var(--glass-border)]">
+                <span aria-hidden="true">×</span>
+              </button>
             </motion.div>
           )}
         </AnimatePresence>

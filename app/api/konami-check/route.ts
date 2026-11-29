@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import crypto from "node:crypto";
 import { prisma } from "@/lib/prisma";
-import { getSiteSettings } from "@/lib/site-settings";
 
 export const dynamic = "force-dynamic";
 
@@ -23,27 +22,25 @@ export async function POST(req: Request) {
   const ip = getClientIp(req);
   const ipHash = crypto.createHash("sha256").update(ip).digest("hex");
 
-  try {
-    const existing = await prisma.konamiUnlock.findUnique({ where: { ipHash } });
-    if (existing) {
-      return NextResponse.json({ alreadySeen: true }, { headers: { "Cache-Control": "no-store" } });
-    }
-
-    await prisma.konamiUnlock.create({ data: { ipHash } });
-  } catch (err) {
-    // Si la tabla todavía no existe (falta prisma db push) u otro error
-    // de infraestructura, no bloqueamos el easter egg — mejor mostrarlo
-    // de más que romper la experiencia por un detalle de tracking.
-    console.error("Error en /api/konami-check:", err);
+  const [unlock, settings] = await Promise.all([
+    prisma.konamiUnlock.createMany({ data: { ipHash }, skipDuplicates: true }).catch((err) => {
+      console.error("Error en /api/konami-check:", err);
+      return null;
+    }),
+    prisma.siteSettings.findUnique({
+      where: { id: "default" },
+      select: { konamiMessage: true, konamiMessageEn: true, konamiSoundUrl: true },
+    }).catch(() => null),
+  ]);
+  if (unlock?.count === 0) {
+    return NextResponse.json({ alreadySeen: true }, { headers: { "Cache-Control": "no-store" } });
   }
-
-  const settings = await getSiteSettings();
   return NextResponse.json(
     {
       alreadySeen: false,
-      message: settings.konamiMessage,
-      messageEn: settings.konamiMessageEn,
-      soundUrl: settings.konamiSoundUrl,
+      message: settings?.konamiMessage,
+      messageEn: settings?.konamiMessageEn,
+      soundUrl: settings?.konamiSoundUrl,
     },
     { headers: { "Cache-Control": "no-store" } }
   );

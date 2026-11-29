@@ -43,15 +43,18 @@ async function cropCover(source: string, data: FormData) {
   const height = Number(data.get("height"));
   const x = Number(data.get("x"));
   const y = Number(data.get("y"));
+  const zoom = Number(data.get("zoom") ?? 100);
   if (![width, height].every((size) => Number.isInteger(size) && size >= 400 && size <= 1920) ||
-      ![x, y].every((position) => Number.isFinite(position) && position >= 0 && position <= 100)) {
+      ![x, y].every((position) => Number.isFinite(position) && position >= 0 && position <= 100) ||
+      !Number.isFinite(zoom) || zoom < 100 || zoom > 300) {
     throw new Error("Encuadre inválido.");
   }
   const { data: pixels, info } = await sharp(await readCropSource(source), { limitInputPixels: 40_000_000 })
     .rotate().resize({ width: 2560, height: 2560, fit: "inside", withoutEnlargement: true })
     .raw().toBuffer({ resolveWithObject: true });
-  const cropWidth = Math.max(1, Math.min(info.width, Math.round(info.height * width / height)));
-  const cropHeight = Math.max(1, Math.min(info.height, Math.round(info.width * height / width)));
+  const scale = Math.min(info.width / width, info.height / height) * 100 / zoom;
+  const cropWidth = Math.max(1, Math.min(info.width, Math.round(width * scale)));
+  const cropHeight = Math.max(1, Math.min(info.height, Math.round(height * scale)));
   return sharp(pixels, { raw: { width: info.width, height: info.height, channels: info.channels } })
     .extract({
       left: Math.round((info.width - cropWidth) * x / 100),

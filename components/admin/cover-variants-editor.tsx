@@ -9,7 +9,8 @@ import type { CoverSize } from "@/lib/selected-cover-sizes";
 
 const universalSize = { width: 1920, height: 1920, ratio: "1:1" };
 type CropSource = { url: string; label: string };
-type Crop = { variant: CoverVariant; source: string; x: number; y: number };
+type Crop = { variant: CoverVariant; source: string; x: number; y: number; zoom: number };
+const defaultFraming = { x: 50, y: 50, zoom: 100 };
 
 export function CoverVariantsEditor({ owner, sizes, sources = [] }: {
   owner: string; sizes?: Record<"mobile" | "desktop", CoverSize>; sources?: CropSource[];
@@ -42,6 +43,7 @@ export function CoverVariantsEditor({ owner, sizes, sources = [] }: {
         data.set("height", String(height));
         data.set("x", String(framing.x));
         data.set("y", String(framing.y));
+        data.set("zoom", String(framing.zoom));
       } else if (input !== undefined) {
         const file = input?.files?.[0];
         if (!file) {
@@ -99,7 +101,7 @@ export function CoverVariantsEditor({ owner, sizes, sources = [] }: {
               {installed ? "Reemplazar" : "Guardar"}
             </button>
             {cropSources.length > 0 && <button type="button" className="min-h-9 text-accent underline"
-              onClick={() => setCrop(framing ? null : { variant, source: cropSources[0].url, x: 50, y: 50 })}>
+              onClick={() => setCrop(framing ? null : { variant, source: cropSources[0].url, ...defaultFraming })}>
               {framing ? "Cerrar encuadre" : "Adaptar imagen existente"}
             </button>}
             {installed && <button type="button" className="min-h-9 text-red-500 underline"
@@ -115,7 +117,11 @@ export function CoverVariantsEditor({ owner, sizes, sources = [] }: {
             <div className="mx-auto w-full max-w-64 overflow-hidden rounded-lg bg-neutral-900"
               style={{ aspectRatio: `${size.width} / ${size.height}` }}>
               <img src={framing.source} alt="Vista previa del encuadre" className="h-full w-full object-cover"
-                style={{ objectPosition: `${framing.x}% ${framing.y}%` }} />
+                style={{
+                  objectPosition: `${framing.x}% ${framing.y}%`,
+                  transformOrigin: `${framing.x}% ${framing.y}%`,
+                  transform: `scale(${framing.zoom / 100})`,
+                }} />
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
               {(["x", "y"] as const).map((axis) => <label key={axis} className="block text-xs">
@@ -124,8 +130,17 @@ export function CoverVariantsEditor({ owner, sizes, sources = [] }: {
                   onChange={(event) => setCrop({ ...framing, [axis]: Number(event.target.value) })} />
               </label>)}
             </div>
-            <button type="button" className="min-h-9 rounded-full bg-[var(--accent)] px-4 text-xs text-[var(--bg)]"
-              onClick={() => void save(variant, undefined, framing)}>Guardar encuadre</button>
+            <label className="block text-xs">
+              Zoom · {framing.zoom} %
+              <input type="range" min={100} max={300} value={framing.zoom} className="block w-full accent-[var(--accent)]"
+                onChange={(event) => setCrop({ ...framing, zoom: Number(event.target.value) })} />
+            </label>
+            <div className="flex flex-wrap items-center gap-3 text-xs">
+              <button type="button" className="min-h-9 rounded-full bg-[var(--accent)] px-4 text-[var(--bg)]"
+                onClick={() => void save(variant, undefined, framing)}>Guardar encuadre</button>
+              <button type="button" className="min-h-9 underline"
+                onClick={() => setCrop({ ...framing, ...defaultFraming })}>Restablecer encuadre</button>
+            </div>
           </div>}
         </div>
         );

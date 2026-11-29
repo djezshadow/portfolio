@@ -96,6 +96,7 @@ export async function saveSelectedEntries(data: FormData) {
       entries,
       layout: readSelectedWorkLayout({ layout: data.get("selectedWorkLayout") }),
       cueSize: readSelectedWorkCueSize({ cueSize: data.get("selectedWorkCueSize") }),
+      fullscreen: data.get("selectedWorkFullscreen") === "on",
     };
     await prisma.siteSettings.upsert({
       where: { id: "default" },

@@ -82,9 +82,9 @@ function WorkAction({ work, locale }: { work: WorkCard; locale: string }) {
   </>;
 }
 
-export async function SelectedWork({ work, locale, reel, layout, nextSection, cueSize, admin = false }: {
+export async function SelectedWork({ work, locale, reel, layout, nextSection, cueSize, fullscreen, admin = false }: {
   work: WorkCard[]; locale: string; reel: ParsedVideo | null; layout: SelectedWorkLayout;
-  nextSection?: { id: string; label?: string }; cueSize: SelectedWorkCueSize; admin?: boolean;
+  nextSection?: { id: string; label?: string }; cueSize: SelectedWorkCueSize; fullscreen: boolean; admin?: boolean;
 }) {
   if (!work.length && !reel) return null;
   const en = locale === "en";
@@ -142,8 +142,8 @@ export async function SelectedWork({ work, locale, reel, layout, nextSection, cu
         </SelectedWorkRail>
       )}
       {!useEditorial && reel && <div className="mt-5 flex justify-center"><ReelTrigger video={reel} en={en} /></div>}
-      {nextSection && (
-        <div className="mt-auto flex justify-center pt-6">
+      {nextSection && (fullscreen || !supporting.length) && (
+        <div className={`flex justify-center ${fullscreen ? "mt-auto pt-6" : "mt-8 sm:mt-14"}`}>
           <ExploreCue target={nextSection} size={cueSize} en={en} />
         </div>
       )}

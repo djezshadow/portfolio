@@ -1,7 +1,7 @@
 import { isAdmin } from "@/lib/private-albums";
 import { protectedCover } from "@/lib/protected-cover";
 import { AdminEditLink } from "@/components/admin-edit-link";
-import { readSelectedEntries, readSelectedWorkCueSize, readSelectedWorkLayout, type SelectedEntry, type SelectedWorkCueSize, type SelectedWorkLayout } from "@/lib/selected-entries";
+import { readSelectedEntries, readSelectedWorkCueSize, readSelectedWorkFullscreen, readSelectedWorkLayout, type SelectedEntry, type SelectedWorkCueSize, type SelectedWorkLayout } from "@/lib/selected-entries";
 import { SelectedWork, type WorkCard } from "@/components/selected-work";
 import { projectPoster, publicProjectWhere, toWorkCard, workCardSelect } from "@/lib/public-projects";
 import { parseVideoUrl, type ParsedVideo } from "@/lib/video-url";
@@ -93,6 +93,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   let selectedEntries: SelectedEntry[] = [];
   let selectedWorkLayout: SelectedWorkLayout = "editorial";
   let selectedWorkCueSize: SelectedWorkCueSize = "medium";
+  let selectedWorkFullscreen = true;
   let homeSectionOrder: string | null = null;
   try {
     const [settings, profile] = await Promise.all([getSiteSettings(), getProfile()]);
@@ -101,6 +102,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
     selectedEntries = readSelectedEntries(settings.selectedWorkEntries);
     selectedWorkLayout = readSelectedWorkLayout(settings.selectedWorkEntries);
     selectedWorkCueSize = readSelectedWorkCueSize(settings.selectedWorkEntries);
+    selectedWorkFullscreen = readSelectedWorkFullscreen(settings.selectedWorkEntries);
     heroTitle1 = locOrNull(settings.heroTitle1, settings.heroTitle1En, locale) || dict.hero.title1;
     heroTitle2 = locOrNull(settings.heroTitle2, settings.heroTitle2En, locale) || dict.hero.title2;
     heroSubtitle = locOrNull(settings.heroSubtitle, settings.heroSubtitleEn, locale) || dict.hero.subtitle;
@@ -439,21 +441,22 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
     key === "seleccion" ? work.length > 0 || !!reel : !!sectionsByKey[key]
   );
 
-  const startsWithSelection = finalOrder[0] === "seleccion";
+  const fullscreenOpening = selectedWorkFullscreen && finalOrder[0] === "seleccion";
 
   function renderSection(key: string, index: number) {
     const next = finalOrder[index + 1];
     return <div key={key} id={`home-section-${key}`} className={`home-section-${key} min-w-0 scroll-mt-24`}>
       {key === "seleccion"
         ? <SelectedWork work={work} locale={locale} reel={reel} admin={admin} layout={selectedWorkLayout}
-            cueSize={selectedWorkCueSize} nextSection={next ? { id: `home-section-${next}`, label: sectionLabels[next] } : undefined} />
+            cueSize={selectedWorkCueSize} fullscreen={fullscreenOpening}
+            nextSection={next ? { id: `home-section-${next}`, label: sectionLabels[next] } : undefined} />
         : sectionsByKey[key]}
     </div>;
   }
 
   return (
     <div className="portfolio-page mx-auto max-w-6xl px-6">
-      <div className={startsWithSelection ? "home-selected-opening" : undefined}>
+      <div className={fullscreenOpening ? "home-selected-opening" : undefined}>
       {embeddedLogo && (embeddedLogo.noirUrl || embeddedLogo.neonUrl) && (
         <Reveal>
           {/* Logo "deslizable" (modo no-fijo): esquina superior izquierda
@@ -484,9 +487,9 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
         </Reveal>
       )}
 
-      {startsWithSelection && renderSection("seleccion", 0)}
+      {fullscreenOpening && renderSection("seleccion", 0)}
       </div>
-      {finalOrder.map((key, index) => startsWithSelection && index === 0 ? null : renderSection(key, index))}
+      {finalOrder.map((key, index) => fullscreenOpening && index === 0 ? null : renderSection(key, index))}
     </div>
   );
 }

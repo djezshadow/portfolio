@@ -29,6 +29,10 @@ export const selectedWorkCueSizes = {
 
 export type SelectedWorkCueSize = keyof typeof selectedWorkCueSizes;
 
+export function readSelectedWorkFullscreen(input: unknown): boolean {
+  return !(input && typeof input === "object" && "fullscreen" in input && input.fullscreen === false);
+}
+
 export function readSelectedWorkCueSize(input: unknown): SelectedWorkCueSize {
   const cueSize = input && typeof input === "object" && "cueSize" in input ? input.cueSize : undefined;
   return typeof cueSize === "string" && Object.hasOwn(selectedWorkCueSizes, cueSize)

@@ -10,14 +10,16 @@ import { compressImageForUpload } from "@/lib/compress-image";
 type Option = { id: string; label: string; detail: string; poster: string | null; editUrl?: string; originalUrl?: string; media?: { id: string; label: string; photo: boolean }[] };
 const field = "block w-full min-w-0 rounded-lg border border-[var(--glass-border)] bg-[var(--bg)] px-3 py-2 text-sm";
 
-export function SelectedWorkForm({ entries, layout, cueSize, projects, instagram }: {
-  entries: SelectedEntry[]; layout: SelectedWorkLayout; cueSize: SelectedWorkCueSize; projects: Option[]; instagram: Option[];
+export function SelectedWorkForm({ entries, layout, cueSize, fullscreen, projects, instagram }: {
+  entries: SelectedEntry[]; layout: SelectedWorkLayout; cueSize: SelectedWorkCueSize;
+  fullscreen: boolean; projects: Option[]; instagram: Option[];
 }) {
   const [kinds, setKinds] = useState<string[]>(() => Array.from({ length: 3 }, (_, i) => entries[i]?.kind ?? ""));
   const [values, setValues] = useState(() => Array.from({ length: 3 }, (_, i) => entries[i]?.value ?? ""));
   const [message, setMessage] = useState("");
   const [format, setFormat] = useState(layout);
   const [cue, setCue] = useState(cueSize);
+  const [fillScreen, setFillScreen] = useState(fullscreen);
 
   function setValue(index: number, value: string) {
     setValues((current) => current.map((entry, position) => position === index ? value : entry));
@@ -74,6 +76,14 @@ export function SelectedWorkForm({ entries, layout, cueSize, projects, instagram
         onChange={(event) => setCue(event.target.value as SelectedWorkCueSize)} className={field}>
         {Object.entries(selectedWorkCueSizes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
       </select>
+    </label>
+    <label className="flex items-start gap-2 text-sm">
+      <input type="checkbox" name="selectedWorkFullscreen" checked={fillScreen}
+        onChange={(event) => setFillScreen(event.target.checked)} className="mt-1 accent-[var(--accent)]" />
+      <span>
+        <span className="block">Pantalla completa al inicio</span>
+        <span className="block text-xs text-[var(--ink-muted)]">Se aplica cuando Trabajos seleccionados es la primera sección del inicio.</span>
+      </span>
     </label>
     <p className="text-sm text-[var(--ink-muted)]">
       El formato Editorial y el Carrusel destacado le dan más espacio a la primera pieza. Si dejás las tres posiciones vacías, se usa la selección automática.

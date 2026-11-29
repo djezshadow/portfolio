@@ -1,5 +1,5 @@
 import { SelectedWorkForm } from "@/components/admin/selected-work-form";
-import { readSelectedEntries, readSelectedWorkCueSize, readSelectedWorkLayout } from "@/lib/selected-entries";
+import { readSelectedEntries, readSelectedWorkCueSize, readSelectedWorkFullscreen, readSelectedWorkLayout } from "@/lib/selected-entries";
 import { prisma } from "@/lib/prisma";
 import Image from "next/image";
 import { getSiteSettings } from "@/lib/site-settings";
@@ -266,6 +266,7 @@ export default async function ConfiguracionPage() {
       <SelectedWorkForm entries={readSelectedEntries(settings.selectedWorkEntries)}
         layout={readSelectedWorkLayout(settings.selectedWorkEntries)}
         cueSize={readSelectedWorkCueSize(settings.selectedWorkEntries)}
+        fullscreen={readSelectedWorkFullscreen(settings.selectedWorkEntries)}
         projects={projects.map((project) => {
           const photos = project.media.filter((item) => item.type === "image" && item.url);
           const cover = photos.find((item) => item.isThumbnail) ?? photos[0];

@@ -3,6 +3,12 @@ import { getVideoThumbnail } from "@/lib/video-url";
 import { loc, locOrNull } from "@/lib/i18n/content";
 import type { Locale } from "@/lib/i18n/dictionaries";
 
+export const categoryProjectOrder: Prisma.ProjectCategoryOrderByWithRelationInput[] = [
+  { position: { sort: "asc", nulls: "last" } },
+  { project: { order: "asc" } },
+  { projectId: "asc" },
+];
+
 export function publicProjectWhere(): Prisma.ProjectWhereInput {
   return {
     publishedAt: { lte: new Date() },

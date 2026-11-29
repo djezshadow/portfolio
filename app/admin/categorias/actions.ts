@@ -15,6 +15,24 @@ async function assertAdmin() {
   if (!valid) throw new Error("No autorizado");
 }
 
+export async function saveCategoryProjectOrder(categoryId: string, ids: string[]) {
+  await assertAdmin();
+  const saved = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "Category" WHERE id = ${categoryId} FOR UPDATE`;
+    const current = await tx.projectCategory.findMany({ where: { categoryId }, select: { projectId: true } });
+    const idsInCategory = new Set(current.map(({ projectId }) => projectId));
+    if (ids.length !== idsInCategory.size || new Set(ids).size !== ids.length || ids.some((id) => !idsInCategory.has(id))) return false;
+    for (const [position, projectId] of ids.entries()) {
+      await tx.projectCategory.update({ where: { projectId_categoryId: { projectId, categoryId } }, data: { position } });
+    }
+    return true;
+  });
+  if (!saved) return { error: "La lista de proyectos cambió. Recargá el panel para actualizarla." };
+  revalidatePath("/admin");
+  revalidatePath("/", "layout");
+  return { error: null };
+}
+
 function slugify(input: string) {
   return input
     .toLowerCase()

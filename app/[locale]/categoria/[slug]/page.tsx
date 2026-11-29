@@ -9,6 +9,7 @@ import { verifySessionToken, SESSION_COOKIE_NAME } from "@/lib/auth";
 import { getDictionary, type Locale } from "@/lib/i18n/dictionaries";
 import { loc, locOrNull } from "@/lib/i18n/content";
 import { getVideoThumbnail } from "@/lib/video-url";
+import { categoryProjectOrder } from "@/lib/public-projects";
 import { publicProjectMedia } from "@/lib/project-video-visibility";
 import { protectedCover } from "@/lib/protected-cover";
 
@@ -34,6 +35,7 @@ export async function generateMetadata({
     where: { slug },
     include: {
       projects: {
+        orderBy: categoryProjectOrder,
         where: { project: { publishedAt: { lte: new Date() }, isComingSoon: false } },
         include: { project: { include: { media: true } } },
         take: 1,
@@ -84,6 +86,7 @@ export default async function CategoryPage({
     include: {
       style: true,
       projects: {
+        orderBy: categoryProjectOrder,
         // Un visitante normal solo ve proyectos ya publicados (publishedAt <= ahora).
         // Un admin logueado ve todo, incluyendo borradores/programados (vista previa).
         where: isAdmin ? {} : { project: { publishedAt: { lte: new Date() } } },

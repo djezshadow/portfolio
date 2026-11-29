@@ -106,6 +106,7 @@ export async function updateProject(projectId: string, formData: FormData) {
     });
     const oldCategory = String(formData.get("originalCategoryId") ?? "");
     const categoryIds = [...new Set([categoryId, ...current.categories.map((row) => row.categoryId).filter((id) => id !== oldCategory)])];
+    const previousCategoryIds = new Set(current.categories.map(({ categoryId }) => categoryId));
     const groups = new Set(current.mediaGroups.map(({ id }) => id));
     if (media.some((item) => item.groupId && !groups.has(item.groupId))) throw new Error("El álbum elegido ya no está disponible.");
     const existing = await tx.media.findMany({ where: { projectId }, orderBy: [{ order: "asc" }, { id: "asc" }] });
@@ -174,7 +175,10 @@ export async function updateProject(projectId: string, formData: FormData) {
       dateEnd,
       isOngoing,
       collaborator: collaboratorId ? { connect: { id: collaboratorId } } : { disconnect: true },
-        categories: { deleteMany: {}, create: categoryIds.map((categoryId) => ({ categoryId })) },
+        categories: {
+          deleteMany: { categoryId: { notIn: categoryIds } },
+          create: categoryIds.filter((categoryId) => !previousCategoryIds.has(categoryId)).map((categoryId) => ({ categoryId })),
+        },
         media: { create: additional.map((item, index) => ({ ...item, order: order + index, isThumbnail: !validThumbnail && index === 0 })) },
       },
     });

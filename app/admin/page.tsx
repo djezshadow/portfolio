@@ -1,5 +1,8 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
+import { categoryProjectOrder } from "@/lib/public-projects";
+import { CategoryProjectOrder } from "@/components/admin/category-project-order";
+import { saveCategoryProjectOrder } from "./categorias/actions";
 
 function statusLabel(publishedAt: Date | null) {
   if (!publishedAt) return { label: "Borrador", color: "var(--ink-muted)" };
@@ -14,6 +17,7 @@ export default async function AdminDashboard() {
     orderBy: { order: "asc" },
     include: {
       projects: {
+        orderBy: categoryProjectOrder,
         include: { project: true },
       },
     },
@@ -44,24 +48,9 @@ export default async function AdminDashboard() {
             {cat.projects.length === 0 ? (
               <p className="font-mono text-sm text-[var(--ink-muted)]">Sin proyectos todavía.</p>
             ) : (
-              <div className="space-y-2">
-                {cat.projects.map(({ project }) => {
-                  const status = statusLabel(project.publishedAt);
-                  return (
-                    <Link
-                      key={project.id}
-                      href={`/admin/proyectos/${project.id}`}
-                      data-cursor="magnetic"
-                      className="glass flex items-center justify-between rounded-xl px-4 py-3"
-                    >
-                      <span>{project.title}</span>
-                      <span className="font-mono text-[11px]" style={{ color: status.color }}>
-                        {status.label}
-                      </span>
-                    </Link>
-                  );
-                })}
-              </div>
+              <CategoryProjectOrder projects={cat.projects.map(({ project }) => ({
+                id: project.id, title: project.title, status: statusLabel(project.publishedAt),
+              }))} saveAction={saveCategoryProjectOrder.bind(null, cat.id)} />
             )}
           </div>
         ))}

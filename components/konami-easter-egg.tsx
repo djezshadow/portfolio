@@ -20,6 +20,7 @@ const SWIPE_AXIS_RATIO = 1.4;
 const SWIPE_IDLE_MS = 4500;
 const ACHIEVEMENT_DISPLAY_MS = 20_000;
 const SAVE_DISPLAY_MS = 6_000;
+const FILE_HIGHLIGHT_MS = 850;
 const SAVE_UNLOCK_KEY = "djezshadow:konami-save-unlocked";
 const ANCHOR_HOLD_MS = 300;
 const ANCHOR_DRIFT_PX = 24;
@@ -32,6 +33,7 @@ export function KonamiEasterEgg({ locale, soundUrl }: { locale: string; soundUrl
   const [achievementAt, setAchievementAt] = useState<Date | null>(null);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [saveStatus, setSaveStatus] = useState<"locked" | "ready" | "saved">("locked");
+  const [fileHighlightAt, setFileHighlightAt] = useState<Date | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [showBA, setShowBA] = useState(false);
   const [locked, setLocked] = useState(false);
@@ -70,6 +72,12 @@ export function KonamiEasterEgg({ locale, soundUrl }: { locale: string; soundUrl
     const timer = window.setTimeout(() => setSavedAt(null), SAVE_DISPLAY_MS);
     return () => window.clearTimeout(timer);
   }, [savedAt]);
+
+  useEffect(() => {
+    if (!fileHighlightAt) return;
+    const timer = window.setTimeout(() => setFileHighlightAt(null), FILE_HIGHLIGHT_MS);
+    return () => window.clearTimeout(timer);
+  }, [fileHighlightAt]);
 
   useEffect(() => {
     try {
@@ -118,6 +126,7 @@ export function KonamiEasterEgg({ locale, soundUrl }: { locale: string; soundUrl
         const data = await res.json();
         if (disposed) return;
         setSaveStatus("ready");
+        setFileHighlightAt(new Date());
         try { localStorage.setItem(SAVE_UNLOCK_KEY, "yes"); } catch { /* Disponible durante esta visita. */ }
         if (data.alreadySeen) return;
 
@@ -365,9 +374,13 @@ export function KonamiEasterEgg({ locale, soundUrl }: { locale: string; soundUrl
         </AnimatePresence>
       </div>
 
+      {saveStatus === "ready" && fileHighlightAt && <motion.div key={fileHighlightAt.getTime()} aria-hidden="true"
+        initial={{ opacity: 0 }} animate={{ opacity: [0, 0.55, 0.55, 0] }}
+        transition={{ duration: FILE_HIGHLIGHT_MS / 1000, times: [0, 0.24, 0.48, 1] }}
+        className="pointer-events-none fixed inset-0 z-[224] hidden bg-black motion-safe:max-md:block motion-safe:[@media(pointer:coarse)]:block" />}
       {saveStatus === "ready" && <details
         className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-[225] hidden max-md:block [@media(pointer:coarse)]:block">
-        <summary className="nav-surface flex min-h-11 min-w-14 cursor-pointer list-none items-center justify-center rounded-xl px-3 font-mono text-xs font-medium tracking-widest [&::-webkit-details-marker]:hidden">
+        <summary className={`nav-surface flex min-h-11 min-w-14 cursor-pointer list-none items-center justify-center rounded-xl px-3 font-mono text-xs font-medium tracking-widest [&::-webkit-details-marker]:hidden ${fileHighlightAt ? "outline-2 outline-offset-4 outline-accent" : ""}`}>
           FILE
         </summary>
         <div className="nav-surface absolute bottom-full right-0 mb-2 rounded-xl p-1.5 shadow-lg">

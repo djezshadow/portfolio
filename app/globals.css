@@ -190,7 +190,24 @@ html:lang(en) .djez-loading-en {
   padding-bottom: clamp(2.5rem, 6vw, 5rem);
 }
 
-.home-section-seleccion + .home-section-hero .home-hero {
+.home-selected-opening {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - var(--djez-top-offset));
+}
+
+.home-selected-opening > .home-section-seleccion,
+.home-selected-opening .selected-work {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+.home-selected-opening > .home-section-seleccion {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+:is(.home-section-seleccion, .home-selected-opening) + .home-section-hero .home-hero {
   min-height: auto;
   padding-bottom: clamp(3rem, 8vw, 7rem);
 }
@@ -414,11 +431,12 @@ body[data-lightbox-open="true"] [data-floating-nav] {
    notch/safe-area) el navbar necesita un poco más de aire para no
    pisarse con el título del hero. */
 .djez-content-offset {
-  padding-top: 3.5rem;
+  --djez-top-offset: 3.5rem;
+  padding-top: var(--djez-top-offset);
 }
 @media (orientation: landscape) and (max-height: 500px) {
   .djez-content-offset {
-    padding-top: 4.5rem;
+    --djez-top-offset: 4.5rem;
   }
 
   /* PDF #8.6: en celular horizontal, el ANCHO de pantalla es grande

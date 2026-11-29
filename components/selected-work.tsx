@@ -99,7 +99,7 @@ export async function SelectedWork({ work, locale, reel, layout, nextSection, cu
       : panoramic ? "min-h-64 sm:aspect-[23/10]"
       : "min-h-72 sm:min-h-96"} eager={index === 0} />;
   return (
-    <section aria-labelledby="selected-work" className="min-w-0 pt-5 sm:pt-9">
+    <section aria-labelledby="selected-work" className="selected-work min-w-0 pt-5 sm:pt-9">
       <div className="mb-5 flex flex-col items-center gap-2 border-b border-[var(--glass-border)] pb-4 text-center sm:flex-row sm:items-baseline sm:justify-between sm:gap-5 sm:text-left">
         <h2 id="selected-work" className="font-display text-3xl leading-tight sm:text-5xl">{en ? "Selected work" : "Trabajos seleccionados"}</h2>
         {work.length > 0 && <a href="#categorias" className="shrink-0 text-sm text-accent hover:underline">{en ? "Categories" : "Categorías"}</a>}
@@ -142,8 +142,8 @@ export async function SelectedWork({ work, locale, reel, layout, nextSection, cu
         </SelectedWorkRail>
       )}
       {!useEditorial && reel && <div className="mt-5 flex justify-center"><ReelTrigger video={reel} en={en} /></div>}
-      {nextSection && !supporting.length && (
-        <div className="mt-8 flex justify-center sm:mt-14">
+      {nextSection && (
+        <div className="mt-auto flex justify-center pt-6">
           <ExploreCue target={nextSection} size={cueSize} en={en} />
         </div>
       )}

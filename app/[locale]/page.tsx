@@ -439,8 +439,21 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
     key === "seleccion" ? work.length > 0 || !!reel : !!sectionsByKey[key]
   );
 
+  const startsWithSelection = finalOrder[0] === "seleccion";
+
+  function renderSection(key: string, index: number) {
+    const next = finalOrder[index + 1];
+    return <div key={key} id={`home-section-${key}`} className={`home-section-${key} min-w-0 scroll-mt-24`}>
+      {key === "seleccion"
+        ? <SelectedWork work={work} locale={locale} reel={reel} admin={admin} layout={selectedWorkLayout}
+            cueSize={selectedWorkCueSize} nextSection={next ? { id: `home-section-${next}`, label: sectionLabels[next] } : undefined} />
+        : sectionsByKey[key]}
+    </div>;
+  }
+
   return (
     <div className="portfolio-page mx-auto max-w-6xl px-6">
+      <div className={startsWithSelection ? "home-selected-opening" : undefined}>
       {embeddedLogo && (embeddedLogo.noirUrl || embeddedLogo.neonUrl) && (
         <Reveal>
           {/* Logo "deslizable" (modo no-fijo): esquina superior izquierda
@@ -471,18 +484,9 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
         </Reveal>
       )}
 
-      {/* Las 4 secciones de abajo (hero, categorías, colaboradores,
-          Instagram) se renderizan en el orden que se configuró en
-          Configuración → Orden del home — ver finalOrder más arriba. */}
-      {finalOrder.map((key, index) => {
-        const next = finalOrder[index + 1];
-        return <div key={key} id={`home-section-${key}`} className={`home-section-${key} min-w-0 scroll-mt-24`}>
-          {key === "seleccion"
-            ? <SelectedWork work={work} locale={locale} reel={reel} admin={admin} layout={selectedWorkLayout}
-                cueSize={selectedWorkCueSize} nextSection={next ? { id: `home-section-${next}`, label: sectionLabels[next] } : undefined} />
-            : sectionsByKey[key]}
-        </div>;
-      })}
+      {startsWithSelection && renderSection("seleccion", 0)}
+      </div>
+      {finalOrder.map((key, index) => startsWithSelection && index === 0 ? null : renderSection(key, index))}
     </div>
   );
 }

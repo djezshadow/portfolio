@@ -91,7 +91,7 @@ export async function updateProject(projectId: string, formData: FormData) {
   if (publishState === "scheduled" && (!publishedAt || Number.isNaN(publishedAt.getTime()))) {
     throw new Error("Elegí una fecha válida para publicar.");
   }
-  const media = readProjectMedia(formData);
+  const media = readProjectMedia(formData, true);
   const markedForDeletion = new Set(formData.getAll("deleteMedia").map(String));
   const batchSelection = new Set(formData.getAll("batchMedia").map(String));
   const batchGroup = formData.get("batchGroup");
@@ -107,6 +107,7 @@ export async function updateProject(projectId: string, formData: FormData) {
     const oldCategory = String(formData.get("originalCategoryId") ?? "");
     const categoryIds = [...new Set([categoryId, ...current.categories.map((row) => row.categoryId).filter((id) => id !== oldCategory)])];
     const groups = new Set(current.mediaGroups.map(({ id }) => id));
+    if (media.some((item) => item.groupId && !groups.has(item.groupId))) throw new Error("El álbum elegido ya no está disponible.");
     const existing = await tx.media.findMany({ where: { projectId }, orderBy: [{ order: "asc" }, { id: "asc" }] });
     const removed = existing.filter((item) => markedForDeletion.has(item.id));
     const retained = existing.filter((item) => !markedForDeletion.has(item.id));

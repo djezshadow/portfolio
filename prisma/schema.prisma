@@ -24,6 +24,7 @@ model PrivatePhoto {
   albumId   String
   album     PrivateAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
   bytes     Bytes
+  webpQuality Int?
   watermarkX Float?
   watermarkY Float?
   alt       String       @default("")
@@ -271,6 +272,7 @@ model Media {
   /// reprocesado) se sirve al vuelo por /api/media/[id] como respaldo.
   bakedThumbUrl String? // ~800px, para grillas/cards
   bakedFullUrl  String? // ~2000px, para el visor grande
+  webpQuality Int?
   videoProvider VideoProvider?
   videoVertical Boolean?
   videoVisibility String @default("public")

@@ -16,10 +16,12 @@ type UploadItem = {
   progress?: number;
   blobUrl?: string;
   errorMessage?: string;
+  groupId?: string;
 };
 
-export function MediaDropzone({ applyVideo }: {
+export function MediaDropzone({ applyVideo, groups = [] }: {
   applyVideo?: (url: string, visibility: string) => Promise<{ error?: string; added?: boolean }>;
+  groups?: { id: string; name: string }[];
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -27,6 +29,7 @@ export function MediaDropzone({ applyVideo }: {
   const discarding = useRef(new Set<string>());
   const [discardError, setDiscardError] = useState("");
   const [items, setItems] = useState<UploadItem[]>([]);
+  const [destination, setDestination] = useState("");
   const [dragging, setDragging] = useState(false);
   const [watermarkEnabled, setWatermarkEnabled] = useState(true);
   const [videoUrls, setVideoUrls] = useState<string[]>([""]);
@@ -135,6 +138,7 @@ export function MediaDropzone({ applyVideo }: {
       file,
       previewUrl: URL.createObjectURL(file),
       status: "uploading",
+      groupId: destination,
     }));
 
     newItems.forEach((item) => previewUrls.current.add(item.previewUrl));
@@ -175,6 +179,14 @@ export function MediaDropzone({ applyVideo }: {
     <div className="glass space-y-4 rounded-2xl p-4" ref={wrapperRef}>
       {discardError && <p role="alert" className="text-sm text-red-500">{discardError}</p>}
       <p className="font-mono text-xs text-[var(--ink-muted)]">Media (fotos y videos)</p>
+      {!!groups.length && <label className="flex flex-wrap items-center gap-2 text-sm">
+        Álbum para las próximas fotos
+        <select value={destination} onChange={(event) => setDestination(event.target.value)}
+          className="rounded-lg border border-[var(--glass-border)] bg-[var(--bg)] px-3 py-2">
+          <option value="">Sin subcategoría</option>
+          {groups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
+        </select>
+      </label>}
 
       <div
         onDragOver={(e) => {
@@ -209,7 +221,8 @@ export function MediaDropzone({ applyVideo }: {
       {items.length > 0 && (
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
           {items.map((item) => (
-            <div key={item.id} className="relative">
+            <div key={item.id} className="min-w-0 space-y-1">
+            <div className="relative">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={item.previewUrl}
@@ -264,8 +277,21 @@ export function MediaDropzone({ applyVideo }: {
               {/* Cada foto ya subida manda su URL final — el guardado
                   del proyecto solo asocia estas URLs, no vuelve a subir nada. */}
               {item.status === "done" && item.blobUrl && (
-                <input type="hidden" name="uploadedImageUrls" value={item.blobUrl} />
+                <>
+                  <input type="hidden" name="uploadedImageUrls" value={item.blobUrl} />
+                  <input type="hidden" name={`uploadedImageGroup:${item.blobUrl}`} value={item.groupId ?? ""} />
+                </>
               )}
+            </div>
+            {!!groups.length && <select aria-label={`Álbum para ${item.file.name}`} value={item.groupId ?? ""}
+              onChange={(event) => {
+                const groupId = event.target.value;
+                setItems((current) => current.map((photo) => photo.id === item.id ? { ...photo, groupId } : photo));
+              }}
+              className="w-full rounded border border-[var(--glass-border)] bg-[var(--bg)] px-1 py-1 text-xs">
+              <option value="">Sin subcategoría</option>
+              {groups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
+            </select>}
             </div>
           ))}
         </div>

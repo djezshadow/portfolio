@@ -38,7 +38,123 @@ const protectedReferences = Prisma.sql`
   UNION ALL SELECT "logoNoirUrl" FROM "SiteSettings"
   UNION ALL SELECT "logoNeonUrl" FROM "SiteSettings"
   UNION ALL SELECT "loadingAnimationUrl" FROM "SiteSettings"
+  UNION ALL SELECT url FROM "ResponsiveCover"
+  UNION ALL
+  SELECT entry->>'coverUrl' FROM "SiteSettings"
+  CROSS JOIN LATERAL jsonb_array_elements(
+    CASE jsonb_typeof("selectedWorkEntries")
+      WHEN 'array' THEN "selectedWorkEntries"
+      WHEN 'object' THEN CASE WHEN jsonb_typeof("selectedWorkEntries"->'entries') = 'array'
+        THEN "selectedWorkEntries"->'entries' ELSE '[]'::jsonb END
+      ELSE '[]'::jsonb
+    END
+  ) AS selected(entry)
 `;
+
+type AlbumTarget = { kind: "private"; albumId: string } | { kind: "public"; projectId: string; groupId?: string | null };
+
+export async function reduceAlbumWebps(target: AlbumTarget, quality: number, after: string | null = null) {
+  if (!(await isAdmin())) throw new Error("No autorizado");
+  if (![60, 70, 78].includes(quality)) throw new Error("Elegí una calidad válida.");
+  const result = { processed: 0, changed: 0, bytesSaved: 0, skipped: 0, errors: 0, cursor: null as string | null };
+  const paging = { id: { gt: after ?? "" } };
+  const orderBy = { id: "asc" } as const;
+  if (target.kind === "private") {
+    const rows = await prisma.privatePhoto.findMany({
+      where: { ...paging, albumId: target.albumId }, orderBy, take: 2,
+      select: { id: true, bytes: true, webpQuality: true },
+    });
+    for (const photo of rows.slice(0, 1)) {
+      result.processed++;
+      try {
+        const bytes = Buffer.from(photo.bytes);
+        const output = photo.webpQuality !== null && photo.webpQuality <= quality ? null : await smallerWebp(bytes, quality);
+        if (!output) { result.skipped++; continue; }
+        const changed = await prisma.privatePhoto.updateMany({
+          where: { id: photo.id, albumId: target.albumId, webpQuality: photo.webpQuality },
+          data: { bytes: new Uint8Array(output), webpQuality: quality },
+        });
+        if (!changed.count) { result.skipped++; continue; }
+        result.changed++;
+        result.bytesSaved += bytes.length - output.length;
+      } catch (error) {
+        console.error("No se pudo reducir la foto privada", photo.id, error);
+        result.errors++;
+      }
+    }
+    if (rows.length > 1) result.cursor = rows[0].id;
+  } else {
+    const where = { projectId: target.projectId, groupId: target.groupId, type: "image" as const };
+    const rows = await prisma.media.findMany({
+      where: { ...where, ...paging }, orderBy, take: 2,
+      select: { id: true, groupId: true, url: true, bakedThumbUrl: true, bakedFullUrl: true, webpQuality: true },
+    });
+    for (const photo of rows.slice(0, 1)) {
+      result.processed++;
+      if (photo.webpQuality !== null && photo.webpQuality <= quality) { result.skipped++; continue; }
+      const uploads = new Map<string, { url: string; saved: number }>();
+      let committed = false;
+      try {
+        const oldUrls = [photo.url, photo.bakedThumbUrl, photo.bakedFullUrl];
+        for (const url of new Set(oldUrls)) {
+          if (!url || !isManagedBlob(url) || !url.endsWith(".webp")) continue;
+          const [refs] = await prisma.$queryRaw<{ count: number }[]>`
+            SELECT count(*)::int AS count FROM (${protectedReferences}) AS photos WHERE url = ${url}
+          `;
+          if (refs.count > oldUrls.filter((old) => old === url).length) continue;
+          const response = await fetch(url, { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(8000) });
+          if (!response.ok) throw new Error("No se pudo leer la foto");
+          const input = Buffer.from(await response.arrayBuffer());
+          const output = await smallerWebp(input, quality);
+          if (!output) continue;
+          const blob = await put("media/optimized/albums/photo.webp", output, {
+            access: "public", contentType: "image/webp", addRandomSuffix: true,
+          });
+          uploads.set(url, { url: blob.url, saved: input.length - output.length });
+        }
+        if (!uploads.size) { result.skipped++; continue; }
+        const changed = await prisma.$transaction(async (tx) => {
+          const updated = await tx.media.updateMany({
+            where: { ...where, id: photo.id, groupId: photo.groupId, url: photo.url,
+              bakedThumbUrl: photo.bakedThumbUrl, bakedFullUrl: photo.bakedFullUrl, webpQuality: photo.webpQuality },
+            data: { webpQuality: quality, url: uploads.get(photo.url)?.url ?? photo.url,
+              bakedThumbUrl: photo.bakedThumbUrl ? uploads.get(photo.bakedThumbUrl)?.url ?? photo.bakedThumbUrl : null,
+              bakedFullUrl: photo.bakedFullUrl ? uploads.get(photo.bakedFullUrl)?.url ?? photo.bakedFullUrl : null },
+          });
+          if (updated.count) await tx.photoOriginalCleanup.createMany({
+            data: [...uploads.keys()].map((url) => ({ url })), skipDuplicates: true,
+          });
+          return updated.count;
+        });
+        if (!changed) { result.skipped++; continue; }
+        committed = true;
+        result.changed++;
+        for (const [url, replacement] of uploads) {
+          const cleanup: Pick<OptimizeResult, "deleted" | "errors"> = { deleted: 0, errors: [] };
+          await cleanOriginal(url, cleanup);
+          if (cleanup.deleted) result.bytesSaved += replacement.saved;
+          else result.errors++;
+        }
+      } catch (error) {
+        console.error("No se pudo reducir la foto", photo.id, error);
+        result.errors++;
+      } finally {
+        if (!committed) await Promise.allSettled([...uploads.values()].map(({ url }) => del(url)));
+      }
+    }
+    if (rows.length > 1) result.cursor = rows[0].id;
+  }
+  if (!result.cursor) revalidatePath("/", "layout");
+  return result;
+}
+
+async function smallerWebp(input: Buffer, quality: number) {
+  const image = sharp(input, { limitInputPixels: 40_000_000 });
+  const meta = await image.metadata();
+  if (meta.format !== "webp" || (meta.pages ?? 1) > 1) return null;
+  const output = await image.rotate().webp({ quality, effort: 4 }).toBuffer();
+  return output.length < input.length ? output : null;
+}
 
 export async function optimizeExistingPhotos(after: string | null = null): Promise<OptimizeResult> {
   if (!(await isAdmin())) throw new Error("No autorizado");
@@ -124,7 +240,7 @@ export async function refreshPhotoWatermarks(after: string | null): Promise<Opti
   return result;
 }
 
-async function cleanOriginal(url: string, result: OptimizeResult) {
+async function cleanOriginal(url: string, result: Pick<OptimizeResult, "deleted" | "errors">) {
   try {
     const [reference] = await prisma.$queryRaw<{ url: string }[]>`
       SELECT url FROM (${protectedReferences}) AS photos WHERE url = ${url} LIMIT 1

@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { duplicateProject, updateProject, deleteProject, createMediaGroup, renameMediaGroup, deleteMediaGroup, updateMediaGroupCover, moveMediaGroupToProject, moveMediaGroupOrder, updateMediaWatermarkOverride, updateMediaExif, updateMediaAlt, reorderMedia, moveMediaOrder } from "./actions";
 import { MediaDropzone } from "@/components/admin/media-dropzone";
+import { AlbumWebpReducer } from "@/components/admin/album-webp-reducer";
 import { applyProjectVideo } from "./actions";
 import { PublishControls } from "@/components/admin/publish-controls";
 import { DeleteButton } from "@/components/admin/delete-button";
@@ -82,6 +83,7 @@ export default async function EditProjectPage({ params }: { params: Promise<{ id
         />
       </div>
 
+      <div className="mb-6"><AlbumWebpReducer projectId={project.id} groups={project.mediaGroups} /></div>
       <form action={action} className="space-y-6">
         <input type="hidden" name="originalCategoryId" value={currentCategoryId} />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -274,7 +276,7 @@ export default async function EditProjectPage({ params }: { params: Promise<{ id
 
         <div>
           <p className="mb-2 font-mono text-xs text-[var(--ink-muted)]">Agregar más fotos (opcional)</p>
-          <MediaDropzone applyVideo={applyProjectVideo.bind(null, project.id)} />
+          <MediaDropzone applyVideo={applyProjectVideo.bind(null, project.id)} groups={project.mediaGroups} />
         </div>
 
 

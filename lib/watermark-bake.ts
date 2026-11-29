@@ -23,6 +23,7 @@ export async function bakeMediaWatermark(
     watermarkEnabled: boolean;
     bakedThumbUrl?: string | null;
     bakedFullUrl?: string | null;
+    webpQuality?: number | null;
     watermarkPositionOverride?: string | null;
     watermarkOpacityOverride?: number | null;
   },
@@ -47,22 +48,44 @@ export async function bakeMediaWatermark(
         customLogoUrl: settings.watermarkUrl,
         scale: settings.watermarkScale,
       });
-      return sharp(withMark).webp({ quality: 82 }).toBuffer();
+      return sharp(withMark).webp({ quality: media.webpQuality ?? 82 }).toBuffer();
     }
-    return sharp(resized).webp({ quality: 82 }).toBuffer();
+    return sharp(resized).webp({ quality: media.webpQuality ?? 82 }).toBuffer();
   }
 
   const [thumb, full] = await Promise.all([renderAt(THUMB_WIDTH), renderAt(FULL_WIDTH)]);
 
-  const [thumbBlob, fullBlob] = await Promise.all([
-    put(`media/baked/${media.id}-thumb-${Date.now()}.webp`, thumb, { access: "public", contentType: "image/webp" }),
-    put(`media/baked/${media.id}-full-${Date.now()}.webp`, full, { access: "public", contentType: "image/webp" }),
+  const [thumbUpload, fullUpload] = await Promise.allSettled([
+    put(`media/baked/${media.id}-thumb.webp`, thumb, { access: "public", contentType: "image/webp", addRandomSuffix: true }),
+    put(`media/baked/${media.id}-full.webp`, full, { access: "public", contentType: "image/webp", addRandomSuffix: true }),
   ]);
+  if (thumbUpload.status === "rejected" || fullUpload.status === "rejected") {
+    await Promise.allSettled([thumbUpload, fullUpload].flatMap((upload) =>
+      upload.status === "fulfilled" ? [del(upload.value.url)] : []
+    ));
+    throw new Error(`No se pudieron guardar las copias de ${media.id}`);
+  }
+  const thumbBlob = thumbUpload.value;
+  const fullBlob = fullUpload.value;
 
   const oldUrls = [media.bakedThumbUrl, media.bakedFullUrl].filter(Boolean) as string[];
-  await prisma.media.update({
-    where: { id: media.id },
-    data: { bakedThumbUrl: thumbBlob.url, bakedFullUrl: fullBlob.url },
-  });
+  let changed;
+  try {
+    changed = await prisma.media.updateMany({
+      where: {
+        id: media.id, url: media.url, bakedThumbUrl: media.bakedThumbUrl ?? null,
+        bakedFullUrl: media.bakedFullUrl ?? null, webpQuality: media.webpQuality ?? null,
+        watermarkEnabled: media.watermarkEnabled,
+      },
+      data: { bakedThumbUrl: thumbBlob.url, bakedFullUrl: fullBlob.url },
+    });
+  } catch (error) {
+    await Promise.allSettled([del(thumbBlob.url), del(fullBlob.url)]);
+    throw error;
+  }
+  if (!changed.count) {
+    await Promise.allSettled([del(thumbBlob.url), del(fullBlob.url)]);
+    return;
+  }
   await Promise.allSettled(oldUrls.map((u) => del(u)));
 }

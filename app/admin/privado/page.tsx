@@ -4,6 +4,7 @@ import { isAdmin } from "@/lib/private-albums";
 import { prisma } from "@/lib/prisma";
 import { AlbumForm } from "./forms";
 import { AlbumWatermarkEditor } from "./watermark-editor";
+import { AlbumWebpReducer } from "@/components/admin/album-webp-reducer";
 import { getSiteSettings } from "@/lib/site-settings";
 import { changeAlbumPassword, createAlbum, deleteAlbum, deleteAlbumPhoto, uploadAlbumPhoto } from "./actions";
 
@@ -39,6 +40,7 @@ export default async function AdminPrivateAlbums() {
         <input name="photo" type="file" accept="image/*" aria-label="Fotos" required multiple />
         <input className={input} name="alt" aria-label="Descripción para las fotos" placeholder="Descripción opcional" maxLength={160} />
       </AlbumForm>
+      <AlbumWebpReducer albumId={album.id} />
       <AlbumWatermarkEditor photos={album.photos} defaultPoint={defaultPoint} />
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         {album.photos.map((photo) => <div key={photo.id} className="space-y-2">

@@ -18,11 +18,12 @@ export function projectEditorialFields(form: FormData) {
   };
 }
 
-export function readProjectMedia(form: FormData): Prisma.MediaCreateWithoutProjectInput[] {
+export function readProjectMedia(form: FormData, allowAlbum = false): Prisma.MediaUncheckedCreateWithoutProjectInput[] {
   const photos = [...new Set(form.getAll("uploadedImageUrls").map(String).filter(Boolean))];
   const watermarkEnabled = form.get("watermarkEnabled") === "on";
-  const media: Prisma.MediaCreateWithoutProjectInput[] = photos.map((url) => ({
+  const media: Prisma.MediaUncheckedCreateWithoutProjectInput[] = photos.map((url) => ({
     type: "image", url: projectWebp(url), watermarkEnabled,
+    ...(allowAlbum ? { groupId: String(form.get(`uploadedImageGroup:${url}`) ?? "") || null } : {}),
   }));
   const visibilities = form.getAll("newVideoVisibility");
   for (const [index, value] of form.getAll("videoUrls").entries()) {

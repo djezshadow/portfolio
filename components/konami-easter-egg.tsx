@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { usePathname } from "next/navigation";
 
@@ -31,13 +31,13 @@ const ANCHOR_DRIFT_PX = 24;
 export function KonamiEasterEgg({ locale, soundUrl }: { locale: string; soundUrl?: string | null }) {
   const [achievementAt, setAchievementAt] = useState<Date | null>(null);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
-  const [saveUnlocked, setSaveUnlocked] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<"locked" | "ready" | "saved">("locked");
   const [message, setMessage] = useState<string | null>(null);
   const [showBA, setShowBA] = useState(false);
   const [locked, setLocked] = useState(false);
   const mobileActions = useRef<{ pressB: () => void; pressA: () => void } | null>(null);
   const preloadedSound = useRef<{ url: string; audio: HTMLAudioElement } | null>(null);
-  const fileMenu = useRef<HTMLDetailsElement>(null);
+  const saveUnlocked = saveStatus !== "locked";
   const pathname = usePathname();
   const isHome = /^\/(?:es|en)\/?$/.test(pathname);
   const isEn = locale === "en";
@@ -73,10 +73,18 @@ export function KonamiEasterEgg({ locale, soundUrl }: { locale: string; soundUrl
 
   useEffect(() => {
     try {
-      if (localStorage.getItem(SAVE_UNLOCK_KEY) === "yes") setSaveUnlocked(true);
+      const status = localStorage.getItem(SAVE_UNLOCK_KEY);
+      if (status === "saved") setSaveStatus("saved");
+      else if (status === "yes") setSaveStatus("ready");
     } catch {
       // El atajo sigue disponible durante esta visita.
     }
+  }, []);
+
+  const saveProject = useCallback(() => {
+    setSavedAt(new Date());
+    setSaveStatus("saved");
+    try { localStorage.setItem(SAVE_UNLOCK_KEY, "saved"); } catch { /* Disponible durante esta visita. */ }
   }, []);
 
   useEffect(() => {
@@ -85,11 +93,11 @@ export function KonamiEasterEgg({ locale, soundUrl }: { locale: string; soundUrl
       if (!event.ctrlKey || event.altKey || event.shiftKey || event.metaKey ||
         event.key.toLowerCase() !== "s" || event.isComposing) return;
       event.preventDefault();
-      if (!event.repeat) setSavedAt(new Date());
+      if (!event.repeat) saveProject();
     }
     window.addEventListener("keydown", onSaveShortcut);
     return () => window.removeEventListener("keydown", onSaveShortcut);
-  }, [saveUnlocked]);
+  }, [saveUnlocked, saveProject]);
 
   useEffect(() => {
     let keyboardProgress = 0;
@@ -109,7 +117,7 @@ export function KonamiEasterEgg({ locale, soundUrl }: { locale: string; soundUrl
         if (!res.ok) return;
         const data = await res.json();
         if (disposed) return;
-        setSaveUnlocked(true);
+        setSaveStatus("ready");
         try { localStorage.setItem(SAVE_UNLOCK_KEY, "yes"); } catch { /* Disponible durante esta visita. */ }
         if (data.alreadySeen) return;
 
@@ -357,19 +365,13 @@ export function KonamiEasterEgg({ locale, soundUrl }: { locale: string; soundUrl
         </AnimatePresence>
       </div>
 
-      {saveUnlocked && <details ref={fileMenu}
+      {saveStatus === "ready" && <details
         className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-[225] hidden max-md:block [@media(pointer:coarse)]:block">
         <summary className="nav-surface flex min-h-11 min-w-14 cursor-pointer list-none items-center justify-center rounded-xl px-3 font-mono text-xs font-medium tracking-widest [&::-webkit-details-marker]:hidden">
           FILE
         </summary>
         <div className="nav-surface absolute bottom-full right-0 mb-2 rounded-xl p-1.5 shadow-lg">
-          <button type="button" onClick={() => {
-            setSavedAt(new Date());
-            if (fileMenu.current) {
-              fileMenu.current.open = false;
-              fileMenu.current.querySelector("summary")?.focus({ preventScroll: true });
-            }
-          }}
+          <button type="button" onClick={saveProject}
             className="flex min-h-12 min-w-40 items-center justify-between gap-4 rounded-lg px-3 text-left hover:bg-[var(--glass-border)]">
             <span className="text-xs text-[var(--ink-muted)]">Save</span>
             <kbd className="whitespace-nowrap font-mono text-base font-semibold">CTRL + S</kbd>

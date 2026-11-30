@@ -18,6 +18,8 @@ type MediaItem = {
   url: string;
   bakedFullUrl: string | null;
   watermarkEnabled: boolean;
+  watermarkX: number | null;
+  watermarkY: number | null;
   videoProvider: string | null;
   videoId: string | null;
   videoVertical: boolean | null;
@@ -262,6 +264,7 @@ export function MediaGrid({
               mediaId={m.id}
               action={updateMediaWatermarkOverride}
               watermarkEnabled={m.watermarkEnabled}
+              initialPoint={m.watermarkX !== null && m.watermarkY !== null ? { x: m.watermarkX, y: m.watermarkY } : null}
               initialPosition={m.watermarkPositionOverride}
               initialOpacity={m.watermarkOpacityOverride}
             />

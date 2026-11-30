@@ -7,6 +7,7 @@ import { applyWatermark } from "@/lib/watermark";
 import { getSiteSettings } from "@/lib/site-settings";
 import { verifySessionToken, SESSION_COOKIE_NAME } from "@/lib/auth";
 import { isWatermarkPermanent } from "@/lib/watermark-source";
+import { readWatermarkPoint, watermarkPoint } from "@/lib/watermark-point";
 
 export const runtime = "nodejs";
 
@@ -25,11 +26,12 @@ const getCachedSiteSettings = unstable_cache(
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const wantsOriginal = req.nextUrl.searchParams.get("original") === "1";
+  const preview = req.nextUrl.searchParams.get("watermarkPreview") === "1";
   // ?w=160 → miniatura chica y liviana (achicamos ANTES de aplicar el
   // watermark, así el procesamiento también es mucho más rápido, no solo
   // el archivo final más chico).
   const widthParam = Number(req.nextUrl.searchParams.get("w") ?? 0);
-  const targetWidth = widthParam > 0 && widthParam <= 2000 ? Math.round(widthParam) : null;
+  const targetWidth = preview ? 900 : widthParam > 0 && widthParam <= 2000 ? Math.round(widthParam) : null;
 
   const media = await prisma.media.findUnique({
     where: { id },
@@ -47,7 +49,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   if (wantsOriginal && permanent) return new Response(null, { status: 404, headers: { "Cache-Control": "private, no-store" } });
   const isPublic = !!project.publishedAt && project.publishedAt <= new Date()
     && !project.isComingSoon && !media.moderationHiddenAt && project.categories.some(({ category }) => !category.isComingSoon);
-  if (wantsOriginal || !isPublic) {
+  if (wantsOriginal || preview || !isPublic) {
     const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
     if (!token || !(await verifySessionToken(token))) {
       return new Response(null, { status: 404, headers: { "Cache-Control": "private, no-store" } });
@@ -71,17 +73,28 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   // Achicamos primero (si se pidió un ancho) — mucho más rápido de procesar
   // y de aplicarle el watermark que trabajar siempre a resolución completa.
   if (targetWidth) {
-    sourceBuffer = await sharp(sourceBuffer).resize({ width: targetWidth, withoutEnlargement: true }).toBuffer();
+    sourceBuffer = await sharp(sourceBuffer).resize({
+      width: targetWidth, ...(preview ? { height: targetWidth, fit: "inside" } : {}), withoutEnlargement: true,
+    }).toBuffer();
   }
 
   let outputBuffer: Buffer = sourceBuffer;
 
-  if (media.watermarkEnabled && !permanent) {
+  if ((preview ? req.nextUrl.searchParams.get("enabled") !== "0" : media.watermarkEnabled) && !permanent) {
     try {
       const settings = await getCachedSiteSettings();
+      const params = req.nextUrl.searchParams;
+      const previewOpacity = params.get("opacity");
+      const opacity = previewOpacity?.trim() && Number.isFinite(Number(previewOpacity))
+        ? Math.max(0, Math.min(100, Number(previewOpacity))) : settings.watermarkOpacity;
+      const previewPosition = params.get("position") ?? "";
+      const position = preview
+        ? (["bottom-right", "bottom-left", "top-right", "top-left", "center"].includes(previewPosition) ? previewPosition : settings.watermarkPosition)
+        : media.watermarkPositionOverride ?? settings.watermarkPosition;
       outputBuffer = await applyWatermark(sourceBuffer, {
-        opacity: media.watermarkOpacityOverride ?? settings.watermarkOpacity,
-        position: (media.watermarkPositionOverride ?? settings.watermarkPosition) as
+        opacity: preview ? opacity : media.watermarkOpacityOverride ?? settings.watermarkOpacity,
+        coordinates: preview ? readWatermarkPoint(params) : watermarkPoint(media.watermarkX, media.watermarkY),
+        position: position as
           | "bottom-right"
           | "bottom-left"
           | "top-right"
@@ -91,6 +104,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
         scale: settings.watermarkScale,
       });
     } catch (err) {
+      if (preview) return new Response(null, { status: 502, headers: { "Cache-Control": "private, no-store" } });
       console.error("No se pudo aplicar el watermark, se sirve la imagen sin marca:", err);
     }
   }
@@ -103,7 +117,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       "Content-Type": "image/webp",
       // Las miniaturas cachean más tiempo (cambian poco visualmente aunque
       // se ajuste el watermark); el tamaño completo sigue con cache corto.
-      "Cache-Control": !isPublic ? "private, no-store" : targetWidth
+      "Cache-Control": preview || !isPublic ? "private, no-store" : targetWidth
         ? "public, max-age=3600, stale-while-revalidate=86400"
         : "public, max-age=60, stale-while-revalidate=300",
     },

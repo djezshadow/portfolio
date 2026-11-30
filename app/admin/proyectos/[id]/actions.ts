@@ -10,6 +10,7 @@ import { prisma } from "@/lib/prisma";
 import { verifySessionToken, SESSION_COOKIE_NAME } from "@/lib/auth";
 import { bakeMediaWatermark } from "@/lib/watermark-bake";
 import { isWatermarkPermanent } from "@/lib/watermark-source";
+import { readWatermarkPoint } from "@/lib/watermark-point";
 import { getSiteSettings } from "@/lib/site-settings";
 import { parseVideoUrl } from "@/lib/video-url";
 import { projectVideoVisibility } from "@/lib/project-video-visibility";
@@ -365,8 +366,10 @@ export async function updateMediaWatermarkOverride(mediaId: string, formData: Fo
   const discardOriginal = formData.get("discardOriginal") === "on";
   try {
     const result = await bakeMediaWatermark(media, await getSiteSettings(), {
+      enabled: formData.has("watermarkEnabled") ? formData.get("watermarkEnabled") === "on" : media.watermarkEnabled,
       position: useCustom && position ? position : null,
       opacity,
+      point: useCustom ? readWatermarkPoint(formData) : undefined,
       discardOriginal,
     });
     revalidatePath(`/admin/proyectos/${media.projectId}`);

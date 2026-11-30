@@ -6,6 +6,7 @@ import type { getSiteSettings } from "@/lib/site-settings";
 import { isManagedBlob } from "@/lib/managed-blob";
 import { isWatermarkPermanent } from "@/lib/watermark-source";
 import { cleanOriginal } from "@/lib/photo-storage";
+import { watermarkPoint, type WatermarkPoint } from "@/lib/watermark-point";
 
 const THUMB_WIDTH = 800;
 const FULL_WIDTH = 2000;
@@ -29,15 +30,19 @@ export async function bakeMediaWatermark(
     webpQuality?: number | null;
     watermarkPositionOverride?: string | null;
     watermarkOpacityOverride?: number | null;
+    watermarkX?: number | null;
+    watermarkY?: number | null;
   },
   settings: Settings,
-  edit?: { position: string | null; opacity: number | null; discardOriginal: boolean },
+  edit?: { enabled?: boolean; position: string | null; opacity: number | null; point?: WatermarkPoint; discardOriginal: boolean },
 ) {
   if (isWatermarkPermanent(media)) return { originalDeleted: false };
   const opacity = (edit ? edit.opacity : media.watermarkOpacityOverride) ?? settings.watermarkOpacity;
   const position = (edit ? edit.position : media.watermarkPositionOverride) ?? settings.watermarkPosition;
+  const coordinates = edit ? edit.point : watermarkPoint(media.watermarkX, media.watermarkY);
   const discard = edit?.discardOriginal === true;
-  if (discard && (!media.watermarkEnabled || opacity <= 0 || !isManagedBlob(media.url))) {
+  const enabled = edit?.enabled ?? media.watermarkEnabled;
+  if (discard && (!enabled || opacity <= 0 || !isManagedBlob(media.url))) {
     throw new Error("Para borrar el original, la foto debe estar en este Blob y tener una marca de agua visible.");
   }
   const res = await fetch(media.url);
@@ -47,9 +52,10 @@ export async function bakeMediaWatermark(
   async function renderAt(width: number): Promise<Buffer> {
     const resized = await sharp(original).resize({ width, withoutEnlargement: true }).toBuffer();
 
-    if (media.watermarkEnabled) {
+    if (enabled) {
       const withMark = await applyWatermark(resized, {
         opacity,
+        coordinates,
         position: position as
           | "bottom-right"
           | "bottom-left"
@@ -90,9 +96,12 @@ export async function bakeMediaWatermark(
           watermarkEnabled: media.watermarkEnabled,
           watermarkPositionOverride: media.watermarkPositionOverride ?? null,
           watermarkOpacityOverride: media.watermarkOpacityOverride ?? null,
+          watermarkX: media.watermarkX ?? null,
+          watermarkY: media.watermarkY ?? null,
         },
         data: { bakedThumbUrl: thumbBlob.url, bakedFullUrl: fullBlob.url,
-          ...(edit ? { watermarkPositionOverride: edit.position, watermarkOpacityOverride: edit.opacity } : {}),
+          ...(edit ? { watermarkEnabled: enabled, watermarkPositionOverride: edit.position, watermarkOpacityOverride: edit.opacity,
+            watermarkX: coordinates?.x ?? null, watermarkY: coordinates?.y ?? null } : {}),
           ...(discard ? { url: fullBlob.url } : {}),
         },
       });

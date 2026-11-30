@@ -290,6 +290,8 @@ model Media {
   /// bajar la opacidad exclusivamente a algunas").
   watermarkPositionOverride String?
   watermarkOpacityOverride  Float?
+  watermarkX Float?
+  watermarkY Float?
   /// Versión ya HORNEADA (watermark aplicado si corresponde, o solo
   /// redimensionada si no) lista para servir directo desde el Blob, sin
   /// procesar nada en cada visita. Se genera al subir la foto y se

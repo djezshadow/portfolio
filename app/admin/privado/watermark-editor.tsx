@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { setAlbumPhotoWatermark } from "./actions";
 
-type Point = { x: number; y: number };
+import { WatermarkCanvas } from "@/components/admin/watermark-canvas";
+import type { WatermarkPoint as Point } from "@/lib/watermark-point";
 type Photo = { id: string; alt: string; watermarkX: number | null; watermarkY: number | null };
 
 export function AlbumWatermarkEditor({ photos, defaultPoint }: { photos: Photo[]; defaultPoint: Point }) {
@@ -39,14 +40,12 @@ function PhotoPosition({ photo, defaultPoint, index, count, onNavigate }: {
   const [preview, setPreview] = useState<Point | null>(initial);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
-  const [failed, setFailed] = useState(false);
   const dirty = draft?.x !== saved?.x || draft?.y !== saved?.y;
   const point = draft ?? defaultPoint;
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setPreview(draft);
-      setFailed(false);
     }, 240);
     return () => window.clearTimeout(timer);
   }, [draft]);
@@ -77,36 +76,8 @@ function PhotoPosition({ photo, defaultPoint, index, count, onNavigate }: {
       <button type="button" disabled={saving || index + 1 >= count} className="glass rounded-lg px-3 py-2 disabled:opacity-40"
         onClick={() => navigate(index + 1)}>Siguiente</button>
     </div>
-    <p className="text-sm">Tocá o arrastrá sobre la foto para ubicar la marca. También podés usar los controles de posición.</p>
-    <div className="grid place-items-center">
-      <div className="relative min-w-0 max-w-full touch-none select-none"
-        onPointerDown={(event) => {
-          if (saving || event.button !== 0) return;
-          event.currentTarget.setPointerCapture(event.pointerId);
-          updatePosition(event);
-        }}
-        onPointerMove={(event) => {
-          if (!saving && event.currentTarget.hasPointerCapture(event.pointerId)) updatePosition(event);
-        }}>
-        <img src={`/api/album-photo/${photo.id}?preview=1${preview ? `&x=${preview.x}&y=${preview.y}` : ""}`}
-          alt={photo.alt || "Vista previa de la foto"} draggable={false}
-          onLoad={() => setFailed(false)} onError={() => setFailed(true)}
-          className="block max-h-[54dvh] max-w-full cursor-crosshair rounded object-contain" />
-        {dirty && draft && <span aria-hidden className="pointer-events-none absolute size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_0_1px_black]"
-          style={{ left: `${draft.x * 100}%`, top: `${draft.y * 100}%` }} />}
-      </div>
-    </div>
-    {failed && <p role="status">No se pudo cargar la vista previa.</p>}
-    <div className="grid gap-3 sm:grid-cols-2">
-      <label className="text-sm">Posición horizontal
-        <input type="range" min="0" max="100" step="1" value={Math.round(point.x * 100)} disabled={saving}
-          onChange={(event) => setDraft({ ...point, x: Number(event.target.value) / 100 })} className="block w-full" />
-      </label>
-      <label className="text-sm">Posición vertical
-        <input type="range" min="0" max="100" step="1" value={Math.round(point.y * 100)} disabled={saving}
-          onChange={(event) => setDraft({ ...point, y: Number(event.target.value) / 100 })} className="block w-full" />
-      </label>
-    </div>
+    <WatermarkCanvas src={`/api/album-photo/${photo.id}?preview=1${preview ? `&x=${preview.x}&y=${preview.y}` : ""}`}
+      point={point} marker={dirty ? draft : null} disabled={saving} onChange={setDraft} />
     <div className="flex flex-wrap gap-2">
       <button type="button" disabled={saving || !dirty} onClick={save}
         className="rounded-lg bg-[var(--accent)] px-4 py-2 text-[var(--bg)] disabled:opacity-40">
@@ -118,10 +89,4 @@ function PhotoPosition({ photo, defaultPoint, index, count, onNavigate }: {
     {message && <p role="status" className="text-sm">{message}</p>}
   </div>;
 
-  function updatePosition(event: React.PointerEvent<HTMLDivElement>) {
-    const box = event.currentTarget.getBoundingClientRect();
-    if (!box.width || !box.height) return;
-    const clamp = (value: number) => Math.round(Math.max(0, Math.min(1, value)) * 1000) / 1000;
-    setDraft({ x: clamp((event.clientX - box.left) / box.width), y: clamp((event.clientY - box.top) / box.height) });
-  }
 }

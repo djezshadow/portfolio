@@ -94,7 +94,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
         </Link>}
       </div>
     </header>
-    <ProjectMedia key={direct?.id ?? albumId ?? "project"} en={en} directMediaId={direct?.id} directGroupId={albumId} project={{
+    <ProjectMedia key={JSON.stringify([requested, album])} en={en} directMediaId={direct?.id} directGroupId={albumId} project={{
       title, role, description, collaboratorName: project.collaborator?.name,
       editHref: admin ? `/admin/proyectos/${id}#datos-proyecto` : undefined,
       dateLabel: project.workDate ? formatWorkDate(project.workDate, locale)

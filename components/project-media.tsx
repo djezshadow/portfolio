@@ -17,7 +17,7 @@ export function ProjectMedia({ project, en, directMediaId, directGroupId }: {
   const images = project.media.filter((media) => media.type === "image");
   const directAlbum = project.groups?.find(({ id }) => id === directGroupId);
   const locked = project.media.filter((media) => media.type === "video" && media.videoVisibility === "locked");
-  if (!project.media.length) return null;
+  if (!project.media.length && !viewer) return null;
   return <section className="space-y-5">
     {video?.videoProvider && video.videoId && <VideoEmbed key={video.id} provider={video.videoProvider}
       videoId={video.videoId} vertical={video.videoVertical} title={project.title} />}

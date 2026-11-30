@@ -59,6 +59,7 @@ export async function setPhotoHidden(projectId: string, id: string, hidden: bool
     data: {
       moderationHiddenAt: hidden ? new Date() : null,
       moderationHiddenBy: hidden ? moderator.username : null,
+      moderationReviewedAt: null,
     },
   });
   if (updated.count) revalidatePath("/", "layout");

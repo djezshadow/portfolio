@@ -41,25 +41,45 @@ export async function setAdminPhotoHidden(id: string, hidden: boolean) {
   await requireAdmin();
   await prisma.media.updateMany({
     where: { id, type: "image", moderationHiddenAt: hidden ? null : { not: null } },
-    data: { moderationHiddenAt: hidden ? new Date() : null, moderationHiddenBy: null },
+    data: { moderationHiddenAt: hidden ? new Date() : null, moderationHiddenBy: null, moderationReviewedAt: null },
   });
   revalidatePath("/", "layout");
 }
 
-export async function deleteAdminProjectPhoto(id: string) {
+export async function deleteAdminProjectPhoto(id: string, reviewVersion?: string) {
   await requireAdmin();
+  const where = { id, type: "image" as const, ...(reviewVersion ? {
+    moderationHiddenAt: new Date(reviewVersion), moderationHiddenBy: { not: null },
+  } : {}) };
   const photo = await prisma.$transaction(async (tx) => {
     const current = await tx.media.findUnique({
-      where: { id, type: "image" },
+      where,
       select: { projectId: true, url: true, bakedThumbUrl: true, bakedFullUrl: true },
     });
     if (!current) return null;
-    const deleted = await tx.media.deleteMany({ where: { id, type: "image" } });
+    const deleted = await tx.media.deleteMany({ where });
     return deleted.count ? current : null;
   });
-  if (!photo) return;
+  if (!photo) return false;
 
   const files = [photo.url, photo.bakedThumbUrl, photo.bakedFullUrl].filter((url): url is string => Boolean(url));
   finishProjectMedia(photo.projectId, [], files);
   revalidatePath("/", "layout");
+  return true;
+}
+
+export async function reviewModeratorPhoto(id: string, version: string, decision: "restore" | "keep" | "delete") {
+  await requireAdmin();
+  const hiddenAt = new Date(version);
+  if (!Number.isFinite(hiddenAt.getTime())) return false;
+  if (decision === "delete") return deleteAdminProjectPhoto(id, version);
+  if (decision !== "restore" && decision !== "keep") return false;
+  const result = await prisma.media.updateMany({
+    where: { id, type: "image", moderationHiddenAt: hiddenAt, moderationHiddenBy: { not: null } },
+    data: decision === "restore"
+      ? { moderationHiddenAt: null, moderationHiddenBy: null, moderationReviewedAt: null }
+      : { moderationReviewedAt: new Date() },
+  });
+  revalidatePath("/", "layout");
+  return result.count > 0;
 }

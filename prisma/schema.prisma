@@ -304,6 +304,7 @@ model Media {
   videoVisibility String @default("public")
   moderationHiddenAt DateTime?
   moderationHiddenBy String?
+  moderationReviewedAt DateTime?
   videoTitle String?
   videoTitleEn String?
   workDate DateTime? @db.Date

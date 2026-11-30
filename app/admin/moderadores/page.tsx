@@ -54,7 +54,8 @@ export default async function PhotoModeratorsPage({ searchParams }: { searchPara
       </ul>}
     </section>
     <section className="space-y-4">
-      <h2 className="font-display text-2xl">Fotos ocultas para revisar</h2>
+      <h2 className="font-display text-2xl">Fotos ocultas</h2>
+      <Link href="/admin/notificaciones" className="inline-block text-sm underline">Ir a Notificaciones</Link>
       {photos.length ? <ul className="grid gap-3 sm:grid-cols-2">
         {photos.map((photo) => <li key={photo.id} className="glass flex gap-3 rounded-xl p-3">
           <img src={`/api/media/${photo.id}?w=160`} alt={photo.altText || "Foto oculta"} loading="lazy" className="h-24 w-24 shrink-0 rounded object-contain" />
@@ -65,7 +66,7 @@ export default async function PhotoModeratorsPage({ searchParams }: { searchPara
             <form action={setAdminPhotoHidden.bind(null, photo.id, false)}><button className="min-h-9 underline">Restaurar</button></form>
           </div>
         </li>)}
-      </ul> : <p className="text-sm">No hay fotos pendientes de revisión.</p>}
+      </ul> : <p className="text-sm">No hay fotos ocultas.</p>}
     </section>
   </div>;
 }

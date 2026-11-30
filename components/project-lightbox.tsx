@@ -116,7 +116,8 @@ export function ProjectLightbox({
     groups.length > 0 ? null : "all"
   );
   const activeAlbum = project.activeAlbum ?? groups.find(({ id }) => id === activeGroupId);
-  const [index, setIndex] = useState(0);
+  const [requestedIndex, setIndex] = useState(0);
+  const [removedIds, setRemovedIds] = useState<string[]>([]);
   const [direction, setDirection] = useState(0);
   const [zoomed, setZoomed] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -137,11 +138,11 @@ export function ProjectLightbox({
   }
   function goNext() {
     setDirection(1);
-    setIndex((i) => (i + 1) % media.length);
+    setIndex((index + 1) % media.length);
   }
   function goPrev() {
     setDirection(-1);
-    setIndex((i) => (i - 1 + media.length) % media.length);
+    setIndex((index - 1 + media.length) % media.length);
   }
 
   function selectGroup(id: string | "all") {
@@ -154,9 +155,10 @@ export function ProjectLightbox({
     ? project.media
     : project.media.filter((m) => m.groupId === activeGroupId);
   const { ordered: media, labelForIndex } = groupMedia(
-    rawMedia,
+    rawMedia.filter((item) => !removedIds.includes(item.id)),
     activeGroupId === "all" ? groups : []
   );
+  const index = Math.min(requestedIndex, Math.max(0, media.length - 1));
   const current = media[index];
   const showingPicker = activeGroupId === null;
 
@@ -257,7 +259,7 @@ export function ProjectLightbox({
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [isPresent, media.length, groups.length, onClose, showingPicker, zoomed]);
+  }, [isPresent, index, media.length, groups.length, onClose, showingPicker, zoomed]);
 
   useEffect(() => {
     if (touchSwipe || showingPicker || media.length < 2) return;
@@ -336,7 +338,7 @@ export function ProjectLightbox({
           <div
             className={
               zoomed
-                ? "absolute right-3 top-3 z-10 flex items-center justify-end"
+                ? "absolute right-3 top-3 z-10 flex items-center justify-end gap-2"
                 : "flex shrink-0 items-center justify-between gap-2 px-3 py-2 sm:px-4 sm:py-3"
             }
           >
@@ -347,18 +349,22 @@ export function ProjectLightbox({
                 </span>
               ) : (
                 <span className="font-mono text-[11px] text-[var(--ink-muted)]">
-                  {media.length > 1 ? `${index + 1} / ${media.length}` : ""}
+                  {media.length > 1 ? `${index + 1} / ${media.length}` : !media.length ? (en ? "No more photos" : "No quedan fotos") : ""}
                 </span>
               ))}
-            {!zoomed && !showingPicker && project.editHref && current?.type === "image" && (
-              <LightboxPhotoActions key={current.id} id={current.id} onDone={onClose} />
+            {!showingPicker && project.editHref && current?.type === "image" && (
+              <LightboxPhotoActions key={current.id} id={current.id} fullscreen={zoomed} onDone={(id) => {
+                setRemovedIds((previous) => [...previous, id]);
+                setIndex((previous) => Math.min(previous, Math.max(0, media.length - 2)));
+                if (media.length === 1) setZoomed(false);
+              }} />
             )}
             <button
               ref={closeRef}
               onClick={closeStep}
               data-cursor="magnetic"
               aria-label={zoomed ? "Achicar" : !showingPicker && groups.length > 0 ? "Volver a subcategorías" : "Cerrar"}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black/50 text-xl text-white transition-colors hover:bg-black/70"
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xl text-white transition-colors hover:bg-black/70 ${zoomed ? "bg-black/30" : "bg-black/50"}`}
             >
               ×
             </button>
@@ -468,7 +474,7 @@ export function ProjectLightbox({
                       onClick={goPrev}
                       data-cursor="magnetic"
                       aria-label="Anterior"
-                      className="absolute left-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white sm:left-4"
+                      className={`absolute left-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-white hover:bg-black/70 sm:left-4 ${zoomed ? "bg-black/30" : "bg-black/50"}`}
                     >
                       ←
                     </button>
@@ -476,7 +482,7 @@ export function ProjectLightbox({
                       onClick={goNext}
                       data-cursor="magnetic"
                       aria-label="Siguiente"
-                      className="absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white sm:right-4"
+                      className={`absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-white hover:bg-black/70 sm:right-4 ${zoomed ? "bg-black/30" : "bg-black/50"}`}
                     >
                       →
                     </button>

@@ -321,7 +321,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   const categoriasSection = (
     <section key="categorias" id="categorias" aria-labelledby="categories-heading" className="scroll-mt-28 pb-24">
       <Reveal>
-        <div className="mb-5 flex flex-wrap items-center justify-center gap-2 text-center sm:justify-between sm:text-left">
+        <div className="mb-5 flex flex-col items-center gap-2 text-center">
           <h2 id="categories-heading" className="font-mono text-xs font-medium uppercase tracking-widest">
             {locale === "en" ? "Categories" : "Categorías"}
           </h2>

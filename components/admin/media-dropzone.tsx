@@ -440,8 +440,16 @@ export function MediaDropzone({ applyVideo, groups = [] }: {
             checked={watermarkEnabled}
             onChange={(e) => setWatermarkEnabled(e.target.checked)}
           />
-          Watermark en estas fotos
+          Marca de agua en estas fotos
         </label>
+        {watermarkEnabled && <label className="flex items-center gap-2">
+          <input type="checkbox" name="discardUploadedOriginals" onChange={(event) => {
+            if (event.target.checked && !window.confirm("¿Borrar los originales de las fotos nuevas después de guardar las copias con marca de agua? La marca quedará permanente.")) {
+              event.target.checked = false;
+            }
+          }} />
+          Guardar WebP con marca y borrar originales de las fotos nuevas
+        </label>}
         <span className="text-[var(--ink-muted)]">
           El logo, opacidad, posición y escala se configuran en{" "}
           <a href="/admin/configuracion" className="underline">

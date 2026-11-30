@@ -3,6 +3,9 @@ import sharp from "sharp";
 import { prisma } from "@/lib/prisma";
 import { applyWatermark } from "@/lib/watermark";
 import type { getSiteSettings } from "@/lib/site-settings";
+import { isManagedBlob } from "@/lib/managed-blob";
+import { isWatermarkPermanent } from "@/lib/watermark-source";
+import { cleanOriginal } from "@/lib/photo-storage";
 
 const THUMB_WIDTH = 800;
 const FULL_WIDTH = 2000;
@@ -27,8 +30,16 @@ export async function bakeMediaWatermark(
     watermarkPositionOverride?: string | null;
     watermarkOpacityOverride?: number | null;
   },
-  settings: Settings
-): Promise<void> {
+  settings: Settings,
+  edit?: { position: string | null; opacity: number | null; discardOriginal: boolean },
+) {
+  if (isWatermarkPermanent(media)) return { originalDeleted: false };
+  const opacity = (edit ? edit.opacity : media.watermarkOpacityOverride) ?? settings.watermarkOpacity;
+  const position = (edit ? edit.position : media.watermarkPositionOverride) ?? settings.watermarkPosition;
+  const discard = edit?.discardOriginal === true;
+  if (discard && (!media.watermarkEnabled || opacity <= 0 || !isManagedBlob(media.url))) {
+    throw new Error("Para borrar el original, la foto debe estar en este Blob y tener una marca de agua visible.");
+  }
   const res = await fetch(media.url);
   if (!res.ok) throw new Error(`No se pudo bajar el original de ${media.id}`);
   const original = Buffer.from(await res.arrayBuffer());
@@ -38,8 +49,8 @@ export async function bakeMediaWatermark(
 
     if (media.watermarkEnabled) {
       const withMark = await applyWatermark(resized, {
-        opacity: media.watermarkOpacityOverride ?? settings.watermarkOpacity,
-        position: (media.watermarkPositionOverride ?? settings.watermarkPosition) as
+        opacity,
+        position: position as
           | "bottom-right"
           | "bottom-left"
           | "top-right"
@@ -71,13 +82,24 @@ export async function bakeMediaWatermark(
   const oldUrls = [media.bakedThumbUrl, media.bakedFullUrl].filter(Boolean) as string[];
   let changed;
   try {
-    changed = await prisma.media.updateMany({
-      where: {
-        id: media.id, url: media.url, bakedThumbUrl: media.bakedThumbUrl ?? null,
-        bakedFullUrl: media.bakedFullUrl ?? null, webpQuality: media.webpQuality ?? null,
-        watermarkEnabled: media.watermarkEnabled,
-      },
-      data: { bakedThumbUrl: thumbBlob.url, bakedFullUrl: fullBlob.url },
+    changed = await prisma.$transaction(async (tx) => {
+      const updated = await tx.media.updateMany({
+        where: {
+          id: media.id, url: media.url, bakedThumbUrl: media.bakedThumbUrl ?? null,
+          bakedFullUrl: media.bakedFullUrl ?? null, webpQuality: media.webpQuality ?? null,
+          watermarkEnabled: media.watermarkEnabled,
+          watermarkPositionOverride: media.watermarkPositionOverride ?? null,
+          watermarkOpacityOverride: media.watermarkOpacityOverride ?? null,
+        },
+        data: { bakedThumbUrl: thumbBlob.url, bakedFullUrl: fullBlob.url,
+          ...(edit ? { watermarkPositionOverride: edit.position, watermarkOpacityOverride: edit.opacity } : {}),
+          ...(discard ? { url: fullBlob.url } : {}),
+        },
+      });
+      if (discard && updated.count) {
+        await tx.photoOriginalCleanup.upsert({ where: { url: media.url }, create: { url: media.url }, update: {} });
+      }
+      return updated;
     });
   } catch (error) {
     await Promise.allSettled([del(thumbBlob.url), del(fullBlob.url)]);
@@ -85,7 +107,11 @@ export async function bakeMediaWatermark(
   }
   if (!changed.count) {
     await Promise.allSettled([del(thumbBlob.url), del(fullBlob.url)]);
-    return;
+    if (edit) throw new Error("La foto cambió mientras se guardaba. Volvé a intentar.");
+    return { originalDeleted: false };
   }
-  await Promise.allSettled(oldUrls.map((u) => del(u)));
+  await Promise.all(oldUrls.filter((url) => url !== media.url).map((url) => cleanOriginal(url, { deleted: 0, errors: [] })));
+  const cleanup = { deleted: 0, errors: [] as string[] };
+  if (discard) await cleanOriginal(media.url, cleanup);
+  return { originalDeleted: cleanup.deleted > 0 };
 }

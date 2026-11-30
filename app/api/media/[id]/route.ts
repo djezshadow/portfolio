@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { applyWatermark } from "@/lib/watermark";
 import { getSiteSettings } from "@/lib/site-settings";
 import { verifySessionToken, SESSION_COOKIE_NAME } from "@/lib/auth";
+import { isWatermarkPermanent } from "@/lib/watermark-source";
 
 export const runtime = "nodejs";
 
@@ -42,6 +43,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   }
 
   const { project } = media;
+  const permanent = isWatermarkPermanent(media);
+  if (wantsOriginal && permanent) return new Response(null, { status: 404, headers: { "Cache-Control": "private, no-store" } });
   const isPublic = !!project.publishedAt && project.publishedAt <= new Date()
     && !project.isComingSoon && !media.moderationHiddenAt && project.categories.some(({ category }) => !category.isComingSoon);
   if (wantsOriginal || !isPublic) {
@@ -73,7 +76,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
   let outputBuffer: Buffer = sourceBuffer;
 
-  if (media.watermarkEnabled) {
+  if (media.watermarkEnabled && !permanent) {
     try {
       const settings = await getCachedSiteSettings();
       outputBuffer = await applyWatermark(sourceBuffer, {

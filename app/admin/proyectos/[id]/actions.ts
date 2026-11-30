@@ -9,6 +9,7 @@ import sharp from "sharp";
 import { prisma } from "@/lib/prisma";
 import { verifySessionToken, SESSION_COOKIE_NAME } from "@/lib/auth";
 import { bakeMediaWatermark } from "@/lib/watermark-bake";
+import { isWatermarkPermanent } from "@/lib/watermark-source";
 import { getSiteSettings } from "@/lib/site-settings";
 import { parseVideoUrl } from "@/lib/video-url";
 import { projectVideoVisibility } from "@/lib/project-video-visibility";
@@ -129,7 +130,7 @@ export async function updateProject(projectId: string, formData: FormData) {
       const groupInput = selected && batchGroup !== null && batchGroup !== "keep" ? batchGroup : formData.get(`mediaGroup:${item.id}`);
       const groupId = groupInput === null ? item.groupId : String(groupInput) || null;
       if (groupId && !groups.has(groupId)) throw new Error("La subcategoría elegida ya no está disponible.");
-      const watermarkEnabled = selected && item.type === "image" && (batchWatermark === "on" || batchWatermark === "off")
+      const watermarkEnabled = selected && item.type === "image" && !isWatermarkPermanent(item) && (batchWatermark === "on" || batchWatermark === "off")
         ? batchWatermark === "on" : item.watermarkEnabled;
       const isThumbnail = item.id === validThumbnail;
       const format = item.type === "video" ? formData.get(`videoFormat:${item.id}`) : null;
@@ -191,7 +192,8 @@ export async function updateProject(projectId: string, formData: FormData) {
       rebake,
     };
   }, { timeout: 15000 });
-  finishProjectMedia(projectId, [...newPhotos, ...rebake], removed.filter((url): url is string => Boolean(url)));
+  finishProjectMedia(projectId, [...newPhotos, ...rebake], removed.filter((url): url is string => Boolean(url)),
+    formData.get("discardUploadedOriginals") === "on" ? newPhotos : []);
 
   revalidatePath("/admin");
   revalidatePath("/", "layout");
@@ -352,25 +354,30 @@ export async function updateMediaWatermarkOverride(mediaId: string, formData: Fo
 
   const useCustom = formData.get("useCustom") === "on";
   const position = String(formData.get("position") ?? "");
-  const opacityRaw = formData.get("opacity");
-
-  const media = await prisma.media.update({
-    where: { id: mediaId },
-    data: {
-      watermarkPositionOverride: useCustom && position ? position : null,
-      watermarkOpacityOverride: useCustom && opacityRaw ? Number(opacityRaw) : null,
-    },
-  });
-
-  const settings = await getSiteSettings();
+  const opacityRaw = String(formData.get("opacity") ?? "").trim();
+  const opacity = useCustom && opacityRaw ? Number(opacityRaw) : null;
+  if ((opacity !== null && (!Number.isFinite(opacity) || opacity < 0 || opacity > 100)) ||
+    (useCustom && position && !["bottom-right", "bottom-left", "top-right", "top-left", "center"].includes(position))) {
+    return { message: "Revisá la posición y la opacidad.", ok: false };
+  }
+  const media = await prisma.media.findUnique({ where: { id: mediaId, type: "image" } });
+  if (!media || isWatermarkPermanent(media)) return { message: "Esta foto ya no tiene un original editable.", ok: false };
+  const discardOriginal = formData.get("discardOriginal") === "on";
   try {
-    await bakeMediaWatermark(media, settings);
+    const result = await bakeMediaWatermark(media, await getSiteSettings(), {
+      position: useCustom && position ? position : null,
+      opacity,
+      discardOriginal,
+    });
+    revalidatePath(`/admin/proyectos/${media.projectId}`);
+    revalidatePath("/", "layout");
+    return { ok: true, message: !discardOriginal ? "Cambios guardados."
+      : result.originalDeleted ? "WebP guardado. Original eliminado del Blob."
+      : "WebP guardado. El original sigue en Blob si está en uso o su borrado quedó pendiente." };
   } catch (err) {
     console.error(`No se pudo rehornear ${mediaId} tras cambiar el override:`, err);
+    return { ok: false, message: "No se pudo aplicar la marca de agua. El original se conserva." };
   }
-
-  revalidatePath(`/admin/proyectos/${media.projectId}`);
-  revalidatePath("/", "layout");
 }
 
 export async function updateMediaExif(mediaId: string, formData: FormData) {

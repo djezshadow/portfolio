@@ -10,11 +10,14 @@ import { getVideoThumbnail } from "@/lib/video-url";
 import { projectVideoVisibilities } from "@/lib/project-video-visibility";
 import { isWorkDate } from "@/lib/work-date";
 import { setAdminPhotoHidden } from "@/app/admin/moderadores/actions";
+import { isWatermarkPermanent } from "@/lib/watermark-source";
 
 type MediaItem = {
   id: string;
   type: string;
   url: string;
+  bakedFullUrl: string | null;
+  watermarkEnabled: boolean;
   videoProvider: string | null;
   videoId: string | null;
   videoVertical: boolean | null;
@@ -65,7 +68,7 @@ export function MediaGrid({
   mediaGroups: { id: string; name: string }[];
   moveMediaOrder: (mediaId: string, direction: "up" | "down") => Promise<void>;
   reorderMedia: (orderedIds: string[]) => Promise<void>;
-  updateMediaWatermarkOverride: (mediaId: string, formData: FormData) => Promise<void>;
+  updateMediaWatermarkOverride: (mediaId: string, formData: FormData) => Promise<{ ok: boolean; message: string }>;
   updateMediaExif: (mediaId: string, formData: FormData) => Promise<void>;
   updateMediaAlt: (mediaId: string, formData: FormData) => Promise<void>;
 }) {
@@ -252,14 +255,17 @@ export function MediaGrid({
           </label>
           {m.type === "video" && !isWorkDate(dateEdits[m.id] ?? m.workDate?.toISOString().slice(0, 10)) &&
             <p className="text-xs text-[var(--ink-muted)]">Falta la fecha para el archivo.</p>}
-          {m.type === "image" && (
+          {m.type === "image" && (isWatermarkPermanent(m) ? (
+            <p className="text-xs text-[var(--ink-muted)]">Marca de agua permanente · sin original editable</p>
+          ) : (
             <WatermarkOverrideForm
               mediaId={m.id}
               action={updateMediaWatermarkOverride}
+              watermarkEnabled={m.watermarkEnabled}
               initialPosition={m.watermarkPositionOverride}
               initialOpacity={m.watermarkOpacityOverride}
             />
-          )}
+          ))}
           {m.type === "image" && (
             <ExifForm
               mediaId={m.id}

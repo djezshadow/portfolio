@@ -79,7 +79,8 @@ export async function createProject(formData: FormData) {
     },
   });
 
-  finishProjectMedia(project.id, media.filter((item) => item.type === "image").map((item) => item.url));
+  const photos = media.filter((item) => item.type === "image").map((item) => item.url);
+  finishProjectMedia(project.id, photos, [], formData.get("discardUploadedOriginals") === "on" ? photos : []);
 
   revalidatePath("/admin");
   revalidatePath("/", "layout");

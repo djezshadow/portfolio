@@ -9,6 +9,8 @@ import { isAdmin } from "@/lib/private-albums";
 import { isManagedBlob } from "@/lib/managed-blob";
 import { getSiteSettings } from "@/lib/site-settings";
 import { bakeMediaWatermark } from "@/lib/watermark-bake";
+import { isWatermarkPermanent } from "@/lib/watermark-source";
+import { fields, references, protectedReferences, cleanOriginal } from "@/lib/photo-storage";
 
 export type OptimizeResult = {
   converted: number;
@@ -17,40 +19,6 @@ export type OptimizeResult = {
   errors: string[];
   cursor: string | null;
 };
-
-const fields = [
-  ["Media", "url"], ["Media", "bakedThumbUrl"], ["Media", "bakedFullUrl"],
-  ["Category", "coverImageUrl"], ["MediaGroup", "coverImageUrl"],
-  ["Collaborator", "logoUrl"], ["Project", "logoUrl"],
-  ["Profile", "photoUrl"], ["InstagramPost", "coverImageUrl"],
-  ["UpdateLogEntry", "imageUrl"], ["UpdateFeedOverride", "imageUrlOverride"],
-  ["SiteSettings", "aboutImageUrl"], ["SiteSettings", "notFoundImageUrl"],
-] as const;
-
-// Only identifiers from the fixed list above enter these queries.
-const references = Prisma.join(fields.map(([table, column]) => Prisma.sql`
-  SELECT ${Prisma.raw(`"${column}"`)} AS url FROM ${Prisma.raw(`"${table}"`)}
-`), " UNION ALL ");
-
-const protectedReferences = Prisma.sql`
-  ${references}
-  UNION ALL SELECT "watermarkUrl" FROM "SiteSettings"
-  UNION ALL SELECT "logoNoirUrl" FROM "SiteSettings"
-  UNION ALL SELECT "logoNeonUrl" FROM "SiteSettings"
-  UNION ALL SELECT "loadingAnimationUrl" FROM "SiteSettings"
-  UNION ALL SELECT "maintenanceImageUrl" FROM "SiteSettings"
-  UNION ALL SELECT url FROM "ResponsiveCover"
-  UNION ALL
-  SELECT entry->>'coverUrl' FROM "SiteSettings"
-  CROSS JOIN LATERAL jsonb_array_elements(
-    CASE jsonb_typeof("selectedWorkEntries")
-      WHEN 'array' THEN "selectedWorkEntries"
-      WHEN 'object' THEN CASE WHEN jsonb_typeof("selectedWorkEntries"->'entries') = 'array'
-        THEN "selectedWorkEntries"->'entries' ELSE '[]'::jsonb END
-      ELSE '[]'::jsonb
-    END
-  ) AS selected(entry)
-`;
 
 type AlbumTarget = { kind: "private"; albumId: string } | { kind: "public"; projectId: string; groupId?: string | null };
 
@@ -228,6 +196,7 @@ export async function refreshPhotoWatermarks(after: string | null): Promise<Opti
     getSiteSettings(),
   ]);
   for (const image of images.slice(0, 2)) {
+    if (isWatermarkPermanent(image)) { result.skipped++; continue; }
     try {
       await bakeMediaWatermark(image, settings);
       result.converted++;
@@ -239,19 +208,4 @@ export async function refreshPhotoWatermarks(after: string | null): Promise<Opti
   if (images.length > 2) result.cursor = images[1].id;
   if (result.converted) revalidatePath("/", "layout");
   return result;
-}
-
-async function cleanOriginal(url: string, result: Pick<OptimizeResult, "deleted" | "errors">) {
-  try {
-    const [reference] = await prisma.$queryRaw<{ url: string }[]>`
-      SELECT url FROM (${protectedReferences}) AS photos WHERE url = ${url} LIMIT 1
-    `;
-    if (reference || !isManagedBlob(url)) return;
-    await del(url);
-    await prisma.photoOriginalCleanup.deleteMany({ where: { url } });
-    result.deleted++;
-  } catch (error) {
-    console.error("Original pendiente de borrar", url, error);
-    result.errors.push(`Quedó pendiente borrar ${url}`);
-  }
 }

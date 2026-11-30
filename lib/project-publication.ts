@@ -1,7 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { after } from "next/server";
-import { del } from "@vercel/blob";
-import { projectWebp, isManagedBlob } from "@/lib/managed-blob";
+import { projectWebp } from "@/lib/managed-blob";
+import { cleanOriginal } from "@/lib/photo-storage";
 import { parseVideoUrl } from "@/lib/video-url";
 import { prisma } from "@/lib/prisma";
 import { getSiteSettings } from "@/lib/site-settings";
@@ -40,24 +40,27 @@ export function readProjectMedia(form: FormData, allowAlbum = false): Prisma.Med
   return media;
 }
 
-export function finishProjectMedia(projectId: string, imageUrls: string[], remove: string[] = []) {
+export function finishProjectMedia(projectId: string, imageUrls: string[], remove: string[] = [], discardOriginals: string[] = []) {
   if (!imageUrls.length && !remove.length) return;
   after(async () => {
     try {
       for (const url of new Set(remove)) {
-        if (!isManagedBlob(url)) continue;
-        const used = await prisma.media.findFirst({
-          where: { OR: [{ url }, { bakedThumbUrl: url }, { bakedFullUrl: url }] }, select: { id: true },
-        });
-        if (!used) await del(url).catch((error) => console.error("No se pudo eliminar un archivo del proyecto", error));
+        await cleanOriginal(url, { deleted: 0, errors: [] });
       }
       if (!imageUrls.length) return;
       const [images, settings] = await Promise.all([
         prisma.media.findMany({ where: { projectId, type: "image", url: { in: imageUrls } } }),
         getSiteSettings(),
       ]);
+      const discard = new Set(discardOriginals);
       for (let i = 0; i < images.length; i += 2) {
-        await Promise.allSettled(images.slice(i, i + 2).map((image) => bakeMediaWatermark(image, settings)));
+        await Promise.allSettled(images.slice(i, i + 2).map(async (image) => {
+          if (discard.has(image.url) && image.watermarkEnabled && settings.watermarkOpacity > 0) {
+            await bakeMediaWatermark(image, settings, { position: null, opacity: null, discardOriginal: true });
+          } else {
+            await bakeMediaWatermark(image, settings);
+          }
+        }));
       }
     } catch (error) {
       console.error("No se pudieron terminar de preparar las fotos del proyecto", projectId, error);

@@ -16,9 +16,11 @@ export function WatermarkOverrideForm({
   action,
   initialPosition,
   initialOpacity,
+  watermarkEnabled,
 }: {
   mediaId: string;
-  action: (mediaId: string, formData: FormData) => Promise<void>;
+  action: (mediaId: string, formData: FormData) => Promise<{ ok: boolean; message: string }>;
+  watermarkEnabled: boolean;
   initialPosition: string | null;
   initialOpacity: number | null;
 }) {
@@ -27,7 +29,8 @@ export function WatermarkOverrideForm({
   const [position, setPosition] = useState(initialPosition ?? "");
   const [opacity, setOpacity] = useState(initialOpacity != null ? String(initialOpacity) : "");
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [discardOriginal, setDiscardOriginal] = useState(false);
+  const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
 
   if (!open) {
     return (
@@ -37,21 +40,26 @@ export function WatermarkOverrideForm({
         onClick={() => setOpen(true)}
         className="font-mono text-[9px] text-[var(--ink-muted)] underline"
       >
-        Ajustar watermark
+        Ajustar marca de agua
       </button>
     );
   }
 
   async function handleSave() {
+    if (discardOriginal && !window.confirm("¿Guardar la marca de agua de forma permanente y borrar el original del Blob? Después no podrás quitar ni mover la marca.")) return;
     setSaving(true);
-    setSaved(false);
+    setResult(null);
     const fd = new FormData();
     if (useCustom) fd.set("useCustom", "on");
     fd.set("position", position);
     fd.set("opacity", opacity);
+    if (discardOriginal && watermarkEnabled) fd.set("discardOriginal", "on");
     try {
-      await action(mediaId, fd);
-      setSaved(true);
+      const response = await action(mediaId, fd);
+      setResult(response);
+      if (response.ok) setDiscardOriginal(false);
+    } catch {
+      setResult({ ok: false, message: "No se pudo confirmar el guardado. Actualizá la página para verificar el estado." });
     } finally {
       setSaving(false);
     }
@@ -83,6 +91,14 @@ export function WatermarkOverrideForm({
         onChange={(e) => setOpacity(e.target.value)}
         className="w-full rounded border border-[var(--glass-border)] bg-transparent px-1 py-0.5 font-mono text-[9px]"
       />
+      {watermarkEnabled && <label className="block space-y-1 text-xs">
+        <span>Original en Blob</span>
+        <select value={discardOriginal ? "discard" : "keep"} onChange={(event) => setDiscardOriginal(event.target.value === "discard")}
+          className="block w-full rounded border border-[var(--glass-border)] bg-transparent px-1 py-1">
+          <option value="keep">Conservar el original</option>
+          <option value="discard">Guardar WebP con marca y borrar original</option>
+        </select>
+      </label>}
       <button
         type="button"
         data-cursor="magnetic"
@@ -90,8 +106,9 @@ export function WatermarkOverrideForm({
         onClick={handleSave}
         className="w-full rounded-full bg-[var(--accent)] py-0.5 font-mono text-[9px] text-[var(--bg)] disabled:opacity-50"
       >
-        {saving ? "Guardando…" : saved ? "Listo ✓" : "Guardar y rehornear"}
+        {saving ? "Guardando…" : "Guardar marca de agua"}
       </button>
+      {result && <p role={result.ok ? "status" : "alert"} className="text-xs">{result.message}</p>}
     </div>
   );
 }

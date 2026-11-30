@@ -48,7 +48,7 @@ export function MediaGroupsPanel({
             const cover = coverAction.bind(null, g.id);
             const move = moveAction.bind(null, g.id);
             return (
-              <li key={g.id} className="space-y-2 border-b border-[var(--glass-border)] pb-4">
+              <li key={g.id} id={`subcategoria-${g.id}`} className="scroll-mt-28 space-y-2 border-b border-[var(--glass-border)] pb-4">
                 <div className="flex flex-wrap items-center gap-3">
                   <ReorderButtons
                     onMove={(direction) => reorderAction(g.id, direction)}
@@ -72,7 +72,7 @@ export function MediaGroupsPanel({
                       placeholder="English (opcional)"
                       className="min-w-[8rem] flex-1 rounded-lg border border-[var(--glass-border)] bg-transparent px-2 py-1 text-sm"
                     />
-                    <label className="flex items-center gap-2 text-xs">Fecha del trabajo
+                    <label className="flex items-center gap-2 text-xs">Fecha del subálbum (opcional)
                       <input type="date" name="workDate" defaultValue={g.workDate?.toISOString().slice(0, 10)}
                         className="rounded-lg border border-[var(--glass-border)] bg-transparent px-2 py-1" />
                     </label>
@@ -190,7 +190,7 @@ export function MediaGroupsPanel({
             placeholder="English (opcional)"
             className="min-w-[8rem] flex-1 rounded-lg border border-[var(--glass-border)] bg-transparent px-2 py-1 text-sm"
           />
-          <label className="flex items-center gap-2 text-xs">Fecha del trabajo
+          <label className="flex items-center gap-2 text-xs">Fecha del subálbum (opcional)
             <input type="date" name="workDate" className="rounded-lg border border-[var(--glass-border)] bg-transparent px-2 py-1" />
           </label>
           <button

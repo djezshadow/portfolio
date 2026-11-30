@@ -5,6 +5,8 @@ import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import Image from "next/image";
 import { VideoEmbed } from "./video-embed";
 import { LockedProjectVideo } from "./locked-project-video";
+import { AdminEditLink } from "./admin-edit-link";
+import { formatWorkDate } from "@/lib/work-date";
 import { getVideoThumbnail } from "@/lib/video-url";
 import { ProtectedCover } from "./protected-cover";
 import { ProgressiveImage } from "./progressive-image";
@@ -42,7 +44,7 @@ type MediaItem = {
   alt?: string;
 };
 
-type MediaGroupInfo = { id: string; name: string; coverToken?: string | null };
+type MediaGroupInfo = { id: string; name: string; coverToken?: string | null; workDate?: string; editHref?: string };
 
 type LightboxProject = {
   title: string;
@@ -50,6 +52,8 @@ type LightboxProject = {
   description: string | null;
   collaboratorName?: string | null;
   dateLabel?: string | null;
+  editHref?: string;
+  activeAlbum?: MediaGroupInfo;
   media: MediaItem[];
   /// Subcategorías del proyecto (item #13), ya en el orden en que se
   /// definieron. Si hay al menos una, el lightbox arranca mostrando un
@@ -109,6 +113,7 @@ export function ProjectLightbox({
   const [activeGroupId, setActiveGroupId] = useState<string | "all" | null>(
     groups.length > 0 ? null : "all"
   );
+  const activeAlbum = project.activeAlbum ?? groups.find(({ id }) => id === activeGroupId);
   const [index, setIndex] = useState(0);
   const [direction, setDirection] = useState(0);
   const [zoomed, setZoomed] = useState(false);
@@ -332,7 +337,10 @@ export function ProjectLightbox({
 
           {showingPicker ? (
             <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-6">
-              <h2 className="mb-4 font-display text-xl">{project.title}</h2>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-display text-xl">{project.title}</h2>
+                {project.editHref && <AdminEditLink href={project.editHref} label="Editar proyecto" inline />}
+              </div>
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
                 {groups.map((g) => {
                   const groupMediaList = project.media.filter((m) => m.groupId === g.id);
@@ -340,11 +348,11 @@ export function ProjectLightbox({
                     groupMediaList.find((m) => m.type === "image")?.bakedThumbUrl ||
                     (groupMediaList[0] ? `/api/media/${groupMediaList[0].id}?w=800` : null);
                   return (
+                    <div key={g.id} className="relative min-w-0">
                     <button
-                      key={g.id}
                       onClick={() => selectGroup(g.id)}
                       data-cursor="magnetic"
-                      className="group text-left"
+                      className="group w-full text-left"
                     >
                       <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-black/20">
                         {g.coverToken ? (
@@ -362,7 +370,12 @@ export function ProjectLightbox({
                       <p className="font-mono text-[10px] text-[var(--ink-muted)]">
                         {groupMediaList.length} foto{groupMediaList.length !== 1 ? "s" : ""}
                       </p>
+                      {g.workDate && <time dateTime={g.workDate} className="block font-mono text-xs text-[var(--ink-muted)]">
+                        {formatWorkDate(g.workDate, en ? "en" : "es")}
+                      </time>}
                     </button>
+                    {g.editHref && <AdminEditLink href={g.editHref} label={`Editar subcategoría: ${g.name}`} />}
+                    </div>
                   );
                 })}
 
@@ -507,7 +520,17 @@ export function ProjectLightbox({
               {project.dateLabel && (
                 <span className="ml-2 font-mono text-[11px] text-[var(--ink-muted)]">{project.dateLabel}</span>
               )}
-              <h2 className="font-display text-xl">{project.title}</h2>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <h2 className="font-display text-xl">{project.title}</h2>
+                {!showingPicker && project.editHref && <AdminEditLink href={project.editHref} label="Editar proyecto" inline />}
+              </div>
+              {activeAlbum && <div className="flex flex-wrap items-center gap-2 text-sm">
+                {activeAlbum.name !== project.title && <span>{activeAlbum.name}</span>}
+                {activeAlbum.workDate && <time dateTime={activeAlbum.workDate} className="font-mono text-xs text-[var(--ink-muted)]">
+                  {formatWorkDate(activeAlbum.workDate, en ? "en" : "es")}
+                </time>}
+                {activeAlbum.editHref && <AdminEditLink href={activeAlbum.editHref} label="Editar subcategoría" inline />}
+              </div>}
               {project.description && (
                 <p className="text-sm text-[var(--ink-muted)]">{project.description}</p>
               )}

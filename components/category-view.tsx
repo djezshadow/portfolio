@@ -189,6 +189,7 @@ export function CategoryView({
             role: locOrNull(openProject.role, openProject.roleEn, locale),
             description: locOrNull(openProject.description, openProject.descriptionEn, locale),
             collaboratorName: openProject.collaborator?.name,
+            editHref: isPreview ? `/admin/proyectos/${openProject.id}#datos-proyecto` : undefined,
             dateLabel: openProject.workDate ? formatWorkDate(openProject.workDate, locale)
               : formatDateRange(openProject.dateStart, openProject.dateEnd, openProject.isOngoing, locale),
             media: openProject.media.map((m) => ({
@@ -199,6 +200,8 @@ export function CategoryView({
               id: g.id,
               name: loc(g.name, g.nameEn, locale),
               coverToken: groupCoverTokens[g.id],
+              workDate: g.workDate ? new Date(g.workDate).toISOString().slice(0, 10) : undefined,
+              editHref: isPreview ? `/admin/proyectos/${openProject.id}#subcategoria-${g.id}` : undefined,
             })),
           }}
           onClose={() => setOpenProjectId(null)}

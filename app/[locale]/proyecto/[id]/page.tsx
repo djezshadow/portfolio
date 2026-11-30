@@ -60,6 +60,8 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
   const groups = await Promise.all(project.mediaGroups.map(async (group) => ({
     id: group.id, name: loc(group.name, group.nameEn, locale),
     coverToken: await protectedCover(group.coverImageUrl, `group:${group.id}`),
+    workDate: group.workDate?.toISOString().slice(0, 10),
+    editHref: admin ? `/admin/proyectos/${id}#subcategoria-${group.id}` : undefined,
   })));
   const photos = admin ? project.media.filter((item) => item.type === "image" && item.url).map((item, index) => ({
     id: item.id, label: item.altText || `Foto ${index + 1}`, selected: item.isThumbnail,
@@ -94,6 +96,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
     </header>
     <ProjectMedia key={direct?.id ?? albumId ?? "project"} en={en} directMediaId={direct?.id} directGroupId={albumId} project={{
       title, role, description, collaboratorName: project.collaborator?.name,
+      editHref: admin ? `/admin/proyectos/${id}#datos-proyecto` : undefined,
       dateLabel: project.workDate ? formatWorkDate(project.workDate, locale)
         : formatDateRange(project.dateStart, project.dateEnd, project.isOngoing, locale),
       media: visibleMedia.map(({ url, altText, altTextEn, ...media }) => ({

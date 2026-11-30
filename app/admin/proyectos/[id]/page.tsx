@@ -84,7 +84,7 @@ export default async function EditProjectPage({ params }: { params: Promise<{ id
       </div>
 
       <div className="mb-6"><AlbumWebpReducer projectId={project.id} groups={project.mediaGroups} /></div>
-      <form action={action} className="space-y-6">
+      <form id="datos-proyecto" action={action} className="scroll-mt-28 space-y-6">
         <input type="hidden" name="originalCategoryId" value={currentCategoryId} />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>

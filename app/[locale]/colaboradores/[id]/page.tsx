@@ -81,7 +81,7 @@ export default async function CollaboratorWork({ params }: { params: Promise<{ l
   }
   const dates = [...byDate.keys()].sort((a, b) => b.localeCompare(a));
 
-  return <main className="portfolio-page mx-auto max-w-6xl space-y-7 px-6 py-12">
+  return <main id="inicio-trabajos" className="portfolio-page mx-auto max-w-6xl scroll-mt-[var(--djez-top-offset)] space-y-7 px-6 py-12">
     <BackLink href={`/${locale}/colaboradores`}>
       {en ? "All collaborators" : "Todos los colaboradores"}
     </BackLink>

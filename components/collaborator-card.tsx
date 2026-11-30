@@ -74,7 +74,12 @@ export function CollaboratorCard({
 
       {open && <PortfolioDialog title={collaborator.name} quiet onClose={() => setOpen(false)} closeLabel={locale === "en" ? "Close" : "Cerrar"}>
               <div className="w-full space-y-2">
-                <Link href={`/${locale}/colaboradores/${collaborator.id}`} onClick={() => setOpen(false)}
+                <Link href={`/${locale}/colaboradores/${collaborator.id}#inicio-trabajos`} onClick={(event) => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                  // Cerrá el diálogo antes de navegar para que no restaure el foco después del salto.
+                  event.currentTarget.closest("dialog")?.close();
+                  setOpen(false);
+                }}
                   className="block rounded-full bg-[var(--accent)] px-4 py-3 font-medium text-[var(--bg)]">
                   {locale === "en" ? "See projects together" : "Ver trabajos juntos"}
                 </Link>

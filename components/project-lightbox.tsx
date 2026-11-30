@@ -6,6 +6,7 @@ import Image from "next/image";
 import { VideoEmbed } from "./video-embed";
 import { LockedProjectVideo } from "./locked-project-video";
 import { AdminEditLink } from "./admin-edit-link";
+import { LightboxPhotoActions } from "./admin/lightbox-photo-actions";
 import { formatWorkDate } from "@/lib/work-date";
 import { getVideoThumbnail } from "@/lib/video-url";
 import { ProtectedCover } from "./protected-cover";
@@ -336,7 +337,7 @@ export function ProjectLightbox({
             className={
               zoomed
                 ? "absolute right-3 top-3 z-10 flex items-center justify-end"
-                : "flex shrink-0 items-center justify-between px-4 py-3"
+                : "flex shrink-0 items-center justify-between gap-2 px-3 py-2 sm:px-4 sm:py-3"
             }
           >
             {!zoomed &&
@@ -349,12 +350,15 @@ export function ProjectLightbox({
                   {media.length > 1 ? `${index + 1} / ${media.length}` : ""}
                 </span>
               ))}
+            {!zoomed && !showingPicker && project.editHref && current?.type === "image" && (
+              <LightboxPhotoActions key={current.id} id={current.id} onDone={onClose} />
+            )}
             <button
               ref={closeRef}
               onClick={closeStep}
               data-cursor="magnetic"
               aria-label={zoomed ? "Achicar" : !showingPicker && groups.length > 0 ? "Volver a subcategorías" : "Cerrar"}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-black/50 text-xl text-white transition-colors hover:bg-black/70"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black/50 text-xl text-white transition-colors hover:bg-black/70"
             >
               ×
             </button>

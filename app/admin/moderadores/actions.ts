@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { isAdmin } from "@/lib/private-albums";
 import { moderatorUsername } from "@/lib/photo-moderator";
 import { prisma } from "@/lib/prisma";
+import { finishProjectMedia } from "@/lib/project-publication";
 
 async function requireAdmin() {
   if (!(await isAdmin())) redirect("/admin/login");
@@ -42,5 +43,23 @@ export async function setAdminPhotoHidden(id: string, hidden: boolean) {
     where: { id, type: "image", moderationHiddenAt: hidden ? null : { not: null } },
     data: { moderationHiddenAt: hidden ? new Date() : null, moderationHiddenBy: null },
   });
+  revalidatePath("/", "layout");
+}
+
+export async function deleteAdminProjectPhoto(id: string) {
+  await requireAdmin();
+  const photo = await prisma.$transaction(async (tx) => {
+    const current = await tx.media.findUnique({
+      where: { id, type: "image" },
+      select: { projectId: true, url: true, bakedThumbUrl: true, bakedFullUrl: true },
+    });
+    if (!current) return null;
+    const deleted = await tx.media.deleteMany({ where: { id, type: "image" } });
+    return deleted.count ? current : null;
+  });
+  if (!photo) return;
+
+  const files = [photo.url, photo.bakedThumbUrl, photo.bakedFullUrl].filter((url): url is string => Boolean(url));
+  finishProjectMedia(photo.projectId, [], files);
   revalidatePath("/", "layout");
 }

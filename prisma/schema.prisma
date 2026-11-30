@@ -527,6 +527,7 @@ model SiteSettings {
   notFoundMessageEn   String?  @db.Text
   notFoundImageUrl    String?
   notFoundImageLayout Json?
+  maintenanceEnabled  Boolean @default(false)
 }
 
 /// Registra qué IPs ya vieron el logro del código Konami, para que salga

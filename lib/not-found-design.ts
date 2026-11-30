@@ -6,6 +6,22 @@ export const notFoundImageFormats = {
 
 type ImageFormat = keyof typeof notFoundImageFormats;
 export type NotFoundImageLayout = { format: ImageFormat; width: number; zoom: number; x: number; y: number };
+export type NotFoundCopySettings = {
+  notFoundTitle?: string | null; notFoundTitleEn?: string | null;
+  notFoundMessage?: string | null; notFoundMessageEn?: string | null;
+};
+
+export function getNotFoundCopy(settings: NotFoundCopySettings | null) {
+  if (settings?.notFoundTitle || settings?.notFoundTitleEn || settings?.notFoundMessage || settings?.notFoundMessageEn) {
+    return { title: settings.notFoundTitle, titleEn: settings.notFoundTitleEn,
+      message: settings.notFoundMessage, messageEn: settings.notFoundMessageEn };
+  }
+  return {
+    title: "Escena no encontrada", titleEn: "Scene not found",
+    message: "Esta toma no quedó en el corte final. El link puede estar roto o la página ya no existe.",
+    messageEn: "This shot didn’t make the final cut. The link may be broken or the page no longer exists.",
+  };
+}
 
 export const defaultNotFoundImageLayout: NotFoundImageLayout = { format: "landscape", width: 70, zoom: 100, x: 50, y: 50 };
 

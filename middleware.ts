@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionToken, SESSION_COOKIE_NAME } from "@/lib/auth";
 import { locales, defaultLocale } from "@/lib/i18n/dictionaries";
+import { isMaintenanceForced, readSiteStatus } from "@/lib/site-status";
+import { siteErrorResponse } from "@/lib/site-error-screen";
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   // --- Admin: se queda en español, sin prefijo de idioma, protegido por login ---
-  if (pathname.startsWith("/admin")) {
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) {
     if (pathname === "/admin/login") return NextResponse.next();
 
     const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
@@ -17,6 +19,23 @@ export async function middleware(req: NextRequest) {
     }
     return NextResponse.next();
   }
+
+  if (pathname === "/error-del-sitio" || pathname.startsWith("/api/auth/")) return NextResponse.next();
+
+  const settings = await readSiteStatus();
+  if (isMaintenanceForced() || settings?.maintenanceEnabled) {
+    if (pathname === "/api" || pathname.startsWith("/api/")) {
+      // Admin sigue pudiendo previsualizar y subir material mientras el sitio está cerrado.
+      const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
+      if (token && await verifySessionToken(token)) return NextResponse.next();
+      return NextResponse.json({ error: "maintenance" }, {
+        status: 503, headers: { "Cache-Control": "no-store", "Retry-After": "300" },
+      });
+    }
+    const locale = pathname === "/en" || pathname.startsWith("/en/") ? "en" : defaultLocale;
+    return siteErrorResponse(settings, locale, 503, req.method === "HEAD");
+  }
+  if (pathname === "/api" || pathname.startsWith("/api/") || pathname === "/sitemap.xml") return NextResponse.next();
 
   // --- Sitio público: fuerza prefijo /es o /en ---
   const hasLocale = locales.some(
@@ -30,5 +49,6 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next|api|.*\\..*).*)"],
+  runtime: "nodejs",
+  matcher: ["/((?!_next/|favicon\\.ico$|robots\\.txt$|plantillas/).*)"],
 };

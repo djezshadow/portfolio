@@ -16,6 +16,18 @@ async function assertAdmin() {
   if (!valid) throw new Error("No autorizado");
 }
 
+export async function updateMaintenanceMode(data: FormData) {
+  await assertAdmin();
+  const maintenanceEnabled = data.get("maintenanceEnabled") === "on";
+  await prisma.siteSettings.upsert({
+    where: { id: "default" },
+    update: { maintenanceEnabled },
+    create: { id: "default", maintenanceEnabled },
+  });
+  revalidatePath("/admin/error-404");
+  revalidatePath("/", "layout");
+}
+
 export async function updateNotFoundPage(formData: FormData): Promise<{ ok: boolean; error?: string; imageUrl?: string | null }> {
   await assertAdmin();
 

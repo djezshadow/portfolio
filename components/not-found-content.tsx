@@ -1,21 +1,14 @@
 import type { ReactNode } from "react";
-import { notFoundImageFormats, type NotFoundImageLayout } from "@/lib/not-found-design";
+import { getNotFoundCopy, notFoundImageFormats, type NotFoundCopySettings, type NotFoundImageLayout } from "@/lib/not-found-design";
 
 export const notFoundHomeClass = "glass inline-block rounded-full px-6 py-2.5 font-mono text-sm";
 
 export function NotFoundContent({ settings, imageLayout, home }: {
-  settings: {
-    notFoundTitle?: string | null; notFoundTitleEn?: string | null; notFoundMessage?: string | null;
-    notFoundMessageEn?: string | null; notFoundImageUrl?: string | null;
-  } | null;
+  settings: (NotFoundCopySettings & { notFoundImageUrl?: string | null }) | null;
   imageLayout: NotFoundImageLayout;
   home: ReactNode;
 }) {
-  const custom = !!(settings?.notFoundTitle || settings?.notFoundTitleEn || settings?.notFoundMessage || settings?.notFoundMessageEn);
-  const title = custom ? settings?.notFoundTitle : "Escena no encontrada";
-  const titleEn = custom ? settings?.notFoundTitleEn : "Scene not found";
-  const message = custom ? settings?.notFoundMessage : "Esta toma no quedó en el corte final. El link puede estar roto o la página ya no existe.";
-  const messageEn = custom ? settings?.notFoundMessageEn : "This shot didn’t make the final cut. The link may be broken or the page no longer exists.";
+  const { title, titleEn, message, messageEn } = getNotFoundCopy(settings);
   const position = `${imageLayout.x}% ${imageLayout.y}%`;
   return <div className="@container mx-auto w-full max-w-2xl px-6 text-center">
     <div className="flex flex-col items-center">

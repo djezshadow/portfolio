@@ -24,7 +24,7 @@ export default function RootNotFound() {
           <span style={{ fontSize: "0.75rem", color: "#b9873f", marginBottom: "1rem", fontFamily: "monospace" }}>
             404
           </span>
-          <h1 style={{ fontSize: "2rem", marginBottom: "1rem" }}>Página no encontrada / Page not found</h1>
+          <h1 style={{ fontSize: "2rem", marginBottom: "1rem" }}>Página no encontrada</h1>
           <a
             href={`/${defaultLocale}`}
             style={{
@@ -38,7 +38,7 @@ export default function RootNotFound() {
               textDecoration: "none",
             }}
           >
-            Volver al inicio / Back home
+            Volver al inicio
           </a>
         </div>
       </body>

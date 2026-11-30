@@ -38,6 +38,7 @@ const protectedReferences = Prisma.sql`
   UNION ALL SELECT "logoNoirUrl" FROM "SiteSettings"
   UNION ALL SELECT "logoNeonUrl" FROM "SiteSettings"
   UNION ALL SELECT "loadingAnimationUrl" FROM "SiteSettings"
+  UNION ALL SELECT "maintenanceImageUrl" FROM "SiteSettings"
   UNION ALL SELECT url FROM "ResponsiveCover"
   UNION ALL
   SELECT entry->>'coverUrl' FROM "SiteSettings"

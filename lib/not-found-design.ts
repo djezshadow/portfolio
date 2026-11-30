@@ -11,6 +11,15 @@ export type NotFoundCopySettings = {
   notFoundMessage?: string | null; notFoundMessageEn?: string | null;
 };
 
+export function getMaintenanceCopy(settings: NotFoundCopySettings | null) {
+  return {
+    title: settings?.notFoundTitle || "En mantenimiento",
+    titleEn: settings?.notFoundTitleEn || "Under maintenance",
+    message: settings?.notFoundMessage || "El portfolio vuelve en breve.",
+    messageEn: settings?.notFoundMessageEn || "The portfolio will be back soon.",
+  };
+}
+
 export function getNotFoundCopy(settings: NotFoundCopySettings | null) {
   if (settings?.notFoundTitle || settings?.notFoundTitleEn || settings?.notFoundMessage || settings?.notFoundMessageEn) {
     return { title: settings.notFoundTitle, titleEn: settings.notFoundTitleEn,

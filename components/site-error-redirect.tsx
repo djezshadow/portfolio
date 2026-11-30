@@ -10,7 +10,7 @@ export function SiteErrorRedirect() {
     window.location.replace(destination);
   }, []);
   return <div style={{ maxWidth: "34rem", margin: "12vh auto", padding: "1.5rem", textAlign: "center" }}>
-    <h1>La escena se interrumpió / This scene was interrupted</h1>
-    <p><a href="/error-del-sitio">Ver página de error / View error page</a></p>
+    <h1>La escena se interrumpió</h1>
+    <p><a href="/error-del-sitio">Ver página de error</a></p>
   </div>;
 }

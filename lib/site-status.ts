@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 const screenFields = {
   maintenanceEnabled: true, notFoundTitle: true, notFoundTitleEn: true,
   notFoundMessage: true, notFoundMessageEn: true, notFoundImageUrl: true, notFoundImageLayout: true,
+  maintenanceTitle: true, maintenanceTitleEn: true, maintenanceMessage: true, maintenanceMessageEn: true,
+  maintenanceImageUrl: true, maintenanceImageLayout: true,
 } as const;
 
 type ScreenSettings = Awaited<ReturnType<typeof querySettings>>;

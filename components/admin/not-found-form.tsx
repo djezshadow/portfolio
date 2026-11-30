@@ -17,9 +17,10 @@ const field = "mt-1 block w-full rounded-lg border border-[var(--glass-border)] 
 
 type TextFields = Record<(typeof textFields)[number][0], string | null>;
 
-export function NotFoundForm({ action, initial }: {
+export function NotFoundForm({ action, initial, code = "404" }: {
   action: (formData: FormData) => Promise<{ ok: boolean; error?: string; imageUrl?: string | null }>;
   initial: TextFields & { notFoundImageUrl: string | null; notFoundImageLayout: unknown };
+  code?: "404" | "503";
 }) {
   const [text, setText] = useState<TextFields>(initial);
   const [layout, setLayout] = useState(() => readNotFoundImageLayout(initial.notFoundImageLayout));
@@ -28,6 +29,7 @@ export function NotFoundForm({ action, initial }: {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [remove, setRemove] = useState(false);
   const [mobile, setMobile] = useState(false);
+  const [locale, setLocale] = useState<"es" | "en">("es");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
@@ -46,7 +48,12 @@ export function NotFoundForm({ action, initial }: {
       setSaved(false);
       setBusy(true);
       try {
-        if (file) data.set("image", await compressImageForUpload(file, {
+        const gif = file?.type === "image/gif" || !!file?.name.match(/\.gif$/i);
+        if (file && gif && file.size > 3_500_000) {
+          setError("El GIF animado debe pesar hasta 3,5 MB.");
+          return;
+        }
+        if (file && !gif) data.set("image", await compressImageForUpload(file, {
           maxWidth: 1200, maxHeight: 1500, quality: 0.9, requireWebp: true,
         }));
         const result = await action(data);
@@ -71,14 +78,15 @@ export function NotFoundForm({ action, initial }: {
             : <textarea name={name} value={text[name] ?? ""} onChange={(event) => setText({ ...text, [name]: event.target.value })} className={field} rows={3} />}
         </label>)}
       </div>
-      <p className="text-xs text-[var(--ink-muted)]">Dejá los textos vacíos para usar el mensaje bilingüe por defecto.</p>
-      <label className="block">Imagen (opcional)
+      <p className="text-xs text-[var(--ink-muted)]">Los campos vacíos usan el texto por defecto del idioma elegido.</p>
+      <label className="block">Imagen o GIF animado (opcional)
         <input ref={fileInput} type="file" name="image" accept="image/*" className="mt-2 block w-full text-xs"
           onChange={(event) => {
             setFile(event.target.files?.[0] ?? null);
             if (event.target.files?.length) setRemove(false);
           }} />
       </label>
+      <p className="text-xs text-[var(--ink-muted)]">Los GIF conservan la animación y admiten hasta 3,5 MB.</p>
       {imageUrl && !file && <label className="flex items-center gap-2">
         <input type="checkbox" name="removeImage" checked={remove} onChange={(event) => setRemove(event.target.checked)} /> Quitar imagen
       </label>}
@@ -103,7 +111,7 @@ export function NotFoundForm({ action, initial }: {
       {error && <p role="alert" className="text-xs text-red-500">{error}</p>}
       {saved && <p role="status" className="text-xs">Cambios guardados.</p>}
     </fieldset>
-    <section aria-label="Vista previa de la página 404" className="glass min-w-0 rounded-2xl p-3 sm:p-5">
+    <section aria-label={`Vista previa de la página ${code}`} className="glass min-w-0 rounded-2xl p-3 sm:p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-display text-lg">Vista previa</h2>
         <div className="flex gap-1 text-xs">
@@ -113,9 +121,16 @@ export function NotFoundForm({ action, initial }: {
           </button>)}
         </div>
       </div>
-      <div className={`mx-auto grid min-h-72 w-full place-items-center overflow-hidden rounded-xl bg-[var(--bg)] py-7 ${mobile ? "max-w-[375px]" : ""}`}>
-        <NotFoundContent settings={{ ...text, notFoundImageUrl: previewUrl ?? (remove ? null : imageUrl) }} imageLayout={layout}
-          home={<span className={notFoundHomeClass}>Volver al inicio / Back home</span>} />
+      <div className="mb-3 flex gap-1 text-xs" aria-label="Idioma de la vista previa">
+        {(["es", "en"] as const).map((language) => <button key={language} type="button" aria-pressed={locale === language}
+          onClick={() => setLocale(language)} className="rounded-full border border-[var(--glass-border)] px-3 py-2 aria-pressed:bg-[var(--glass-border)]">
+          {language.toUpperCase()}
+        </button>)}
+      </div>
+      <div lang={locale} className={`mx-auto grid min-h-72 w-full place-items-center overflow-hidden rounded-xl bg-[var(--bg)] py-7 ${mobile ? "max-w-[375px]" : ""}`}>
+        <NotFoundContent settings={{ ...text, notFoundImageUrl: previewUrl ?? (remove ? null : imageUrl) }}
+          imageLayout={layout} locale={locale} code={code}
+          home={code === "404" ? <span className={notFoundHomeClass}>{locale === "en" ? "Back home" : "Volver al inicio"}</span> : undefined} />
       </div>
     </section>
   </form>;

@@ -1,4 +1,5 @@
 import { SelectedWorkForm } from "@/components/admin/selected-work-form";
+import Link from "next/link";
 import { readSelectedEntries, readSelectedWorkCueSize, readSelectedWorkFullscreen, readSelectedWorkLayout } from "@/lib/selected-entries";
 import { prisma } from "@/lib/prisma";
 import Image from "next/image";
@@ -88,7 +89,11 @@ export default async function ConfiguracionPage() {
 
   return (
     <div className="mx-auto max-w-2xl px-6 py-16">
-      <h1 className="mb-8 font-display text-3xl">Configuración</h1>
+      <h1 className="mb-3 font-display text-3xl">Configuración</h1>
+      <div className="mb-8 flex flex-wrap gap-3 text-sm">
+        <Link href="/admin/error-404" className="glass rounded-full px-4 py-2">Página 404</Link>
+        <Link href="/admin/error-503" className="glass rounded-full px-4 py-2">Mantenimiento 503</Link>
+      </div>
 
       {/* --- Logo por tema --- */}
       <h2 id="logos" className="mb-1 scroll-mt-28 font-display text-xl">Logo (uno por tema)</h2>

@@ -528,6 +528,12 @@ model SiteSettings {
   notFoundImageUrl    String?
   notFoundImageLayout Json?
   maintenanceEnabled  Boolean @default(false)
+  maintenanceTitle    String?
+  maintenanceTitleEn  String?
+  maintenanceMessage  String? @db.Text
+  maintenanceMessageEn String? @db.Text
+  maintenanceImageUrl String?
+  maintenanceImageLayout Json?
 }
 
 /// Registra qué IPs ya vieron el logro del código Konami, para que salga

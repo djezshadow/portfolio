@@ -24,11 +24,19 @@ export async function updateMaintenanceMode(data: FormData) {
     update: { maintenanceEnabled },
     create: { id: "default", maintenanceEnabled },
   });
-  revalidatePath("/admin/error-404");
+  revalidatePath("/admin/error-503");
   revalidatePath("/", "layout");
 }
 
-export async function updateNotFoundPage(formData: FormData): Promise<{ ok: boolean; error?: string; imageUrl?: string | null }> {
+export async function updateNotFoundPage(formData: FormData) {
+  return updateErrorPage("404", formData);
+}
+
+export async function updateMaintenancePage(formData: FormData) {
+  return updateErrorPage("503", formData);
+}
+
+async function updateErrorPage(code: "404" | "503", formData: FormData): Promise<{ ok: boolean; error?: string; imageUrl?: string | null }> {
   await assertAdmin();
 
   const notFoundTitle = (formData.get("notFoundTitle") as string)?.trim() || null;
@@ -45,27 +53,36 @@ export async function updateNotFoundPage(formData: FormData): Promise<{ ok: bool
     })),
   });
   let uploaded: string | null = null;
-  let notFoundImageUrl: string | null;
+  let imageUrl: string | null;
 
   try {
     const current = await prisma.siteSettings.findUnique({ where: { id: "default" } });
-    const previous = current?.notFoundImageUrl;
-    notFoundImageUrl = removeImage ? null : previous ?? null;
+    const previous = code === "503" ? current?.maintenanceImageUrl : current?.notFoundImageUrl;
+    imageUrl = removeImage ? null : previous ?? null;
     if (image && image.size > 0) {
       if (image.size > 3_500_000) return { ok: false, error: "Elegí una imagen de hasta 3,5 MB." };
       const buffer = Buffer.from(await image.arrayBuffer());
-      const webp = await sharp(buffer, { limitInputPixels: 24_000_000 }).rotate()
+      const processor = sharp(buffer, { limitInputPixels: 24_000_000 });
+      const metadata = await processor.metadata();
+      const gif = metadata.format === "gif";
+      const output = gif ? buffer : await processor.rotate()
         .resize({ width: 1200, height: 1500, fit: "inside", withoutEnlargement: true }).webp({ quality: 86 }).toBuffer();
-      const blob = await put("settings/404.webp", webp, { access: "public", contentType: "image/webp", addRandomSuffix: true });
-      uploaded = notFoundImageUrl = blob.url;
+      const blob = await put(`settings/${code}.${gif ? "gif" : "webp"}`, output, {
+        access: "public", contentType: gif ? "image/gif" : "image/webp", addRandomSuffix: true,
+      });
+      uploaded = imageUrl = blob.url;
     }
-    const values = { notFoundTitle, notFoundTitleEn, notFoundMessage, notFoundMessageEn, notFoundImageUrl, notFoundImageLayout };
+    const values = code === "503" ? {
+      maintenanceTitle: notFoundTitle, maintenanceTitleEn: notFoundTitleEn,
+      maintenanceMessage: notFoundMessage, maintenanceMessageEn: notFoundMessageEn,
+      maintenanceImageUrl: imageUrl, maintenanceImageLayout: notFoundImageLayout,
+    } : { notFoundTitle, notFoundTitleEn, notFoundMessage, notFoundMessageEn, notFoundImageUrl: imageUrl, notFoundImageLayout };
 
     await prisma.siteSettings.upsert({
       where: { id: "default" },
       update: values, create: { id: "default", ...values },
     });
-    if (previous && previous !== notFoundImageUrl && isManagedBlob(previous) && new URL(previous).pathname.startsWith("/settings/404-")) {
+    if (previous && previous !== imageUrl && isManagedBlob(previous) && new URL(previous).pathname.startsWith(`/settings/${code}-`)) {
       await del(previous).catch(console.error);
     }
   } catch (err) {
@@ -74,7 +91,7 @@ export async function updateNotFoundPage(formData: FormData): Promise<{ ok: bool
     return { ok: false, error: err instanceof Error ? err.message : "No se pudo guardar." };
   }
 
-  revalidatePath("/admin/error-404");
+  revalidatePath(`/admin/error-${code}`);
   revalidatePath("/", "layout");
-  return { ok: true, imageUrl: notFoundImageUrl };
+  return { ok: true, imageUrl };
 }

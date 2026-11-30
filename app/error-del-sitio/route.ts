@@ -5,8 +5,10 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   const settings = await readSiteStatus();
-  const locale = new URL(request.url).searchParams.get("locale") === "en" ? "en" : "es";
-  return siteErrorResponse(settings, locale, isMaintenanceForced() || settings?.maintenanceEnabled ? 503 : 500, request.method === "HEAD");
+  const params = new URL(request.url).searchParams;
+  const locale = params.get("locale") === "en" ? "en" : "es";
+  return siteErrorResponse(settings, locale, isMaintenanceForced() || settings?.maintenanceEnabled ? 503 : 500,
+    request.method === "HEAD", params.get("tema"));
 }
 
 export const HEAD = GET;

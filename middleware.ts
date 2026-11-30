@@ -33,15 +33,19 @@ export async function middleware(req: NextRequest) {
       });
     }
     const locale = pathname === "/en" || pathname.startsWith("/en/") ? "en" : defaultLocale;
-    return siteErrorResponse(settings, locale, 503, req.method === "HEAD");
+    return siteErrorResponse(settings, locale, 503, req.method === "HEAD", req.nextUrl.searchParams.get("tema"));
   }
   if (pathname === "/api" || pathname.startsWith("/api/") || pathname === "/sitemap.xml") return NextResponse.next();
 
   // --- Sitio público: fuerza prefijo /es o /en ---
-  const hasLocale = locales.some(
+  const locale = locales.find(
     (l) => pathname === `/${l}` || pathname.startsWith(`/${l}/`)
   );
-  if (hasLocale) return NextResponse.next();
+  if (locale) {
+    const headers = new Headers(req.headers);
+    headers.set("x-portfolio-locale", locale);
+    return NextResponse.next({ request: { headers } });
+  }
 
   const url = req.nextUrl.clone();
   url.pathname = `/${defaultLocale}${pathname}`;

@@ -5,13 +5,25 @@ import { setAlbumPhotoWatermark } from "./actions";
 
 import { WatermarkCanvas } from "@/components/admin/watermark-canvas";
 import type { WatermarkPoint as Point } from "@/lib/watermark-point";
+import { useWatermarkPreviewCache, watermarkNeighbors, type WatermarkPreviewCache } from "@/components/admin/watermark-preview-cache";
 type Photo = { id: string; alt: string; watermarkX: number | null; watermarkY: number | null };
+
+function savedPosition(photo: Photo) {
+  return photo.watermarkX === null || photo.watermarkY === null ? null : { x: photo.watermarkX, y: photo.watermarkY };
+}
+
+function previewUrl(id: string, point: Point | null) {
+  return `/api/album-photo/${id}?preview=1${point ? `&x=${point.x}&y=${point.y}` : ""}`;
+}
 
 export function AlbumWatermarkEditor({ photos, defaultPoint }: { photos: Photo[]; defaultPoint: Point }) {
   const [index, setIndex] = useState(0);
   const photo = photos[index] ?? photos.at(-1);
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
+  const photoIndex = photo ? photos.indexOf(photo) : -1;
+  const cache = useWatermarkPreviewCache(open && photo ? previewUrl(photo.id, savedPosition(photo)) : undefined,
+    open ? watermarkNeighbors(photos, photoIndex).map((item) => previewUrl(item.id, savedPosition(item))) : []);
   if (!photo) return null;
 
   return <>
@@ -25,16 +37,17 @@ export function AlbumWatermarkEditor({ photos, defaultPoint }: { photos: Photo[]
         <h3 className="font-display text-xl">Marca de agua por foto</h3>
         <button type="button" autoFocus onClick={() => dialog.current?.close()} className="glass rounded-lg px-3 py-2">Cerrar</button>
       </div>
-      {open && <PhotoPosition key={photo.id} photo={photo} defaultPoint={defaultPoint} index={photos.indexOf(photo)}
-        count={photos.length} onNavigate={setIndex} />}
+      {open && <PhotoPosition key={photo.id} photo={photo} defaultPoint={defaultPoint} index={photoIndex}
+        count={photos.length} onNavigate={setIndex} cache={cache} />}
     </dialog>
   </>;
 }
 
-function PhotoPosition({ photo, defaultPoint, index, count, onNavigate }: {
+function PhotoPosition({ photo, defaultPoint, index, count, onNavigate, cache }: {
   photo: Photo; defaultPoint: Point; index: number; count: number; onNavigate: (index: number) => void;
+  cache: WatermarkPreviewCache;
 }) {
-  const initial = photo.watermarkX === null || photo.watermarkY === null ? null : { x: photo.watermarkX, y: photo.watermarkY };
+  const initial = savedPosition(photo);
   const [saved, setSaved] = useState<Point | null>(initial);
   const [draft, setDraft] = useState<Point | null>(initial);
   const [preview, setPreview] = useState<Point | null>(initial);
@@ -76,7 +89,7 @@ function PhotoPosition({ photo, defaultPoint, index, count, onNavigate }: {
       <button type="button" disabled={saving || index + 1 >= count} className="glass rounded-lg px-3 py-2 disabled:opacity-40"
         onClick={() => navigate(index + 1)}>Siguiente</button>
     </div>
-    <WatermarkCanvas src={`/api/album-photo/${photo.id}?preview=1${preview ? `&x=${preview.x}&y=${preview.y}` : ""}`}
+    <WatermarkCanvas src={previewUrl(photo.id, preview)} cache={preview?.x === initial?.x && preview?.y === initial?.y ? cache : undefined}
       point={point} marker={dirty ? draft : null} disabled={saving} onChange={setDraft} />
     <div className="flex flex-wrap gap-2">
       <button type="button" disabled={saving || !dirty} onClick={save}

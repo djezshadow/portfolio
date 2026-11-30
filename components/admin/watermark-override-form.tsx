@@ -5,6 +5,7 @@ import { WatermarkCanvas } from "./watermark-canvas";
 import { watermarkPoint, watermarkPresetPoint, type WatermarkPoint } from "@/lib/watermark-point";
 
 import { isWatermarkPermanent } from "@/lib/watermark-source";
+import { useWatermarkPreviewCache, watermarkNeighbors, type WatermarkPreviewCache } from "./watermark-preview-cache";
 
 type WatermarkPhoto = {
   id: string;
@@ -19,6 +20,26 @@ type WatermarkPhoto = {
 
 type SaveWatermark = (id: string, data: FormData) => Promise<{ ok: boolean; message: string }>;
 
+function previewQueryFor(enabled: boolean, position: string, opacity: string, point: WatermarkPoint | null) {
+  const query = new URLSearchParams({ watermarkPreview: "1", enabled: enabled ? "1" : "0" });
+  if (position) query.set("position", position);
+  if (opacity) query.set("opacity", opacity);
+  if (point) {
+    query.set("x", String(point.x));
+    query.set("y", String(point.y));
+  }
+  return query.toString();
+}
+
+function savedQuery(photo: WatermarkPhoto) {
+  return previewQueryFor(photo.watermarkEnabled, photo.watermarkPositionOverride ?? "",
+    String(photo.watermarkOpacityOverride ?? ""), watermarkPoint(photo.watermarkX, photo.watermarkY) ?? null);
+}
+
+function previewUrl(id: string, query: string) {
+  return `/api/media/${id}?${query}`;
+}
+
 export function WatermarkOverrideForm({ photos, mediaId, action, onNavigate, onClose }: {
   photos: WatermarkPhoto[];
   mediaId: string;
@@ -32,6 +53,10 @@ export function WatermarkOverrideForm({ photos, mediaId, action, onNavigate, onC
   const editable = (item: WatermarkPhoto) => !isWatermarkPermanent(item);
   const previous = photos.slice(0, Math.max(0, index)).reverse().find(editable);
   const next = photos.slice(index + 1).find(editable);
+  const editablePhotos = photos.filter((item) => editable(item) || item.id === mediaId);
+  const nearby = watermarkNeighbors(editablePhotos, editablePhotos.findIndex(({ id }) => id === mediaId));
+  const cache = useWatermarkPreviewCache(photo && editable(photo) ? previewUrl(photo.id, savedQuery(photo)) : undefined,
+    nearby.map((item) => previewUrl(item.id, savedQuery(item))));
 
   useLayoutEffect(() => {
     const element = dialog.current;
@@ -44,7 +69,7 @@ export function WatermarkOverrideForm({ photos, mediaId, action, onNavigate, onC
       <h2 className="font-display text-xl">Marca de agua de la foto</h2>
       <button type="button" autoFocus onClick={() => dialog.current?.close()} className="min-h-11 rounded-full border border-white/25 px-4">Cerrar</button>
     </header>
-    {photo && editable(photo) ? <PhotoWatermarkFields key={photo.id} photo={photo} action={action}
+    {photo && editable(photo) ? <PhotoWatermarkFields key={photo.id} photo={photo} action={action} cache={cache}
       index={index} count={photos.length} previous={previous?.id} next={next?.id} onNavigate={onNavigate} />
       : <>
         <PhotoNavigation index={index} count={photos.length} previous={previous?.id} next={next?.id} onNavigate={onNavigate} />
@@ -66,9 +91,10 @@ function PhotoNavigation({ index, count, previous, next, disabled, onNavigate }:
   </nav>;
 }
 
-function PhotoWatermarkFields({ photo, action, index, count, previous, next, onNavigate }: {
+function PhotoWatermarkFields({ photo, action, index, count, previous, next, onNavigate, cache }: {
   photo: WatermarkPhoto; action: SaveWatermark; index: number; count: number;
   previous?: string; next?: string; onNavigate: (id: string) => void;
+  cache: WatermarkPreviewCache;
 }) {
   const { id: mediaId, watermarkEnabled, watermarkPositionOverride: initialPosition, watermarkOpacityOverride: initialOpacity } = photo;
   const initialPoint = watermarkPoint(photo.watermarkX, photo.watermarkY) ?? null;
@@ -80,19 +106,11 @@ function PhotoWatermarkFields({ photo, action, index, count, previous, next, onN
   const [saving, setSaving] = useState(false);
   const [discardOriginal, setDiscardOriginal] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
-  const [previewQuery, setPreviewQuery] = useState("");
+  const [previewQuery, setPreviewQuery] = useState(() => savedQuery(photo));
 
   useEffect(() => {
-    const query = new URLSearchParams({ watermarkPreview: "1", enabled: enabled ? "1" : "0" });
-    if (useCustom) {
-      if (position) query.set("position", position);
-      if (opacity) query.set("opacity", opacity);
-      if (point) {
-        query.set("x", String(point.x));
-        query.set("y", String(point.y));
-      }
-    }
-    const timer = window.setTimeout(() => setPreviewQuery(query.toString()), 240);
+    const query = previewQueryFor(enabled, useCustom ? position : "", useCustom ? opacity : "", useCustom ? point : null);
+    const timer = window.setTimeout(() => setPreviewQuery(query), 240);
     return () => window.clearTimeout(timer);
   }, [enabled, opacity, point, position, useCustom]);
 
@@ -143,9 +161,9 @@ function PhotoWatermarkFields({ photo, action, index, count, previous, next, onN
         <input type="checkbox" checked={enabled} disabled={saving} onChange={(event) => setEnabled(event.target.checked)} />
         Aplicar marca de agua
       </label>
-      {previewQuery && <WatermarkCanvas src={`/api/media/${mediaId}?${previewQuery}`}
+      <WatermarkCanvas src={previewUrl(mediaId, previewQuery)} cache={previewQuery === savedQuery(photo) ? cache : undefined}
         point={(useCustom && point) || watermarkPresetPoint(useCustom ? position : "")} marker={enabled && useCustom ? point : null}
-        disabled={saving || !enabled} onChange={moveMark} />}
+        disabled={saving || !enabled} onChange={moveMark} />
       <label className="flex items-center gap-1 font-mono text-[9px] text-[var(--ink-muted)]">
         <input type="checkbox" checked={useCustom} onChange={(e) => setUseCustom(e.target.checked)} /> Personalizar acá
       </label>

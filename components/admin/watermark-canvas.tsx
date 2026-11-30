@@ -1,13 +1,27 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { WatermarkPoint } from "@/lib/watermark-point";
+import type { WatermarkPreviewCache } from "./watermark-preview-cache";
 
-export function WatermarkCanvas({ src, point, marker, disabled, onChange }: {
+export function WatermarkCanvas({ src, point, marker, disabled, onChange, cache }: {
   src: string; point: WatermarkPoint; marker?: WatermarkPoint | null; disabled?: boolean;
   onChange: (point: WatermarkPoint) => void;
+  cache?: WatermarkPreviewCache;
 }) {
   const [failedSrc, setFailedSrc] = useState<string>();
+  const [cached, setCached] = useState<{ src: string; url: string }>();
+  const imageSrc = !cache ? src : cached?.src === src ? cached.url : failedSrc === src ? src : undefined;
+  useEffect(() => {
+    if (!cache) return;
+    let active = true;
+    cache.load(src).then((url) => {
+      if (active) setCached({ src, url });
+    }, () => {
+      if (active) setFailedSrc(src);
+    });
+    return () => { active = false; };
+  }, [cache, src]);
   function move(event: React.PointerEvent<HTMLDivElement>) {
     const box = event.currentTarget.getBoundingClientRect();
     if (!box.width || !box.height) return;
@@ -26,10 +40,10 @@ export function WatermarkCanvas({ src, point, marker, disabled, onChange }: {
         onPointerMove={(event) => {
           if (!disabled && event.currentTarget.hasPointerCapture(event.pointerId)) move(event);
         }}>
-        <img src={src} alt="Vista previa de la marca de agua" draggable={false}
+        {imageSrc && <img src={imageSrc} alt="Vista previa de la marca de agua" draggable={false}
           onError={() => setFailedSrc(src)} onLoad={() => setFailedSrc(undefined)}
-          className="block max-h-[54dvh] max-w-full cursor-crosshair rounded object-contain" />
-        {marker && failedSrc !== src && <span aria-hidden="true"
+          className="block max-h-[54dvh] max-w-full cursor-crosshair rounded object-contain" />}
+        {imageSrc && marker && failedSrc !== src && <span aria-hidden="true"
           className="pointer-events-none absolute size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_0_1px_black]"
           style={{ left: `${marker.x * 100}%`, top: `${marker.y * 100}%` }} />}
       </div>

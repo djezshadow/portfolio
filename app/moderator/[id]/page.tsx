@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { notFound, redirect } from "next/navigation";
 import { getPhotoModerator } from "@/lib/photo-moderator";
 import { prisma } from "@/lib/prisma";
@@ -36,7 +37,7 @@ export default async function ModeratorGallery({ params, searchParams }: {
   const href = (filter: string, targetPage = 1) => `/moderator/${id}?${new URLSearchParams({ album: filter, pagina: String(targetPage) })}`;
 
   return <>
-    <Link href="/moderator" className="inline-flex min-h-11 items-center text-sm underline">← Galerías</Link>
+    <div><BackLink href="/moderator">Galerías</BackLink></div>
     <h1 className="break-words font-display text-4xl">{project.title}</h1>
     {project.mediaGroups.length > 0 && <nav aria-label="Álbumes" className="flex flex-wrap gap-2">
       {filters.map((filter) => <Link key={filter.id} href={href(filter.id)}

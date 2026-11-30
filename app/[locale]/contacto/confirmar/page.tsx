@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { confirmContactMessage } from "./actions";
 import { getDictionary, type Locale } from "@/lib/i18n/dictionaries";
 
@@ -45,13 +45,7 @@ export default async function ConfirmContactPage({
           <p className="mt-3 text-[var(--ink-muted)]">{result.error}</p>
         </>
       )}
-      <Link
-        href={`/${locale}/contacto`}
-        data-cursor="magnetic"
-        className="mt-8 inline-block rounded-full bg-[var(--accent)] px-5 py-2 font-mono text-xs text-[var(--bg)]"
-      >
-        {dict.nav.contact}
-      </Link>
+      <div className="mt-4"><BackLink href={`/${locale}/contacto`}>{dict.nav.contact}</BackLink></div>
     </div>
   );
 }

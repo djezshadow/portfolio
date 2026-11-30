@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { ProjectMedia } from "@/components/project-media";
@@ -73,9 +74,9 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
     behindScenes: project.behindScenes, behindScenesEn: project.behindScenesEn,
   };
   return <article className="portfolio-page mx-auto max-w-6xl space-y-8 px-6 py-10 sm:space-y-12">
-    <Link href={category ? `/${locale}/categoria/${category.slug}` : `/${locale}`} className="inline-flex min-h-11 items-center text-sm text-accent hover:underline">
+    <BackLink href={category ? `/${locale}/categoria/${category.slug}` : `/${locale}`}>
       {category ? loc(category.name, category.nameEn, locale) : (en ? "Home" : "Inicio")}
-    </Link>
+    </BackLink>
     <header className="grid items-center gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
       {cover && <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-neutral-900">
         <ProtectedCover token={cover} eager className="absolute inset-0 h-full w-full object-cover" />

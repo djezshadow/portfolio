@@ -8,6 +8,7 @@ import { MobileViewportWidth } from "@/components/mobile-viewport-width";
 import { VideoQualityNotice } from "@/components/video-quality-notice";
 import { isAdmin } from "@/lib/private-albums";
 import { prisma } from "@/lib/prisma";
+import { SectionBackLink } from "@/components/section-back-link";
 
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
@@ -34,7 +35,10 @@ export default async function LocaleLayout({
       <MobileViewportWidth />
       <SetHtmlLang locale={locale} />
       <FloatingNav locale={locale} admin={admin} />
-      <div className="djez-public-content w-full min-w-0 flex-1">{children}</div>
+      <div className="djez-public-content w-full min-w-0 flex-1">
+        <SectionBackLink section="public" />
+        {children}
+      </div>
       <Footer locale={locale} admin={admin} />
       {easterEggSettings?.randomCapsuleEnabled !== false && <RandomExifCapsule key={locale} locale={locale} />}
       <KonamiEasterEgg locale={locale} soundUrl={easterEggSettings?.konamiSoundUrl} />

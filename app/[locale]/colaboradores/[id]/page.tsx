@@ -1,6 +1,6 @@
 import { isAdmin } from "@/lib/private-albums";
 import { AdminEditLink } from "@/components/admin-edit-link";
-import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { WorkTile, type WorkCard } from "@/components/selected-work";
 import { prisma } from "@/lib/prisma";
@@ -82,9 +82,9 @@ export default async function CollaboratorWork({ params }: { params: Promise<{ l
   const dates = [...byDate.keys()].sort((a, b) => b.localeCompare(a));
 
   return <main className="portfolio-page mx-auto max-w-6xl space-y-7 px-6 py-12">
-    <Link className="inline-flex min-h-11 items-center text-sm text-accent hover:underline" href={`/${locale}/colaboradores`}>
+    <BackLink href={`/${locale}/colaboradores`}>
       {en ? "All collaborators" : "Todos los colaboradores"}
-    </Link>
+    </BackLink>
     {admin && <div><AdminEditLink href={`/admin/colaboradores/${id}`} label="Editar colaborador" inline /></div>}
     <h1 className="break-words font-display text-4xl sm:text-6xl">{en ? "Projects with" : "Trabajos con"} {collaborator.name}</h1>
     {dates.length ? dates.map((date) => <section key={date} className="space-y-3">

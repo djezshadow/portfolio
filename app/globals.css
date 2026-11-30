@@ -372,6 +372,10 @@ button:active:not(:disabled),
 
 /* La nav flotante se esconde sola mientras el lightbox de fotos/video
    está abierto (ver components/project-lightbox.tsx) */
+body[data-lightbox-open="true"] {
+  overflow: hidden;
+}
+
 body[data-lightbox-open="true"] [data-floating-nav] {
   display: none;
 }

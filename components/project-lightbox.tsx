@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { motion, AnimatePresence, useIsPresent, useReducedMotion } from "framer-motion";
 import Image from "next/image";
 import { VideoEmbed } from "./video-embed";
 import { LockedProjectVideo } from "./locked-project-video";
@@ -45,6 +45,7 @@ type MediaItem = {
 };
 
 type MediaGroupInfo = { id: string; name: string; coverToken?: string | null; workDate?: string; editHref?: string };
+const scrollLocks = new Set<symbol>();
 
 type LightboxProject = {
   title: string;
@@ -121,6 +122,7 @@ export function ProjectLightbox({
   const closeRef = useRef<HTMLButtonElement>(null);
   const activeThumbnailRef = useRef<HTMLButtonElement>(null);
   const reduceMotion = useReducedMotion();
+  const isPresent = useIsPresent();
   const touchSwipe = useTouchPhotoSwipe();
 
   // Antes acá se hacía setZoomed(false) — por eso cada vez que tocabas
@@ -195,19 +197,41 @@ export function ProjectLightbox({
   }
 
   useEffect(() => {
+    if (!isPresent) return;
     const trigger = document.activeElement;
-    const oldOverflow = document.body.style.overflow;
-    closeRef.current?.focus();
-    document.body.style.overflow = "hidden";
+    const lock = Symbol();
+    scrollLocks.add(lock);
     document.body.setAttribute("data-lightbox-open", "true");
+    closeRef.current?.focus({ preventScroll: true });
+    function release() {
+      scrollLocks.delete(lock);
+      if (!scrollLocks.size) document.body.removeAttribute("data-lightbox-open");
+    }
+    window.addEventListener("pagehide", release);
     return () => {
-      document.body.style.overflow = oldOverflow;
-      document.body.removeAttribute("data-lightbox-open");
-      if (trigger instanceof HTMLElement) trigger.focus({ preventScroll: true });
+      window.removeEventListener("pagehide", release);
+      release();
+      if (!scrollLocks.size && trigger instanceof HTMLElement && trigger.isConnected) {
+        trigger.focus({ preventScroll: true });
+      }
     };
-  }, []);
+  }, [isPresent]);
 
   useEffect(() => {
+    if (!isPresent) return;
+    function onPageShow(event: PageTransitionEvent) {
+      if (event.persisted) onClose();
+    }
+    window.addEventListener("popstate", onClose);
+    window.addEventListener("pageshow", onPageShow);
+    return () => {
+      window.removeEventListener("popstate", onClose);
+      window.removeEventListener("pageshow", onPageShow);
+    };
+  }, [isPresent, onClose]);
+
+  useEffect(() => {
+    if (!isPresent) return;
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") {
         e.preventDefault();
@@ -232,7 +256,7 @@ export function ProjectLightbox({
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [media.length, groups.length, onClose, showingPicker, zoomed]);
+  }, [isPresent, media.length, groups.length, onClose, showingPicker, zoomed]);
 
   useEffect(() => {
     if (touchSwipe || showingPicker || media.length < 2) return;
@@ -258,7 +282,8 @@ export function ProjectLightbox({
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         transition={{ opacity: { duration: 0.2 } }}
-        className={`fixed inset-0 z-[200] flex items-center justify-center bg-black/90 transition-[padding] duration-300 ${zoomed ? "" : "p-2 sm:p-6"}`}
+        className={`fixed inset-0 z-[200] flex items-center justify-center bg-black/90 transition-[padding] duration-300 ${zoomed ? "" : "p-2 sm:p-6"} ${isPresent ? "" : "pointer-events-none"}`}
+        inert={!isPresent}
         onClick={onClose}
       >
         <motion.div

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BackLink } from "@/components/back-link";
 import { notFound, redirect } from "next/navigation";
-import { getPhotoModerator } from "@/lib/photo-moderator";
+import { getPhotoModerator, moderatablePhoto } from "@/lib/photo-moderator";
 import { prisma } from "@/lib/prisma";
 import { publicProjectWhere } from "@/lib/public-projects";
 import { ModeratorPhotoGrid } from "../photo-grid";
@@ -16,16 +16,16 @@ export default async function ModeratorGallery({ params, searchParams }: {
   if (!moderator) redirect("/moderator");
   const [{ id }, { album, pagina }] = await Promise.all([params, searchParams]);
   const project = await prisma.project.findFirst({
-    where: { id, ...publicProjectWhere(), media: { some: { type: "image" } } },
+    where: { id, ...publicProjectWhere(), media: { some: moderatablePhoto() } },
     select: { title: true, mediaGroups: {
-      where: { media: { some: { type: "image" } } },
+      where: { visibility: "public", media: { some: moderatablePhoto() } },
       orderBy: [{ order: "asc" }, { id: "asc" }],
       select: { id: true, name: true },
     } },
   });
   if (!project) notFound();
   const group = album === "sin-album" ? null : project.mediaGroups.find((item) => item.id === album)?.id;
-  const where = { projectId: id, type: "image" as const, groupId: group, project: publicProjectWhere() };
+  const where = { ...moderatablePhoto(), projectId: id, groupId: group };
   const photoCount = await prisma.media.count({ where });
   const pageCount = Math.max(1, Math.ceil(photoCount / pageSize));
   const page = Math.min(pageCount, Math.max(1, Math.floor(Number(pagina) || 1)));

@@ -232,13 +232,13 @@ export function MediaGrid({
               <option value="landscape">Horizontal (16:9)</option>
             </select>
           </label>}
-          {m.type === "video" && <label className="block font-mono text-[10px] text-[var(--ink-muted)]">
+          <label className="block font-mono text-[10px] text-[var(--ink-muted)]">
             Visibilidad
             <select name={`videoVisibility:${m.id}`} defaultValue={m.videoVisibility}
               className="block w-full rounded-lg border border-[var(--glass-border)] bg-transparent px-1.5 py-1">
               {Object.entries(projectVideoVisibilities).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
-          </label>}
+          </label>
           {m.type === "video" && <div className="space-y-1 text-xs">
             <input name={`videoTitle:${m.id}`} defaultValue={m.videoTitle ?? ""} placeholder="Título del video (ES)" aria-label="Título del video en español"
               maxLength={120} className="w-full rounded border border-[var(--glass-border)] bg-transparent px-2 py-1" />

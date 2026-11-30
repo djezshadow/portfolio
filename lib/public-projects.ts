@@ -21,9 +21,18 @@ export const projectCoverSelect = {
   id: true, type: true, videoProvider: true, videoId: true, videoVisibility: true, moderationHiddenAt: true,
 } satisfies Prisma.MediaSelect;
 
+export const visibleProjectMediaWhere = {
+  moderationHiddenAt: null,
+  OR: [{ groupId: null }, { group: { visibility: "public" } }],
+} satisfies Prisma.MediaWhereInput;
+
+export const publicProjectPhotoWhere = {
+  ...visibleProjectMediaWhere, type: "image", videoVisibility: "public",
+} satisfies Prisma.MediaWhereInput;
+
 export const workCardSelect = {
   id: true, title: true, titleEn: true, role: true, roleEn: true,
-  media: { where: { moderationHiddenAt: null }, select: projectCoverSelect, orderBy: [{ isThumbnail: "desc" }, { order: "asc" }] },
+  media: { where: { ...visibleProjectMediaWhere, videoVisibility: { not: "hidden" } }, select: projectCoverSelect, orderBy: [{ isThumbnail: "desc" }, { order: "asc" }] },
 } satisfies Prisma.ProjectSelect;
 
 export function toWorkCard(project: Prisma.ProjectGetPayload<{ select: typeof workCardSelect }>, locale: Locale, size?: "feature") {
@@ -37,7 +46,7 @@ export function toWorkCard(project: Prisma.ProjectGetPayload<{ select: typeof wo
 type CoverMedia = Prisma.MediaGetPayload<{ select: typeof projectCoverSelect }>;
 
 export function projectPoster(media: CoverMedia[], size: "card" | "feature" = "card") {
-  const photo = media.find((item) => item.type === "image" && !item.moderationHiddenAt);
+  const photo = media.find((item) => item.type === "image" && item.videoVisibility === "public" && !item.moderationHiddenAt);
   if (photo) return `/api/project-cover/${photo.id}?size=${size}`;
   const video = media.find((item) => item.videoVisibility === "public" && item.videoProvider && item.videoId);
   return video?.videoProvider && video.videoId ? getVideoThumbnail(video.videoProvider, video.videoId) : null;

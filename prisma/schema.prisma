@@ -350,6 +350,7 @@ model MediaGroup {
   workDate       DateTime? @db.Date
   order          Int      @default(0)
   coverImageUrl  String?
+  visibility     String   @default("public")
   media          Media[]
 }
 

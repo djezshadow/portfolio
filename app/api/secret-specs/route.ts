@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSiteSettings } from "@/lib/site-settings";
+import { publicProjectPhotoWhere, publicProjectWhere } from "@/lib/public-projects";
 
 export const dynamic = "force-dynamic";
 
@@ -11,10 +12,9 @@ export const dynamic = "force-dynamic";
  * mensaje manual opcional que se configura en Configuración.
  */
 export async function GET() {
-  const now = new Date();
   const [cameraRows, settings] = await Promise.all([
     prisma.media.findMany({
-      where: { moderationHiddenAt: null, exifCamera: { not: null }, project: { publishedAt: { not: null, lte: now } } },
+      where: { ...publicProjectPhotoWhere, exifCamera: { not: null }, project: publicProjectWhere() },
       select: { exifCamera: true },
       distinct: ["exifCamera"],
     }),

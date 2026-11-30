@@ -31,8 +31,8 @@ export default async function CollaboratorWork({ params }: { params: Promise<{ l
             select: { ...workCardSelect.media.select, groupId: true, videoTitle: true, videoTitleEn: true, workDate: true, videoVertical: true },
             orderBy: [{ order: "asc" }, { id: "asc" }],
           },
-          mediaGroups: { orderBy: [{ order: "asc" }, { id: "asc" }], select: {
-            id: true, name: true, nameEn: true, workDate: true, coverImageUrl: true,
+          mediaGroups: { where: { visibility: { not: "hidden" } }, orderBy: [{ order: "asc" }, { id: "asc" }], select: {
+            id: true, name: true, nameEn: true, workDate: true, coverImageUrl: true, visibility: true,
           } },
         },
       },
@@ -59,13 +59,14 @@ export default async function CollaboratorWork({ params }: { params: Promise<{ l
             ? { provider: video.videoProvider, videoId: video.videoId, vertical: video.videoVertical ?? undefined } : undefined,
         } });
       }
-      for (const group of [...project.mediaGroups, { id: "ungrouped", name: en ? "Photos" : "Fotos", nameEn: null, workDate: null, coverImageUrl: null }]) {
+      for (const group of [...project.mediaGroups, { id: "ungrouped", name: en ? "Photos" : "Fotos", nameEn: null, workDate: null, coverImageUrl: null, visibility: "public" }]) {
+        const locked = group.visibility === "locked";
         const photos = project.media.filter((media) => media.type === "image" && media.groupId === (group.id === "ungrouped" ? null : group.id));
-        if (!photos.length) continue;
+        if (!photos.length && !locked) continue;
         works.push({ key: `${project.id}:album:${group.id}`, card: {
           id: project.id, title: loc(group.name, group.nameEn, locale), role: en ? "Photo album" : "Álbum de fotos",
-          poster: group.coverImageUrl ?? projectPoster(photos), video: false, groupId: group.id,
-          coverOwner: group.id === "ungrouped" ? `project:${project.id}` : `group:${group.id}`, editCoverHref: editHref,
+          poster: locked ? null : group.coverImageUrl ?? projectPoster(photos), video: false, groupId: group.id, locked,
+          coverOwner: locked ? undefined : group.id === "ungrouped" ? `project:${project.id}` : `group:${group.id}`, editCoverHref: editHref,
           workDate: group.workDate?.toISOString().slice(0, 10),
         } });
       }

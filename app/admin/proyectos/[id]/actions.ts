@@ -137,7 +137,7 @@ export async function updateProject(projectId: string, formData: FormData) {
       const format = item.type === "video" ? formData.get(`videoFormat:${item.id}`) : null;
       const videoVertical = format === "auto" ? null
         : format === "portrait" ? true : format === "landscape" ? false : item.videoVertical;
-      const visibility = item.type === "video" ? formData.get(`videoVisibility:${item.id}`) : null;
+      const visibility = formData.get(`videoVisibility:${item.id}`);
       const videoVisibility = visibility === null ? item.videoVisibility : projectVideoVisibility(visibility);
       const titleInput = item.type === "video" ? formData.get(`videoTitle:${item.id}`) : null;
       const titleEnInput = item.type === "video" ? formData.get(`videoTitleEn:${item.id}`) : null;
@@ -210,10 +210,12 @@ export async function createMediaGroup(projectId: string, formData: FormData) {
 
   const count = await prisma.mediaGroup.count({ where: { projectId } });
   await prisma.mediaGroup.create({
-    data: { projectId, name, nameEn, workDate: readWorkDate(formData.get("workDate")), order: count },
+    data: { projectId, name, nameEn, workDate: readWorkDate(formData.get("workDate")), order: count,
+      visibility: projectVideoVisibility(formData.get("visibility")) },
   });
 
   revalidatePath(`/admin/proyectos/${projectId}`);
+  revalidatePath("/", "layout");
 }
 
 export async function renameMediaGroup(groupId: string, formData: FormData) {
@@ -225,7 +227,8 @@ export async function renameMediaGroup(groupId: string, formData: FormData) {
 
   const group = await prisma.mediaGroup.update({
     where: { id: groupId },
-    data: { name, nameEn, workDate: readWorkDate(formData.get("workDate")) },
+    data: { name, nameEn, workDate: readWorkDate(formData.get("workDate")),
+      ...(formData.has("visibility") ? { visibility: projectVideoVisibility(formData.get("visibility")) } : {}) },
   });
 
   revalidatePath(`/admin/proyectos/${group.projectId}`);
@@ -235,9 +238,16 @@ export async function renameMediaGroup(groupId: string, formData: FormData) {
 export async function deleteMediaGroup(groupId: string, _formData: FormData) {
   await assertAdmin();
 
-  // La media que estaba en este grupo no se borra: onDelete: SetNull la
-  // deja sin subcategoría (queda en "Sin subcategoría").
-  const group = await prisma.mediaGroup.delete({ where: { id: groupId } });
+  const group = await prisma.$transaction(async (tx) => {
+    const current = await tx.mediaGroup.findUniqueOrThrow({ where: { id: groupId } });
+    if (current.visibility !== "public") {
+      await tx.media.updateMany({
+        where: { groupId, ...(current.visibility === "locked" ? { videoVisibility: "public" } : {}) },
+        data: { videoVisibility: current.visibility },
+      });
+    }
+    return tx.mediaGroup.delete({ where: { id: groupId } });
+  });
   if (group.coverImageUrl) {
     try {
       await del(group.coverImageUrl);
@@ -247,6 +257,7 @@ export async function deleteMediaGroup(groupId: string, _formData: FormData) {
   }
 
   revalidatePath(`/admin/proyectos/${group.projectId}`);
+  revalidatePath("/", "layout");
 }
 
 export async function moveMediaGroupOrder(groupId: string, direction: "up" | "down") {
@@ -503,7 +514,7 @@ export async function duplicateProject(projectId: string) {
       collaboratorId: source.collaboratorId,
       categories: { create: source.categories.map(({ categoryId }) => ({ categoryId })) },
       tags: { create: source.tags.map(({ tagId }) => ({ tagId })) },
-      mediaGroups: { create: source.mediaGroups.map(({ name, nameEn, order, workDate }) => ({ name, nameEn, order, workDate })) },
+      mediaGroups: { create: source.mediaGroups.map(({ name, nameEn, order, workDate, visibility }) => ({ name, nameEn, order, workDate, visibility })) },
     },
   });
   revalidatePath("/admin");

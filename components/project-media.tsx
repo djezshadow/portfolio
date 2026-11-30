@@ -12,17 +12,19 @@ export function ProjectMedia({ project, en, directMediaId, directGroupId }: {
   project: Project; en: boolean; directMediaId?: string; directGroupId?: string;
 }) {
   const direct = project.media.find((item) => item.id === directMediaId);
-  const [viewer, setViewer] = useState<"direct" | "gallery" | null>(direct || directGroupId ? "direct" : null);
+  const directAlbum = project.groups?.find(({ id }) => id === directGroupId);
+  const [viewer, setViewer] = useState<"direct" | "gallery" | null>(direct || directGroupId && !directAlbum?.locked ? "direct" : null);
   const video = project.media.find((media) => media.type === "video" && media.videoProvider && media.videoId);
   const images = project.media.filter((media) => media.type === "image");
-  const directAlbum = project.groups?.find(({ id }) => id === directGroupId);
   const locked = project.media.filter((media) => media.type === "video" && media.videoVisibility === "locked");
-  if (!project.media.length && !viewer) return null;
+  const hasLockedGroups = project.groups?.some((group) => group.locked);
+  if (!project.media.length && !viewer && !hasLockedGroups) return null;
   return <section className="space-y-5">
     {video?.videoProvider && video.videoId && <VideoEmbed key={video.id} provider={video.videoProvider}
       videoId={video.videoId} vertical={video.videoVertical} title={project.title} />}
     {locked.map((item) => <LockedProjectVideo key={item.id} en={en} />)}
-    {!!images.length && <button type="button" onClick={() => setViewer("gallery")} className="glass min-h-11 rounded-full px-5">
+    {directAlbum?.locked && <LockedProjectVideo en={en} kind="album" />}
+    {(images.length > 0 || hasLockedGroups) && <button type="button" onClick={() => setViewer("gallery")} className="glass min-h-11 rounded-full px-5">
       {en ? "Browse gallery" : "Abrir galería"}
     </button>}
     {!images.length && project.media.length > 1 && <button type="button" onClick={() => setViewer("gallery")} className="glass min-h-11 rounded-full px-5">

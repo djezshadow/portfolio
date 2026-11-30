@@ -35,7 +35,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
   const media = await prisma.media.findUnique({
     where: { id },
-    include: { project: { select: {
+    include: { group: { select: { visibility: true } }, project: { select: {
       publishedAt: true, isComingSoon: true,
       categories: { select: { category: { select: { isComingSoon: true } } } },
     } } },
@@ -48,7 +48,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const permanent = isWatermarkPermanent(media);
   if (wantsOriginal && permanent) return new Response(null, { status: 404, headers: { "Cache-Control": "private, no-store" } });
   const isPublic = !!project.publishedAt && project.publishedAt <= new Date()
-    && !project.isComingSoon && !media.moderationHiddenAt && project.categories.some(({ category }) => !category.isComingSoon);
+    && !project.isComingSoon && !media.moderationHiddenAt && media.videoVisibility === "public"
+    && (!media.group || media.group.visibility === "public") && project.categories.some(({ category }) => !category.isComingSoon);
   if (wantsOriginal || preview || !isPublic) {
     const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
     if (!token || !(await verifySessionToken(token))) {
@@ -117,9 +118,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       "Content-Type": "image/webp",
       // Las miniaturas cachean más tiempo (cambian poco visualmente aunque
       // se ajuste el watermark); el tamaño completo sigue con cache corto.
-      "Cache-Control": preview || !isPublic ? "private, no-store" : targetWidth
-        ? "public, max-age=3600, stale-while-revalidate=86400"
-        : "public, max-age=60, stale-while-revalidate=300",
+      "Cache-Control": preview || !isPublic ? "private, no-store" : "public, no-cache",
     },
   });
 }

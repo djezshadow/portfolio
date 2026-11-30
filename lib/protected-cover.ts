@@ -25,7 +25,7 @@ export async function protectedCover(source: string | null | undefined, owner?: 
     }
   }
   if (!source && !Object.keys(sources).length) return null;
-  return new EncryptJWT({ source, ...sources }).setProtectedHeader({ alg: "dir", enc: "A256GCM" })
+  return new EncryptJWT({ source, owner, ...sources }).setProtectedHeader({ alg: "dir", enc: "A256GCM" })
     .setAudience("public-cover").setExpirationTime("1d").encrypt(coverKey());
 }
 
@@ -34,6 +34,10 @@ export async function readProtectedCover(token: string, variant: CoverVariant = 
     audience: "public-cover", keyManagementAlgorithms: ["dir"], contentEncryptionAlgorithms: ["A256GCM"],
   });
   const asUrl = (value: unknown) => typeof value === "string" ? value : undefined;
+  if (typeof payload.owner === "string" && payload.owner.startsWith("group:")) {
+    const group = await prisma.mediaGroup.findUnique({ where: { id: payload.owner.slice(6) }, select: { visibility: true } });
+    if (group?.visibility !== "public") return null;
+  }
   return chooseCover({
     base: asUrl(payload.source), mobile: asUrl(payload.mobile),
     desktop: asUrl(payload.desktop), universal: asUrl(payload.universal),

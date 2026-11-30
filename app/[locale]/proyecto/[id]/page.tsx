@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!project) return {};
   const title = loc(project.title, project.titleEn, locale);
   const description = locOrNull(project.description, project.descriptionEn, locale) ?? undefined;
-  const poster = projectPoster(project.media, "feature");
+  const poster = projectPoster(publicProjectMedia(project.media, project.mediaGroups), "feature");
   return { title, description, openGraph: { title, description, images: poster ? [poster] : undefined } };
 }
 
@@ -46,21 +46,26 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
   const en = locale === "en";
   const [project, admin, { media: requested, album, editar }] = await Promise.all([findProject(id), isAdmin(), searchParams]);
   if (!project) notFound();
-  const visibleMedia = publicProjectMedia(project.media);
-  const albumId = typeof album === "string" && (album === "ungrouped" || project.mediaGroups.some((group) => group.id === album)) &&
-    visibleMedia.some((item) => item.groupId === (album === "ungrouped" ? null : album) && item.type === "image" && item.url) ? album : undefined;
+  const visibleMedia = publicProjectMedia(project.media, project.mediaGroups);
+  const requestedGroup = project.mediaGroups.find((group) => group.id === album);
+  const lockedAlbum = requestedGroup?.visibility === "locked";
+  const albumId = typeof album === "string" && (
+    lockedAlbum || (album === "ungrouped" || requestedGroup?.visibility === "public") &&
+      visibleMedia.some((item) => item.groupId === (album === "ungrouped" ? null : album) && item.type === "image")
+  ) ? album : undefined;
   const direct = typeof requested === "string" ? visibleMedia.find((item) => item.id === requested &&
-    (item.type === "image" ? Boolean(item.url) : item.videoVisibility === "locked" || Boolean(item.videoProvider && item.videoId))) : undefined;
+    (item.videoVisibility === "locked" || (item.type === "image" ? Boolean(item.url) : Boolean(item.videoProvider && item.videoId)))) : undefined;
   const title = loc(project.title, project.titleEn, locale);
   const role = locOrNull(project.role, project.roleEn, locale);
   const description = locOrNull(project.description, project.descriptionEn, locale);
   const behindScenes = locOrNull(project.behindScenes, project.behindScenesEn, locale);
   const category = project.categories[0]?.category;
-  const poster = projectPoster([...project.media].sort((a, b) => Number(b.isThumbnail) - Number(a.isThumbnail)), "feature");
+  const poster = projectPoster([...visibleMedia].sort((a, b) => Number(b.isThumbnail) - Number(a.isThumbnail)), "feature");
   const cover = await protectedCover(poster, `project:${id}`);
-  const groups = await Promise.all(project.mediaGroups.map(async (group) => ({
+  const groups = await Promise.all(project.mediaGroups.filter((group) => group.visibility !== "hidden").map(async (group) => ({
     id: group.id, name: loc(group.name, group.nameEn, locale),
-    coverToken: await protectedCover(group.coverImageUrl, `group:${group.id}`),
+    locked: group.visibility === "locked",
+    coverToken: group.visibility === "public" ? await protectedCover(group.coverImageUrl, `group:${group.id}`) : null,
     workDate: group.workDate?.toISOString().slice(0, 10),
     editHref: admin ? `/admin/proyectos/${id}#subcategoria-${group.id}` : undefined,
   })));

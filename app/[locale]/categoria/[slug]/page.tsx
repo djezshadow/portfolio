@@ -9,7 +9,7 @@ import { verifySessionToken, SESSION_COOKIE_NAME } from "@/lib/auth";
 import { getDictionary, type Locale } from "@/lib/i18n/dictionaries";
 import { loc, locOrNull } from "@/lib/i18n/content";
 import { getVideoThumbnail } from "@/lib/video-url";
-import { categoryProjectOrder } from "@/lib/public-projects";
+import { categoryProjectOrder, publicProjectPhotoWhere } from "@/lib/public-projects";
 import { publicProjectMedia } from "@/lib/project-video-visibility";
 import { protectedCover } from "@/lib/protected-cover";
 
@@ -37,7 +37,7 @@ export async function generateMetadata({
       projects: {
         orderBy: categoryProjectOrder,
         where: { project: { publishedAt: { lte: new Date() }, isComingSoon: false } },
-        include: { project: { include: { media: { where: { moderationHiddenAt: null } } } } },
+        include: { project: { include: { media: { where: publicProjectPhotoWhere } } } },
         take: 1,
       },
     },
@@ -55,7 +55,7 @@ export async function generateMetadata({
     locOrNull(category.metaDescription, category.metaDescriptionEn, locale) ||
     `Proyectos de ${name} filmados y editados por DJEZSHADOW.`;
   const ogMedia = category.projects[0]?.project.media.find((m) => m.type === "image");
-  const ogImage = ogMedia && (ogMedia.bakedThumbUrl || `/api/media/${ogMedia.id}?w=800`);
+  const ogImage = ogMedia && `/api/media/${ogMedia.id}?w=800`;
 
   return {
     title,
@@ -118,7 +118,9 @@ export default async function CategoryPage({
       ...entry,
       project: {
         ...project,
-        media: !isAdmin && project.isComingSoon ? [] : publicProjectMedia(project.media).map((media) => ({
+        mediaGroups: project.mediaGroups.filter((group) => group.visibility !== "hidden").map((group) =>
+          group.visibility === "locked" ? { ...group, coverImageUrl: null } : group),
+        media: !isAdmin && project.isComingSoon ? [] : publicProjectMedia(project.media, project.mediaGroups).map((media) => ({
           ...media,
           url: media.type === "image" && media.url ? `/api/media/${media.id}` : "",
         })),
@@ -126,16 +128,16 @@ export default async function CategoryPage({
     })),
   };
   const coverTokens = Object.fromEntries(await Promise.all(publicMediaCategory.projects.map(async ({ project }) => {
-    const available = project.media.filter((item) => item.type !== "video" || item.videoVisibility === "public");
+    const available = project.media.filter((item) => item.videoVisibility === "public");
     const media = available.find((item) => item.isThumbnail) ?? available[0];
     const source = media?.type === "image" && media.url
-      ? media.bakedThumbUrl ?? `/api/project-cover/${media.id}?size=card`
+      ? `/api/project-cover/${media.id}?size=card`
       : media?.videoProvider && media.videoId ? getVideoThumbnail(media.videoProvider, media.videoId) : null;
     return [project.id, await protectedCover(source, `project:${project.id}`)];
   })));
   const groupCoverTokens = Object.fromEntries(await Promise.all(
     publicMediaCategory.projects.flatMap(({ project }) => project.mediaGroups.map(async (group) =>
-      [group.id, await protectedCover(group.coverImageUrl, `group:${group.id}`)]
+      [group.id, group.visibility === "public" ? await protectedCover(group.coverImageUrl, `group:${group.id}`) : null]
     ))
   ));
 

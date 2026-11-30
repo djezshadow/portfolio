@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { projectCoverSelect, projectPoster, publicProjectWhere } from "@/lib/public-projects";
+import { projectCoverSelect, projectPoster, publicProjectWhere, visibleProjectMediaWhere } from "@/lib/public-projects";
 
 export type AutoSourceType = "project" | "category" | "instagram";
 
@@ -39,7 +39,7 @@ export async function getAutoCandidates(): Promise<AutoCandidate[]> {
         // Portada si está marcada, si no la primera imagen — mismo
         // criterio que se usa en el resto del sitio para elegir la
         // miniatura de un proyecto.
-        media: { where: { moderationHiddenAt: null }, select: projectCoverSelect, orderBy: [{ isThumbnail: "desc" }, { order: "asc" }], take: 1 },
+        media: { where: { ...visibleProjectMediaWhere, videoVisibility: "public" }, select: projectCoverSelect, orderBy: [{ isThumbnail: "desc" }, { order: "asc" }], take: 1 },
       },
     }),
     prisma.category.findMany({

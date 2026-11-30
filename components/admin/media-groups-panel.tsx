@@ -5,8 +5,17 @@ import { CoverVariantsEditor } from "./cover-variants-editor";
 import { useState } from "react";
 import { compressImageForUpload } from "@/lib/compress-image";
 import { ReorderButtons } from "./reorder-buttons";
+import { projectVideoVisibilities } from "@/lib/project-video-visibility";
 
-type Group = { id: string; name: string; nameEn: string | null; coverImageUrl: string | null; workDate: Date | null };
+type Group = { id: string; name: string; nameEn: string | null; coverImageUrl: string | null; workDate: Date | null; visibility: string };
+
+function GroupVisibility({ value = "public" }: { value?: string }) {
+  return <label className="flex items-center gap-2 text-xs">Visibilidad
+    <select name="visibility" defaultValue={value} className="rounded-lg border border-[var(--glass-border)] bg-transparent px-2 py-1">
+      {Object.entries(projectVideoVisibilities).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+    </select>
+  </label>;
+}
 type OtherProject = { id: string; title: string };
 
 export function MediaGroupsPanel({
@@ -76,6 +85,7 @@ export function MediaGroupsPanel({
                       <input type="date" name="workDate" defaultValue={g.workDate?.toISOString().slice(0, 10)}
                         className="rounded-lg border border-[var(--glass-border)] bg-transparent px-2 py-1" />
                     </label>
+                    <GroupVisibility value={g.visibility} />
                     <button
                       type="submit"
                       data-cursor="magnetic"
@@ -192,6 +202,7 @@ export function MediaGroupsPanel({
           />
           <label className="flex items-center gap-2 text-xs">Fecha del subálbum (opcional)
             <input type="date" name="workDate" className="rounded-lg border border-[var(--glass-border)] bg-transparent px-2 py-1" />
+            <GroupVisibility />
           </label>
           <button
             type="submit"

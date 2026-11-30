@@ -37,5 +37,6 @@ export async function getPhotoModerator() {
 }
 
 export function moderatablePhoto() {
-  return { type: "image" as const, project: publicProjectWhere() };
+  return { type: "image" as const, videoVisibility: "public", project: publicProjectWhere(),
+    OR: [{ groupId: null }, { group: { visibility: "public" } }] };
 }

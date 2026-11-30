@@ -108,7 +108,7 @@ export function CategoryView({
             const dateLabel = project.workDate ? formatWorkDate(project.workDate, locale)
               : formatDateRange(project.dateStart, project.dateEnd, project.isOngoing, locale);
             const extraCount = project.media.length - 1;
-            const coverCandidates = project.media.filter((item) => item.type !== "video" || item.videoVisibility === "public");
+            const coverCandidates = project.media.filter((item) => item.videoVisibility === "public");
             const coverMedia = coverCandidates.find((m) => m.isThumbnail) ?? coverCandidates[0];
             const cover = coverTokens[project.id];
 
@@ -200,6 +200,7 @@ export function CategoryView({
               id: g.id,
               name: loc(g.name, g.nameEn, locale),
               coverToken: groupCoverTokens[g.id],
+              locked: g.visibility === "locked",
               workDate: g.workDate ? new Date(g.workDate).toISOString().slice(0, 10) : undefined,
               editHref: isPreview ? `/admin/proyectos/${openProject.id}#subcategoria-${g.id}` : undefined,
             })),

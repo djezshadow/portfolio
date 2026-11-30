@@ -45,7 +45,7 @@ type MediaItem = {
   alt?: string;
 };
 
-type MediaGroupInfo = { id: string; name: string; coverToken?: string | null; workDate?: string; editHref?: string };
+type MediaGroupInfo = { id: string; name: string; coverToken?: string | null; workDate?: string; editHref?: string; locked?: boolean };
 const scrollLocks = new Set<symbol>();
 
 type LightboxProject = {
@@ -163,8 +163,8 @@ export function ProjectLightbox({
   const showingPicker = activeGroupId === null;
 
   function renderMedia(item: MediaItem | undefined, active = true) {
-    if (item?.type === "video" && item.videoVisibility === "locked") {
-      return <div className="h-full p-2 sm:p-6"><LockedProjectVideo en={en} inViewer /></div>;
+    if (item?.videoVisibility === "locked") {
+      return <div className="h-full p-2 sm:p-6"><LockedProjectVideo en={en} kind={item.type === "image" ? "photo" : "video"} inViewer /></div>;
     }
     return item?.type === "video" && item.videoProvider && item.videoId ? (
       <div className="flex h-full w-full items-center justify-center p-2 [container-type:size] sm:p-6">
@@ -352,7 +352,7 @@ export function ProjectLightbox({
                   {media.length > 1 ? `${index + 1} / ${media.length}` : !media.length ? (en ? "No more photos" : "No quedan fotos") : ""}
                 </span>
               ))}
-            {!showingPicker && project.editHref && current?.type === "image" && (
+            {!showingPicker && project.editHref && current?.type === "image" && current.videoVisibility !== "locked" && (
               <LightboxPhotoActions key={current.id} id={current.id} fullscreen={zoomed} onDone={(id) => {
                 setRemovedIds((previous) => [...previous, id]);
                 setIndex((previous) => Math.min(previous, Math.max(0, media.length - 2)));
@@ -378,10 +378,15 @@ export function ProjectLightbox({
               </div>
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
                 {groups.map((g) => {
+                  if (g.locked) return <div key={g.id} className="relative min-w-0">
+                    <LockedProjectVideo en={en} kind="album" />
+                    <p className="mt-2 text-sm">{g.name}</p>
+                    {g.editHref && <AdminEditLink href={g.editHref} label={`Editar subcategoría: ${g.name}`} />}
+                  </div>;
                   const groupMediaList = project.media.filter((m) => m.groupId === g.id);
+                  const firstPhoto = groupMediaList.find((m) => m.type === "image" && m.videoVisibility !== "locked");
                   const fallbackCover =
-                    groupMediaList.find((m) => m.type === "image")?.bakedThumbUrl ||
-                    (groupMediaList[0] ? `/api/media/${groupMediaList[0].id}?w=800` : null);
+                    firstPhoto?.bakedThumbUrl || (firstPhoto ? `/api/media/${firstPhoto.id}?w=800` : null);
                   return (
                     <div key={g.id} className="relative min-w-0">
                     <button
@@ -508,7 +513,10 @@ export function ProjectLightbox({
                         className="relative h-12 w-16 shrink-0 overflow-hidden rounded-md"
                         style={{ outline: i === index ? "2px solid var(--accent)" : "none" }}
                       >
-                        {m.type === "image" ? (
+                        {m.videoVisibility === "locked" ? (
+                          <span className="grid h-full w-full place-items-center bg-black/55 text-white"
+                            aria-label={en ? "Coming soon" : "Próximamente"}>🔒</span>
+                        ) : m.type === "image" ? (
                           <Image
                             src={m.bakedThumbUrl || `/api/media/${m.id}?w=160`}
                             alt=""
@@ -518,9 +526,6 @@ export function ProjectLightbox({
                             loading="lazy"
                             unoptimized
                           />
-                        ) : m.videoVisibility === "locked" ? (
-                          <span className="grid h-full w-full place-items-center bg-black/55 text-white"
-                            aria-label={en ? "Coming soon" : "Próximamente"}>🔒</span>
                         ) : m.videoProvider && m.videoId && getVideoThumbnail(m.videoProvider, m.videoId) ? (
                           <div className="relative h-full w-full bg-black">
                             <Image

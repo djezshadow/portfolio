@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSiteSettings } from "@/lib/site-settings";
-import { publicProjectWhere } from "@/lib/public-projects";
+import { publicProjectPhotoWhere, publicProjectWhere } from "@/lib/public-projects";
 
 export const dynamic = "force-dynamic";
 
@@ -24,8 +24,8 @@ export async function GET(request: Request) {
 
   const candidates = await prisma.media.findMany({
     where: {
-      type: "image",
-      moderationHiddenAt: null,
+      ...publicProjectPhotoWhere,
+      AND: [{
       OR: [
         { exifCamera: { not: null } },
         { exifAperture: { not: null } },
@@ -33,6 +33,7 @@ export async function GET(request: Request) {
         { exifIso: { not: null } },
         { exifFps: { not: null } },
       ],
+      }],
       project: publicProjectWhere(),
     },
     select: {

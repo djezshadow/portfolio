@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getPhotoModerator } from "@/lib/photo-moderator";
+import { getPhotoModerator, moderatablePhoto } from "@/lib/photo-moderator";
 import { prisma } from "@/lib/prisma";
 import { publicProjectWhere } from "@/lib/public-projects";
 import { SubmitButton } from "@/components/admin/submit-button";
@@ -21,9 +21,9 @@ export default async function ModeratorPage({ searchParams }: { searchParams: Pr
   }
 
   const galleries = await prisma.project.findMany({
-    where: { ...publicProjectWhere(), media: { some: { type: "image" } } },
+    where: { ...publicProjectWhere(), media: { some: moderatablePhoto() } },
     orderBy: [{ title: "asc" }, { id: "asc" }],
-    select: { id: true, title: true, _count: { select: { media: { where: { type: "image" } } } } },
+    select: { id: true, title: true, _count: { select: { media: { where: moderatablePhoto() } } } },
   });
   return <>
     <header className="flex flex-wrap items-center justify-between gap-3">

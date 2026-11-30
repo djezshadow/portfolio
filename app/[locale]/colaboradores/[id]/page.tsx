@@ -26,6 +26,7 @@ export default async function CollaboratorWork({ params }: { params: Promise<{ l
           ...workCardSelect,
           workDate: true,
           media: {
+            where: workCardSelect.media.where,
             select: { ...workCardSelect.media.select, groupId: true, videoTitle: true, videoTitleEn: true, workDate: true, videoVertical: true },
             orderBy: [{ order: "asc" }, { id: "asc" }],
           },

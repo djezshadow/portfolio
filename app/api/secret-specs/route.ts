@@ -14,7 +14,7 @@ export async function GET() {
   const now = new Date();
   const [cameraRows, settings] = await Promise.all([
     prisma.media.findMany({
-      where: { exifCamera: { not: null }, project: { publishedAt: { not: null, lte: now } } },
+      where: { moderationHiddenAt: null, exifCamera: { not: null }, project: { publishedAt: { not: null, lte: now } } },
       select: { exifCamera: true },
       distinct: ["exifCamera"],
     }),

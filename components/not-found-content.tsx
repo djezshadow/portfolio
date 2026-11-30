@@ -20,7 +20,7 @@ export function NotFoundContent({ settings, imageLayout, home, locale, code = "4
       <span className="mb-4 font-mono text-xs text-accent">{code === "503" ? "503 · DJEZSHADOW" : "404 — SC-∅∅"}</span>
       {settings?.notFoundImageUrl && <div className="mb-6 max-w-full overflow-hidden rounded-2xl"
         style={{ width: `${imageLayout.width}%`, aspectRatio: notFoundImageFormats[imageLayout.format].ratio }}>
-        <img src={settings.notFoundImageUrl} alt="" className="block h-full w-full object-cover"
+        <img src={settings.notFoundImageUrl} alt="" className={`block h-full w-full ${imageLayout.zoom < 100 ? "object-contain" : "object-cover"}`}
           style={{ objectPosition: position, transformOrigin: position, transform: `scale(${imageLayout.zoom / 100})` }} />
       </div>}
       <h1 className="mb-4 break-words font-display text-3xl @md:text-5xl">{title}</h1>

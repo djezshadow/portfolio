@@ -43,7 +43,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
   const { project } = media;
   const isPublic = !!project.publishedAt && project.publishedAt <= new Date()
-    && !project.isComingSoon && project.categories.some(({ category }) => !category.isComingSoon);
+    && !project.isComingSoon && !media.moderationHiddenAt && project.categories.some(({ category }) => !category.isComingSoon);
   if (wantsOriginal || !isPublic) {
     const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
     if (!token || !(await verifySessionToken(token))) {

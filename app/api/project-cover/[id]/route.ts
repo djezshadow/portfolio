@@ -5,7 +5,7 @@ import { publicProjectWhere } from "@/lib/public-projects";
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const image = await prisma.media.findFirst({
-    where: { id, type: "image", project: publicProjectWhere() },
+    where: { id, type: "image", moderationHiddenAt: null, project: publicProjectWhere() },
     select: { url: true },
   });
   if (!image?.url) return new Response(null, { status: 404 });

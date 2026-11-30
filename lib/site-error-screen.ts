@@ -70,7 +70,7 @@ export function siteErrorResponse(settings: Settings | null, locale: "es" | "en"
     </style></head><body><main><article>
     <span class="mark">${status} · DJEZSHADOW</span>
     ${source ? `<figure style="width:${layout.width}%;aspect-ratio:${notFoundImageFormats[layout.format].ratio}"><img src="${escape(source)}" alt=""
-      style="object-position:${layout.x}% ${layout.y}%;transform-origin:${layout.x}% ${layout.y}%;transform:scale(${layout.zoom / 100})"></figure>` : ""}
+      style="object-fit:${layout.zoom < 100 ? "contain" : "cover"};object-position:${layout.x}% ${layout.y}%;transform-origin:${layout.x}% ${layout.y}%;transform:scale(${layout.zoom / 100})"></figure>` : ""}
     <h1>${escape(title)}</h1><p>${escape(message)}</p>
     ${maintenance ? `<nav aria-label="${en ? "Display preferences" : "Preferencias de pantalla"}">
       <a hreflang="${en ? "es" : "en"}" href="/${en ? "es" : "en"}${theme === "auto" ? "" : `?tema=${theme}`}">${en ? "ES" : "EN"}</a>

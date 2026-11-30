@@ -25,6 +25,7 @@ export async function GET(request: Request) {
   const candidates = await prisma.media.findMany({
     where: {
       type: "image",
+      moderationHiddenAt: null,
       OR: [
         { exifCamera: { not: null } },
         { exifAperture: { not: null } },

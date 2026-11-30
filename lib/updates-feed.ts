@@ -39,7 +39,7 @@ export async function getAutoCandidates(): Promise<AutoCandidate[]> {
         // Portada si está marcada, si no la primera imagen — mismo
         // criterio que se usa en el resto del sitio para elegir la
         // miniatura de un proyecto.
-        media: { select: projectCoverSelect, orderBy: [{ isThumbnail: "desc" }, { order: "asc" }], take: 1 },
+        media: { where: { moderationHiddenAt: null }, select: projectCoverSelect, orderBy: [{ isThumbnail: "desc" }, { order: "asc" }], take: 1 },
       },
     }),
     prisma.category.findMany({

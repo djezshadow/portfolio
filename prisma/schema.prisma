@@ -33,6 +33,28 @@ model PrivatePhoto {
   @@index([albumId, createdAt])
 }
 
+model PhotoModerator {
+  id        String   @id @default(cuid())
+  username  String   @unique
+  password  String
+  sessions  PhotoModeratorSession[]
+}
+
+model PhotoModeratorSession {
+  tokenHash String   @id
+  expiresAt DateTime
+  moderatorId String
+  moderator PhotoModerator @relation(fields: [moderatorId], references: [id], onDelete: Cascade)
+
+  @@index([moderatorId])
+}
+
+model PhotoModeratorLoginLimit {
+  key       String @id
+  count     Int
+  window   Int
+}
+
 model PrivateAlbumAttempt {
   albumId String
   album   PrivateAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
@@ -280,6 +302,8 @@ model Media {
   videoProvider VideoProvider?
   videoVertical Boolean?
   videoVisibility String @default("public")
+  moderationHiddenAt DateTime?
+  moderationHiddenBy String?
   videoTitle String?
   videoTitleEn String?
   workDate DateTime? @db.Date

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { compressImageForUpload } from "@/lib/compress-image";
-import { notFoundImageFormats, readNotFoundImageLayout, defaultNotFoundImageLayout } from "@/lib/not-found-design";
+import { notFoundImageFormats, readNotFoundImageLayout, defaultNotFoundImageLayout, maintenanceMinImageZoom } from "@/lib/not-found-design";
 import { NotFoundContent, notFoundHomeClass } from "../not-found-content";
 
 const textFields = [
@@ -100,10 +100,11 @@ export function NotFoundForm({ action, initial, code = "404" }: {
       <div className="grid gap-3 sm:grid-cols-2">
         {imageControls.map(([name, label, min, max]) => <label key={name} className="text-xs">
           {label} · {layout[name]} %
-          <input type="range" name={name} min={min} max={max} value={layout[name]} className="block w-full accent-[var(--accent)]"
+          <input type="range" name={name} min={code === "503" && name === "zoom" ? maintenanceMinImageZoom : min} max={max} value={layout[name]} className="block w-full accent-[var(--accent)]"
             onChange={(event) => setLayout({ ...layout, [name]: Number(event.target.value) })} />
         </label>)}
       </div>
+      {code === "503" && <p className="text-xs text-[var(--ink-muted)]">Por debajo de 100 %, el GIF o la imagen se ajustan completos dentro del marco.</p>}
       <div className="flex flex-wrap items-center gap-3">
         <button className="min-h-10 rounded-full bg-[var(--accent)] px-5 text-xs text-[var(--bg)]">{busy ? "Guardando…" : "Guardar"}</button>
         <button type="button" className="min-h-10 text-xs underline" onClick={() => setLayout(defaultNotFoundImageLayout)}>Restablecer imagen</button>

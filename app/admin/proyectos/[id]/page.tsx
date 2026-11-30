@@ -273,7 +273,7 @@ export default async function EditProjectPage({ params }: { params: Promise<{ id
               updateMediaAlt={updateMediaAlt}
             />
             <p className="font-mono text-[10px] text-[var(--ink-muted)]">
-              Marcá el check sobre una foto/video para borrarla al guardar.
+                «Ocultar foto» se aplica al instante. «Borrar al guardar» elimina el archivo cuando guardás el proyecto.
             </p>
           </div>
         )}

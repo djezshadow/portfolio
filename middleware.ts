@@ -37,6 +37,8 @@ export async function middleware(req: NextRequest) {
   }
   if (pathname === "/api" || pathname.startsWith("/api/") || pathname === "/sitemap.xml") return NextResponse.next();
 
+  if (pathname === "/moderator" || pathname.startsWith("/moderator/")) return NextResponse.next();
+
   // --- Sitio público: fuerza prefijo /es o /en ---
   const locale = locales.find(
     (l) => pathname === `/${l}` || pathname.startsWith(`/${l}/`)

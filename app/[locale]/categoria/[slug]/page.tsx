@@ -37,7 +37,7 @@ export async function generateMetadata({
       projects: {
         orderBy: categoryProjectOrder,
         where: { project: { publishedAt: { lte: new Date() }, isComingSoon: false } },
-        include: { project: { include: { media: true } } },
+        include: { project: { include: { media: { where: { moderationHiddenAt: null } } } } },
         take: 1,
       },
     },

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Image from "next/image";
 import { WatermarkOverrideForm } from "./watermark-override-form";
 import { ExifForm } from "./exif-form";
@@ -9,6 +9,7 @@ import { ReorderButtons } from "./reorder-buttons";
 import { getVideoThumbnail } from "@/lib/video-url";
 import { projectVideoVisibilities } from "@/lib/project-video-visibility";
 import { isWorkDate } from "@/lib/work-date";
+import { setAdminPhotoHidden } from "@/app/admin/moderadores/actions";
 
 type MediaItem = {
   id: string;
@@ -18,6 +19,7 @@ type MediaItem = {
   videoId: string | null;
   videoVertical: boolean | null;
   videoVisibility: string;
+  moderationHiddenAt: Date | null;
   videoTitle: string | null;
   videoTitleEn: string | null;
   workDate: Date | null;
@@ -73,6 +75,8 @@ export function MediaGrid({
   useEffect(() => setOrder(media), [media]);
   const [dragId, setDragId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
+  const [changingVisibility, startVisibilityChange] = useTransition();
+  const [visibilityError, setVisibilityError] = useState("");
 
   function handleDrop(targetId: string) {
     if (!dragId || dragId === targetId) {
@@ -121,10 +125,12 @@ export function MediaGrid({
           </label>
         <p className="w-full text-[var(--ink-muted)]">Los cambios se aplican al guardar el proyecto.</p>
       </fieldset>}
+      {visibilityError && <p role="alert" className="text-sm text-red-500">{visibilityError}</p>}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
       {order.map((m, mi) => (
         <div
           key={m.id}
+          id={`foto-${m.id}`}
           draggable
           onDragStart={() => setDragId(m.id)}
           onDragOver={(e) => {
@@ -140,7 +146,7 @@ export function MediaGrid({
             setDragId(null);
             setOverId(null);
           }}
-          className={`space-y-1.5 rounded-xl transition-opacity ${dragId === m.id ? "cursor-grabbing opacity-40" : "cursor-grab"} ${
+          className={`scroll-mt-28 space-y-1.5 rounded-xl transition-opacity ${dragId === m.id ? "cursor-grabbing opacity-40" : "cursor-grab"} ${
             overId === m.id && dragId && dragId !== m.id ? "ring-2 ring-[var(--accent)]" : ""
           }`}
         >
@@ -157,7 +163,7 @@ export function MediaGrid({
               onChange={(event) => setSelection((ids) => event.target.checked ? [...ids, m.id] : ids.filter((id) => id !== m.id))} />
             Seleccionar
           </label>
-          <label className="relative block cursor-pointer">
+          <div className="relative block">
             {m.type === "image" ? (
               <Image
                 src={m.url}
@@ -176,10 +182,24 @@ export function MediaGrid({
                   className="absolute inset-0 h-full w-full object-contain bg-black/60" />}
               </div>
             )}
-            <span className="absolute inset-0 flex items-end justify-end rounded-xl bg-black/0 p-1 transition-colors hover:bg-black/40">
+          </div>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+            {m.type === "image" && <button type="button" disabled={changingVisibility} className="min-h-9 underline disabled:opacity-50"
+              onClick={() => {
+                setVisibilityError("");
+                startVisibilityChange(async () => {
+                  try {
+                    await setAdminPhotoHidden(m.id, !m.moderationHiddenAt);
+                  } catch {
+                    setVisibilityError("No se pudo cambiar la visibilidad de la foto. Probá de nuevo.");
+                  }
+                });
+              }}>{m.moderationHiddenAt ? "Restaurar foto oculta" : "Ocultar foto"}</button>}
+            <label className="flex min-h-9 cursor-pointer items-center gap-1">
               <input type="checkbox" name="deleteMedia" value={m.id} className="accent-red-500" />
-            </span>
-          </label>
+              Borrar al guardar
+            </label>
+          </div>
           {mediaGroups.length > 0 && (
             <select
               name={`mediaGroup:${m.id}`}

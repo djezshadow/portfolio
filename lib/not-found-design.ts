@@ -33,6 +33,7 @@ export function getNotFoundCopy(settings: NotFoundCopySettings | null) {
 }
 
 export const defaultNotFoundImageLayout: NotFoundImageLayout = { format: "landscape", width: 70, zoom: 100, x: 50, y: 50 };
+export const maintenanceMinImageZoom = 20;
 
 export function readNotFoundImageLayout(input: unknown): NotFoundImageLayout {
   if (!input || typeof input !== "object") return defaultNotFoundImageLayout;
@@ -45,7 +46,7 @@ export function readNotFoundImageLayout(input: unknown): NotFoundImageLayout {
   return {
     format: typeof values.format === "string" && Object.hasOwn(notFoundImageFormats, values.format)
       ? values.format : defaultNotFoundImageLayout.format,
-    width: readNumber("width", 40, 100), zoom: readNumber("zoom", 100, 250),
+    width: readNumber("width", 40, 100), zoom: readNumber("zoom", maintenanceMinImageZoom, 250),
     x: readNumber("x", 0, 100), y: readNumber("y", 0, 100),
   };
 }

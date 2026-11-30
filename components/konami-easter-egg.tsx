@@ -23,7 +23,6 @@ const SAVE_DISPLAY_MS = 6_000;
 const FILE_GUIDE_DELAY_MS = 8_000;
 const FILE_GUIDE_DURATION_MS = 4_000;
 const MOBILE_FILE_CLASS = "hidden max-md:block [@media(pointer:coarse)]:block";
-const SAVE_UNLOCK_KEY = "djezshadow:konami-save-unlocked";
 const ANCHOR_HOLD_MS = 300;
 const ANCHOR_DRIFT_PX = 24;
 
@@ -87,22 +86,11 @@ export function KonamiEasterEgg({ locale, soundUrl }: { locale: string; soundUrl
     };
   }, [fileGuideRequestedAt, saveStatus]);
 
-  useEffect(() => {
-    try {
-      const status = localStorage.getItem(SAVE_UNLOCK_KEY);
-      if (status === "saved") setSaveStatus("saved");
-      else if (status === "yes") setSaveStatus("ready");
-    } catch {
-      // El atajo sigue disponible durante esta visita.
-    }
-  }, []);
-
   const saveProject = useCallback(() => {
     setSavedAt(new Date());
     setSaveStatus("saved");
     setShowFileGuide(false);
     setFileGuideRequestedAt(null);
-    try { localStorage.setItem(SAVE_UNLOCK_KEY, "saved"); } catch { /* Disponible durante esta visita. */ }
   }, []);
 
   useEffect(() => {
@@ -136,7 +124,6 @@ export function KonamiEasterEgg({ locale, soundUrl }: { locale: string; soundUrl
         const data = await res.json();
         if (disposed) return;
         setSaveStatus("ready");
-        try { localStorage.setItem(SAVE_UNLOCK_KEY, "yes"); } catch { /* Disponible durante esta visita. */ }
         if (data.alreadySeen) return;
 
         const custom = isEn ? data.messageEn : data.message;

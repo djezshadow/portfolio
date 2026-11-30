@@ -5,6 +5,7 @@ import bcrypt from "bcryptjs";
 import { headers } from "next/headers";
 import { grantAlbum } from "@/lib/private-albums";
 import { prisma } from "@/lib/prisma";
+import { privateAlbumGallerySelect } from "@/lib/private-album-gallery";
 
 export async function unlockAlbum(id: string, data: FormData) {
   const password = String(data.get("password") ?? "");
@@ -26,11 +27,11 @@ export async function unlockAlbum(id: string, data: FormData) {
   if (attempt.count > 10) return { error: "limited" } as const;
   if (!(await bcrypt.compare(password, album.passwordHash))) return { error: "incorrect" } as const;
   await prisma.privateAlbumAttempt.deleteMany({ where: { albumId: id, visitor, window } });
-  const photos = await prisma.privatePhoto.findMany({
-    where: { albumId: id, album: { accessVersion: album.accessVersion } },
-    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-    select: { id: true, alt: true },
+  const gallery = await prisma.privateAlbum.findUnique({
+    where: { id, accessVersion: album.accessVersion },
+    select: privateAlbumGallerySelect,
   });
+  if (!gallery) return { error: "incorrect" } as const;
   const token = await grantAlbum(id, album.accessVersion);
-  return { photos, token } as const;
+  return { ...gallery, token } as const;
 }

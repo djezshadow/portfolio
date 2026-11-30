@@ -6,16 +6,28 @@ import { AlbumForm } from "./forms";
 import { AlbumWatermarkEditor } from "./watermark-editor";
 import { AlbumWebpReducer } from "@/components/admin/album-webp-reducer";
 import { getSiteSettings } from "@/lib/site-settings";
-import { changeAlbumPassword, createAlbum, deleteAlbum, deleteAlbumPhoto, uploadAlbumPhoto } from "./actions";
+import { changeAlbumPassword, createAlbum, createAlbumGroup, deleteAlbum, deleteAlbumGroup, deleteAlbumPhoto, moveAlbumPhoto, renameAlbumGroup, uploadAlbumPhoto } from "./actions";
 
 const input = "glass rounded-lg px-3 py-2";
+
+function AlbumGroupSelect({ groups, selected }: { groups: { id: string; name: string }[]; selected?: string | null }) {
+  return <label className="space-y-1 text-sm">
+    <span className="block">Subálbum</span>
+    <select name="groupId" defaultValue={selected ?? ""} className={`${input} w-full`}>
+      <option value="">Sin subálbum</option>
+      {groups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
+    </select>
+  </label>;
+}
 
 export default async function AdminPrivateAlbums() {
   if (!(await isAdmin())) redirect("/admin/login");
   const [albums, settings] = await Promise.all([prisma.privateAlbum.findMany({
     orderBy: { name: "asc" },
-    select: { id: true, name: true, photos: {
-      select: { id: true, alt: true, watermarkX: true, watermarkY: true },
+    select: { id: true, name: true, groups: {
+      select: { id: true, name: true }, orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    }, photos: {
+      select: { id: true, alt: true, watermarkX: true, watermarkY: true, groupId: true },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     } },
   }), getSiteSettings()]);
@@ -36,7 +48,22 @@ export default async function AdminPrivateAlbums() {
       <AlbumForm action={changeAlbumPassword.bind(null, album.id)} label="Cambiar contraseña">
         <input className={input} name="password" type="password" aria-label="Nueva contraseña" placeholder="Nueva contraseña" required minLength={8} maxLength={72} autoComplete="new-password" />
       </AlbumForm>
+      <section className="space-y-3 rounded-xl border border-[var(--glass-border)] p-4">
+        <h3 className="font-display text-xl">Subálbumes</h3>
+        <p className="text-sm">Todos usan la contraseña de {album.name}.</p>
+        <AlbumForm action={createAlbumGroup.bind(null, album.id)} label="Crear subálbum">
+          <input className={input} name="name" aria-label="Nombre del subálbum" placeholder="Nombre del subálbum" required maxLength={100} />
+        </AlbumForm>
+        {album.groups.map((group) => <div key={group.id} className="flex flex-wrap items-center gap-2">
+          <AlbumForm action={renameAlbumGroup.bind(null, group.id)} label="Renombrar">
+            <input key={group.name} className={input} name="name" aria-label={`Nombre de ${group.name}`} defaultValue={group.name} required maxLength={100} />
+          </AlbumForm>
+          <AlbumForm action={deleteAlbumGroup.bind(null, group.id)} label="Quitar subálbum"
+            confirmMessage="¿Quitar este subálbum? Sus fotos quedarán en «Fotos sin subálbum»." />
+        </div>)}
+      </section>
       <AlbumForm action={uploadAlbumPhoto.bind(null, album.id)} label="Subir fotos como WebP" photo>
+        {album.groups.length > 0 && <AlbumGroupSelect groups={album.groups} />}
         <input name="photo" type="file" accept="image/*" aria-label="Fotos" required multiple />
         <input className={input} name="alt" aria-label="Descripción para las fotos" placeholder="Descripción opcional" maxLength={160} />
       </AlbumForm>
@@ -45,6 +72,9 @@ export default async function AdminPrivateAlbums() {
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         {album.photos.map((photo) => <div key={photo.id} className="space-y-2">
           <img src={`/api/album-photo/${photo.id}?thumb=1`} loading="lazy" alt={photo.alt} className="aspect-video w-full rounded-lg object-cover" />
+          {album.groups.length > 0 && <AlbumForm action={moveAlbumPhoto.bind(null, album.id, photo.id)} label="Mover foto">
+            <AlbumGroupSelect key={photo.groupId ?? "ungrouped"} groups={album.groups} selected={photo.groupId} />
+          </AlbumForm>}
           <AlbumForm action={deleteAlbumPhoto.bind(null, photo.id)} label="Eliminar foto" confirmMessage="¿Eliminar esta foto del álbum?" />
         </div>)}
       </div>

@@ -1,35 +1,77 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { WatermarkCanvas } from "./watermark-canvas";
-import { watermarkPresetPoint, type WatermarkPoint } from "@/lib/watermark-point";
+import { watermarkPoint, watermarkPresetPoint, type WatermarkPoint } from "@/lib/watermark-point";
 
-/**
- * OJO: esto vive DENTRO de la grilla de fotos, que a su vez está dentro
- * del <form> principal de "Guardar cambios" del proyecto (para que
- * portada/subcategoría/borrar sigan viajando en ese mismo submit). Un
- * <form> anidado adentro de otro <form> es HTML inválido y el navegador
- * lo ignora/aplana — por eso NO se usa <form action={...}> acá, sino un
- * botón suelto que arma el FormData a mano y llama la server action
- * directo por código.
- */
-export function WatermarkOverrideForm({
-  mediaId,
-  action,
-  initialPosition,
-  initialOpacity,
-  watermarkEnabled,
-  initialPoint,
-}: {
-  mediaId: string;
-  action: (mediaId: string, formData: FormData) => Promise<{ ok: boolean; message: string }>;
+import { isWatermarkPermanent } from "@/lib/watermark-source";
+
+type WatermarkPhoto = {
+  id: string;
+  url: string;
+  bakedFullUrl: string | null;
   watermarkEnabled: boolean;
-  initialPoint: WatermarkPoint | null;
-  initialPosition: string | null;
-  initialOpacity: number | null;
+  watermarkX: number | null;
+  watermarkY: number | null;
+  watermarkPositionOverride: string | null;
+  watermarkOpacityOverride: number | null;
+};
+
+type SaveWatermark = (id: string, data: FormData) => Promise<{ ok: boolean; message: string }>;
+
+export function WatermarkOverrideForm({ photos, mediaId, action, onNavigate, onClose }: {
+  photos: WatermarkPhoto[];
+  mediaId: string;
+  action: SaveWatermark;
+  onNavigate: (id: string) => void;
+  onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [open, setOpen] = useState(false);
+  const index = photos.findIndex(({ id }) => id === mediaId);
+  const photo = photos[index];
+  const editable = (item: WatermarkPhoto) => !isWatermarkPermanent(item);
+  const previous = photos.slice(0, Math.max(0, index)).reverse().find(editable);
+  const next = photos.slice(index + 1).find(editable);
+
+  useLayoutEffect(() => {
+    const element = dialog.current;
+    if (element && !element.open) element.showModal();
+  }, []);
+
+  return <dialog ref={dialog} onClose={onClose} aria-label="Editor de marca de agua"
+    className="m-auto max-h-[94dvh] w-[min(96vw,64rem)] space-y-3 overflow-y-auto rounded-xl bg-neutral-950 p-4 text-white backdrop:bg-black/75">
+    <header className="flex items-center justify-between gap-3">
+      <h2 className="font-display text-xl">Marca de agua de la foto</h2>
+      <button type="button" autoFocus onClick={() => dialog.current?.close()} className="min-h-11 rounded-full border border-white/25 px-4">Cerrar</button>
+    </header>
+    {photo && editable(photo) ? <PhotoWatermarkFields key={photo.id} photo={photo} action={action}
+      index={index} count={photos.length} previous={previous?.id} next={next?.id} onNavigate={onNavigate} />
+      : <>
+        <PhotoNavigation index={index} count={photos.length} previous={previous?.id} next={next?.id} onNavigate={onNavigate} />
+        <p role="status">{photo ? "Marca de agua permanente · sin original editable" : "La foto ya no está en el proyecto."}</p>
+      </>}
+  </dialog>;
+}
+
+function PhotoNavigation({ index, count, previous, next, disabled, onNavigate }: {
+  index: number; count: number; previous?: string; next?: string; disabled?: boolean; onNavigate: (id: string) => void;
+}) {
+  const button = "min-h-11 rounded-full border border-white/25 px-4 disabled:opacity-40";
+  return <nav className="flex flex-wrap items-center justify-between gap-2" aria-label="Fotos del proyecto">
+    <button type="button" className={button} disabled={disabled || !previous}
+      onClick={() => previous && onNavigate(previous)}>← Anterior</button>
+    {index >= 0 && <span aria-live="polite">Foto {index + 1} de {count}</span>}
+    <button type="button" className={button} disabled={disabled || !next}
+      onClick={() => next && onNavigate(next)}>Siguiente →</button>
+  </nav>;
+}
+
+function PhotoWatermarkFields({ photo, action, index, count, previous, next, onNavigate }: {
+  photo: WatermarkPhoto; action: SaveWatermark; index: number; count: number;
+  previous?: string; next?: string; onNavigate: (id: string) => void;
+}) {
+  const { id: mediaId, watermarkEnabled, watermarkPositionOverride: initialPosition, watermarkOpacityOverride: initialOpacity } = photo;
+  const initialPoint = watermarkPoint(photo.watermarkX, photo.watermarkY) ?? null;
   const [useCustom, setUseCustom] = useState(Boolean(initialPosition || initialOpacity !== null || initialPoint));
   const [enabled, setEnabled] = useState(watermarkEnabled);
   const [point, setPoint] = useState(initialPoint);
@@ -41,7 +83,6 @@ export function WatermarkOverrideForm({
   const [previewQuery, setPreviewQuery] = useState("");
 
   useEffect(() => {
-    if (!open) return;
     const query = new URLSearchParams({ watermarkPreview: "1", enabled: enabled ? "1" : "0" });
     if (useCustom) {
       if (position) query.set("position", position);
@@ -53,7 +94,11 @@ export function WatermarkOverrideForm({
     }
     const timer = window.setTimeout(() => setPreviewQuery(query.toString()), 240);
     return () => window.clearTimeout(timer);
-  }, [enabled, open, opacity, point, position, useCustom]);
+  }, [enabled, opacity, point, position, useCustom]);
+
+  const formState = JSON.stringify([enabled, useCustom ? [position, opacity, point] : null, enabled && discardOriginal]);
+  const [savedState, setSavedState] = useState(formState);
+  const dirty = formState !== savedState;
 
   function moveMark(next: WatermarkPoint) {
     setPoint(next);
@@ -77,7 +122,10 @@ export function WatermarkOverrideForm({
     try {
       const response = await action(mediaId, fd);
       setResult(response);
-      if (response.ok) setDiscardOriginal(false);
+      if (response.ok) {
+        setSavedState(JSON.stringify([enabled, useCustom ? [position, opacity, point] : null, false]));
+        setDiscardOriginal(false);
+      }
     } catch {
       setResult({ ok: false, message: "No se pudo confirmar el guardado. Actualizá la página para verificar el estado." });
     } finally {
@@ -87,21 +135,15 @@ export function WatermarkOverrideForm({
 
   return (
     <>
-    <button type="button" className="min-h-10 text-xs underline" onClick={() => {
-      setOpen(true);
-      dialog.current?.showModal();
-    }}>Ajustar marca de agua</button>
-    <dialog ref={dialog} onClose={() => setOpen(false)} aria-label="Editor de marca de agua"
-      className="m-auto max-h-[94dvh] w-[min(96vw,64rem)] space-y-3 overflow-y-auto rounded-xl bg-neutral-950 p-4 text-white backdrop:bg-black/75">
-      <header className="flex items-center justify-between gap-3">
-        <h2 className="font-display text-xl">Marca de agua de la foto</h2>
-        <button type="button" autoFocus onClick={() => dialog.current?.close()} className="min-h-11 rounded-full border border-white/25 px-4">Cerrar</button>
-      </header>
+      <PhotoNavigation index={index} count={count} previous={previous} next={next} disabled={saving}
+        onNavigate={(id) => {
+          if (!dirty || window.confirm("¿Cambiar de foto sin guardar la marca de agua?")) onNavigate(id);
+        }} />
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={enabled} disabled={saving} onChange={(event) => setEnabled(event.target.checked)} />
         Aplicar marca de agua
       </label>
-      {open && previewQuery && <WatermarkCanvas src={`/api/media/${mediaId}?${previewQuery}`}
+      {previewQuery && <WatermarkCanvas src={`/api/media/${mediaId}?${previewQuery}`}
         point={(useCustom && point) || watermarkPresetPoint(useCustom ? position : "")} marker={enabled && useCustom ? point : null}
         disabled={saving || !enabled} onChange={moveMark} />}
       <label className="flex items-center gap-1 font-mono text-[9px] text-[var(--ink-muted)]">
@@ -146,7 +188,6 @@ export function WatermarkOverrideForm({
         {saving ? "Guardando…" : "Guardar marca de agua"}
       </button>
       {result && <p role={result.ok ? "status" : "alert"} className="text-xs">{result.message}</p>}
-    </dialog>
     </>
   );
 }

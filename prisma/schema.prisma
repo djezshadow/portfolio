@@ -16,6 +16,7 @@ model PrivateAlbum {
   passwordHash  String
   accessVersion String                @default(uuid())
   photos        PrivatePhoto[]
+  groups        PrivateAlbumGroup[]
   attempts      PrivateAlbumAttempt[]
 }
 
@@ -23,12 +24,26 @@ model PrivatePhoto {
   id        String       @id @default(cuid())
   albumId   String
   album     PrivateAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  groupId   String?
+  group     PrivateAlbumGroup? @relation(fields: [groupId], references: [id], onDelete: SetNull)
   bytes     Bytes
   webpQuality Int?
   watermarkX Float?
   watermarkY Float?
   alt       String       @default("")
   createdAt DateTime     @default(now())
+
+  @@index([albumId, createdAt])
+  @@index([groupId])
+}
+
+model PrivateAlbumGroup {
+  id        String @id @default(cuid())
+  albumId   String
+  album     PrivateAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  name      String
+  createdAt DateTime @default(now())
+  photos    PrivatePhoto[]
 
   @@index([albumId, createdAt])
 }

@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { PrivateGallery } from "@/components/private-gallery";
 import { unlockAlbum } from "./actions";
+import type { PrivateAlbumGallery } from "@/lib/private-album-gallery";
 
-type Access = { token: string; photos: { id: string; alt: string }[] };
+type Access = PrivateAlbumGallery & { token: string };
 
 export function AlbumAccess({ id, en }: { id: string; en: boolean }) {
   const [access, setAccess] = useState<Access | null>(null);
@@ -47,7 +48,7 @@ export function AlbumAccess({ id, en }: { id: string; en: boolean }) {
     }
   }
 
-  if (access) return <PrivateGallery photos={access.photos} en={en} token={access.token} />;
+  if (access) return <PrivateGallery photos={access.photos} groups={access.groups} en={en} token={access.token} />;
 
   return (
     <form action={submit} className="glass max-w-md space-y-4 rounded-xl p-5">

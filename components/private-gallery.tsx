@@ -3,9 +3,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PrivateAlbumPhotoCache } from "@/lib/private-album-photo-cache";
 import { PhotoSwipe, useTouchPhotoSwipe } from "./photo-swipe";
+import type { PrivateAlbumGallery } from "@/lib/private-album-gallery";
 
-export function PrivateGallery({ photos, en, token }: { photos: { id: string; alt: string }[]; en: boolean; token?: string }) {
+export function PrivateGallery({ photos: allPhotos, groups, en, token }: PrivateAlbumGallery & { en: boolean; token?: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [groupId, setGroupId] = useState<string | null | undefined>();
+  const group = groups.find(({ id }) => id === groupId);
+  const choosingGroup = groups.length > 0 && groupId !== null && !group;
+  const photos = useMemo(() => groups.length ? allPhotos.filter((photo) => photo.groupId === groupId) : allPhotos,
+    [allPhotos, groupId, groups.length]);
   const [index, setIndex] = useState(0);
   const [open, setOpen] = useState(false);
   const touchSwipe = useTouchPhotoSwipe();
@@ -33,10 +39,35 @@ export function PrivateGallery({ photos, en, token }: { photos: { id: string; al
     void cache.prefetchAfter(active.id, neighbors);
   }, [active, cache, index, photos]);
 
-  if (!active) return <p>{en ? "This album is empty." : "Este álbum todavía está vacío."}</p>;
+  const ungroupedLabel = en ? "Unsorted photos" : "Fotos sin subálbum";
+  function chooseGroup(id?: string | null) {
+    setIndex(0);
+    setGroupId(id);
+  }
+
+  if (choosingGroup) {
+    const counts = new Map<string | null, number>();
+    for (const photo of allPhotos) counts.set(photo.groupId, (counts.get(photo.groupId) ?? 0) + 1);
+    const entries = counts.has(null) ? [...groups, { id: null, name: ungroupedLabel }] : groups;
+    return <ul className="grid gap-3 sm:grid-cols-2">
+      {entries.map(({ id, name }) => <li key={id ?? "ungrouped"}>
+        <button type="button" onClick={() => chooseGroup(id)} className="glass flex min-h-14 w-full items-center justify-between gap-3 rounded-xl px-4 py-3 text-left hover:text-accent">
+          <span className="break-words [overflow-wrap:anywhere]">{name}</span>
+          <span className="shrink-0 text-sm">{counts.get(id) ?? 0} {en ? "photos" : "fotos"}</span>
+        </button>
+      </li>)}
+    </ul>;
+  }
   const label = (i: number) => en ? `Photo ${i + 1}` : `Foto ${i + 1}`;
   const move = (step: number) => setIndex((current) => (current + step + photos.length) % photos.length);
   return <>
+    {groups.length > 0 && <div className="space-y-2">
+      <button type="button" className="min-h-11 text-sm underline underline-offset-4" onClick={() => chooseGroup()}>
+        <span aria-hidden="true">← </span>{en ? "Subalbums" : "Subálbumes"}
+      </button>
+      <h2 className="break-words font-display text-2xl">{group?.name ?? ungroupedLabel}</h2>
+    </div>}
+    {!active ? <p>{en ? "This album is empty." : "Este álbum todavía está vacío."}</p> : <>
     <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
       {photos.map((photo, i) => <button key={photo.id} type="button" aria-label={photo.alt || label(i)}
         className="glass overflow-hidden rounded-xl focus-visible:outline-2 focus-visible:outline-accent"
@@ -66,6 +97,7 @@ export function PrivateGallery({ photos, en, token }: { photos: { id: string; al
         <button type="button" disabled={photos.length < 2} onClick={() => move(1)} className="rounded px-3 py-2 disabled:opacity-40">{en ? "Next" : "Siguiente"}</button>
       </div>
     </dialog>
+    </>}
   </>;
 }
 

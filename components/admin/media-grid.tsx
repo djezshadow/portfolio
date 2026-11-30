@@ -82,6 +82,7 @@ export function MediaGrid({
   const [overId, setOverId] = useState<string | null>(null);
   const [changingVisibility, startVisibilityChange] = useTransition();
   const [visibilityError, setVisibilityError] = useState("");
+  const [watermarkPhotoId, setWatermarkPhotoId] = useState<string | null>(null);
 
   function handleDrop(targetId: string) {
     if (!dragId || dragId === targetId) {
@@ -260,14 +261,8 @@ export function MediaGrid({
           {m.type === "image" && (isWatermarkPermanent(m) ? (
             <p className="text-xs text-[var(--ink-muted)]">Marca de agua permanente · sin original editable</p>
           ) : (
-            <WatermarkOverrideForm
-              mediaId={m.id}
-              action={updateMediaWatermarkOverride}
-              watermarkEnabled={m.watermarkEnabled}
-              initialPoint={m.watermarkX !== null && m.watermarkY !== null ? { x: m.watermarkX, y: m.watermarkY } : null}
-              initialPosition={m.watermarkPositionOverride}
-              initialOpacity={m.watermarkOpacityOverride}
-            />
+            <button type="button" className="min-h-10 text-xs underline"
+              onClick={() => setWatermarkPhotoId(m.id)}>Ajustar marca de agua</button>
           ))}
           {m.type === "image" && (
             <ExifForm
@@ -292,6 +287,9 @@ export function MediaGrid({
         </div>
       ))}
       </div>
+      {watermarkPhotoId && <WatermarkOverrideForm photos={order.filter((item) => item.type === "image")}
+        mediaId={watermarkPhotoId} action={updateMediaWatermarkOverride}
+        onNavigate={setWatermarkPhotoId} onClose={() => setWatermarkPhotoId(null)} />}
     </div>
   );
 }

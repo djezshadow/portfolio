@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { PortfolioDialog } from "./portfolio-dialog";
 import { AdminEditLink } from "./admin-edit-link";
+import { requestCollaboratorWorkTop } from "./collaborator-work-scroll";
 
 type Participant = {
   id: string;
@@ -37,6 +38,7 @@ export function CollaboratorCard({
 }) {
   const [open, setOpen] = useState(false);
   const participants = collaborator.participants ?? [];
+  const workHref = `/${locale}/colaboradores/${collaborator.id}`;
   const dim = size === "sm" ? "h-14 w-14" : "h-24 w-24 sm:h-28 sm:w-28";
   // Ancho fijo del ítem completo (icono + nombre) para que un nombre largo
   // no empuje ni desacomode al resto de la grilla — el texto se acomoda
@@ -74,7 +76,8 @@ export function CollaboratorCard({
 
       {open && <PortfolioDialog title={collaborator.name} quiet onClose={() => setOpen(false)} closeLabel={locale === "en" ? "Close" : "Cerrar"}>
               <div className="w-full space-y-2">
-                <Link href={`/${locale}/colaboradores/${collaborator.id}#inicio-trabajos`} onClick={(event) => {
+                <Link href={workHref} scroll={false} onNavigate={() => requestCollaboratorWorkTop(workHref)} onClick={(event) => {
+                  if (event.defaultPrevented) return;
                   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                   // Cerrá el diálogo antes de navegar para que no restaure el foco después del salto.
                   event.currentTarget.closest("dialog")?.close();

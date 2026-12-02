@@ -11,7 +11,7 @@ export function InstagramWorkTrigger({ url, title, en }: { url: string; title: s
       className="absolute inset-0 z-10 cursor-pointer rounded-[inherit] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white">
       <span className="sr-only">{en ? "View Instagram post" : "Ver publicación"}</span>
     </button>
-    {open && <PortfolioDialog title={title} closeLabel={en ? "Close" : "Cerrar"} onClose={() => setOpen(false)}>
+    {open && <PortfolioDialog swipeToClose title={title} closeLabel={en ? "Close" : "Cerrar"} onClose={() => setOpen(false)}>
       <InstagramEmbedItem url={url} en={en} />
     </PortfolioDialog>}
   </>;

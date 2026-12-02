@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import { motion, AnimatePresence, useIsPresent, useReducedMotion } from "framer-motion";
 import Image from "next/image";
+import { ViewerSwipeHandle } from "./viewer-swipe-handle";
 import { VideoEmbed } from "./video-embed";
 import { LockedProjectVideo } from "./locked-project-video";
 import { AdminEditLink } from "./admin-edit-link";
@@ -340,6 +341,7 @@ export function ProjectLightbox({
               : "glass relative flex flex-col overflow-hidden"
           }
         >
+          <ViewerSwipeHandle onClose={onClose} className={zoomed ? "absolute inset-x-0 top-0 z-10 !w-1/2 mx-auto text-white" : ""} />
           {/* La cruz vive en su propia franja, separada del video/foto —
               así nunca choca con el botón de calidad de YouTube ni nada
               que esté dentro del reproductor. En modo zoom flota encima

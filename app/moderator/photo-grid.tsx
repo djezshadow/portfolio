@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ViewerSwipeHandle } from "@/components/viewer-swipe-handle";
 import { VideoEmbed } from "@/components/video-embed";
 import { getVideoThumbnail } from "@/lib/video-url";
 import { SubmitButton } from "@/components/admin/submit-button";
@@ -82,6 +83,7 @@ export function ModeratorPhotoGrid({ photos, projectId, offset, total, video }: 
         move(event.key === "ArrowLeft" ? -1 : 1);
       }}>
       {active && index !== null && <div className="flex h-full min-h-0 flex-col">
+        <ViewerSwipeHandle onClose={() => dialog.current?.close()} />
         <header className="flex items-center justify-between gap-3 px-3 py-2">
           <p aria-live="polite" className="text-sm">{video ? "Video" : "Foto"} {offset + index + 1} de {total}</p>
           <button type="button" autoFocus className={buttonClass} onClick={() => dialog.current?.close()}>Cerrar</button>

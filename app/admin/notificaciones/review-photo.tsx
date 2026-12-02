@@ -1,5 +1,6 @@
 "use client";
 
+import { ViewerSwipeHandle } from "@/components/viewer-swipe-handle";
 import { VideoEmbed } from "@/components/video-embed";
 import { getVideoThumbnail } from "@/lib/video-url";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -73,6 +74,7 @@ export function ReviewPhoto({ id, label, title, version, reviewed, video }: {
     <dialog ref={dialog} aria-label={`Revisar ${item} de ${title}`} onClose={() => setOpen(false)}
       className="fixed inset-0 m-auto h-[94dvh] max-h-none w-[min(96vw,72rem)] max-w-none overflow-hidden rounded-2xl border border-white/20 bg-neutral-950 text-white backdrop:bg-black/75">
       <div className="flex h-full flex-col">
+        <ViewerSwipeHandle onClose={() => dialog.current?.close()} />
         <header className="flex items-center justify-between gap-3 px-3 py-2">
           <h2 className="min-w-0 break-words text-sm">{title}</h2>
           <button type="button" autoFocus className={button} onClick={() => dialog.current?.close()}>Cerrar</button>

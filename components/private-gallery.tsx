@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PrivateAlbumPhotoCache } from "@/lib/private-album-photo-cache";
+import { ViewerSwipeHandle } from "./viewer-swipe-handle";
 import { PhotoSwipe, useTouchPhotoSwipe } from "./photo-swipe";
 import type { PrivateAlbumGallery } from "@/lib/private-album-gallery";
 
@@ -83,6 +84,7 @@ export function PrivateGallery({ photos: allPhotos, groups, en, token }: Private
           move(e.key === "ArrowLeft" ? -1 : 1);
         }
       }}>
+      <ViewerSwipeHandle onClose={() => dialog.current?.close()} />
       <div className="flex justify-end">
         <button type="button" autoFocus onClick={() => dialog.current?.close()} className="rounded px-3 py-2">{en ? "Close" : "Cerrar"}</button>
       </div>

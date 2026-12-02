@@ -222,6 +222,8 @@ model Participant {
 }
 
 model Project {
+  spotlightVideoId String?
+  spotlightVideoSize String @default("auto")
   id             String            @id @default(cuid())
   title          String
   titleEn        String?

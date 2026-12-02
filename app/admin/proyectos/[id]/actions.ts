@@ -24,6 +24,25 @@ async function assertAdmin() {
   if (!valid) throw new Error("No autorizado");
 }
 
+export async function saveProjectVideoSpotlight(projectId: string, data: FormData) {
+  await assertAdmin();
+  const id = String(data.get("video") ?? "");
+  const size = String(data.get("size") ?? "");
+  if (!["auto", "small", "medium", "large"].includes(size)) throw new Error("Tamaño inválido.");
+  if (id && !await prisma.media.findFirst({
+    where: {
+      id, projectId, type: "video", videoVisibility: "public", moderationHiddenAt: null,
+      videoProvider: { not: null }, videoId: { not: null },
+      OR: [{ groupId: null }, { group: { visibility: "public" } }],
+    },
+    select: { id: true },
+  })) throw new Error("Elegí un video público de este proyecto.");
+  await prisma.project.update({ where: { id: projectId }, data: {
+    spotlightVideoId: id || null, spotlightVideoSize: size,
+  } });
+  revalidatePath("/[locale]/proyecto/[id]", "page");
+}
+
 export async function applyProjectVideo(projectId: string, url: string, visibility: string, date: string) {
   await assertAdmin();
   const video = parseVideoUrl(url);

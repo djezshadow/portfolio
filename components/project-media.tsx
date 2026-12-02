@@ -5,6 +5,7 @@ import { AnimatePresence } from "framer-motion";
 import { ProjectLightbox } from "./project-lightbox";
 import { VideoEmbed } from "./video-embed";
 import { ProtectedCover } from "./protected-cover";
+import { ProjectVideoSpotlightEdit } from "./project-video-spotlight-edit";
 import { LockedProjectVideo } from "./locked-project-video";
 
 type ViewerProject = React.ComponentProps<typeof ProjectLightbox>["project"];
@@ -21,8 +22,9 @@ function dateKey(date: Date | string | null | undefined) {
   return date instanceof Date ? date.toISOString().slice(0, 10) : date?.slice(0, 10) ?? "";
 }
 
-export function ProjectMedia({ project, en, directMediaId, directGroupId }: {
+export function ProjectMedia({ project, en, directMediaId, directGroupId, spotlight }: {
   project: Project; en: boolean; directMediaId?: string; directGroupId?: string;
+  spotlight?: { videoId: string | null; size: string; editId?: string };
 }) {
   const [selectedVideoId, setSelectedVideoId] = useState<string | undefined>(directMediaId);
   const direct = project.media.find((item) => item.id === selectedVideoId);
@@ -30,18 +32,30 @@ export function ProjectMedia({ project, en, directMediaId, directGroupId }: {
   const directAlbum = project.groups?.find(({ id }) => id === selectedGroupId);
   const [viewer, setViewer] = useState<"direct" | "gallery" | null>(direct || directGroupId && !directAlbum?.locked ? "direct" : null);
   const videos = project.media.filter((media) => media.type === "video");
-  const playable = videos.filter((media) => media.videoProvider && media.videoId);
-  const video = playable.find((media) => media.isThumbnail) ?? playable[0];
   const images = project.media.filter((media) => media.type === "image");
   const groupNames = new Map(project.groups?.map(({ id, name }) => [id, name]));
   const ordered = [...videos].sort((a, b) => dateKey(b.workDate).localeCompare(dateKey(a.workDate)));
+  const playable = ordered.filter((item) => item.videoProvider && item.videoId);
+  const selectedVideo = playable.find(({ id }) => id === spotlight?.videoId);
+  const video = selectedVideo ?? playable[0];
+  const size = spotlight?.size ?? "auto";
+  const width = size === "small" ? "max-w-48 has-[>.aspect-video]:max-w-xl"
+    : size === "medium" ? "max-w-72 has-[>.aspect-video]:max-w-3xl"
+    : size === "large" ? "max-w-md has-[>.aspect-video]:max-w-none"
+    : "max-w-[45dvh] has-[>.aspect-video]:max-w-none";
   const albums = [...(project.groups ?? [])].filter((group) => group.locked || images.some((item) => item.groupId === group.id))
     .sort((a, b) => dateKey(b.workDate).localeCompare(dateKey(a.workDate)));
   const hasLockedGroups = project.groups?.some((group) => group.locked);
   if (!project.media.length && !viewer && !hasLockedGroups) return null;
   return <section className="space-y-5">
-    {video?.videoProvider && video.videoId && <VideoEmbed key={video.id} provider={video.videoProvider}
-      videoId={video.videoId} vertical={video.videoVertical} title={project.title} />}
+    {video?.videoProvider && video.videoId && <div className={`relative mx-auto w-full ${width} ${size !== "auto" ? "[&>div]:w-full" : ""}`}>
+      <VideoEmbed key={video.id} provider={video.videoProvider} videoId={video.videoId} vertical={video.videoVertical}
+        title={(en ? video.videoTitleEn || video.videoTitle : video.videoTitle) || project.title} />
+      {spotlight?.editId && <ProjectVideoSpotlightEdit id={spotlight.editId} size={size} selected={selectedVideo?.id}
+        videos={playable.map((item, index) => ({
+          id: item.id, label: [item.videoTitle || item.videoTitleEn || `Video ${index + 1}`, dateKey(item.workDate)].filter(Boolean).join(" · "),
+        }))} />}
+    </div>}
     {ordered.length > 0 && <div className="space-y-3">
       <h2 className="font-display text-2xl">{en ? "Videos by date" : "Videos por fecha"}</h2>
       <ul className="grid gap-3 sm:grid-cols-2">

@@ -5,14 +5,17 @@ import type { WatermarkPoint } from "@/lib/watermark-point";
 import { WatermarkPreviewCache } from "./watermark-preview-cache";
 import { PortfolioDialog } from "../portfolio-dialog";
 
-export function WatermarkNavigationPrompt({ onSave, onDiscard, onCancel }: {
-  onSave: () => void; onDiscard: () => void; onCancel: () => void;
+export function WatermarkNavigationPrompt({ saving, onSave, onDiscard, onCancel }: {
+  saving: boolean; onSave: () => void; onDiscard: () => void; onCancel: () => void;
 }) {
-  return <PortfolioDialog title="¿Querés guardar los cambios?" closeLabel="Cancelar" onClose={onCancel} focusHeading>
-    <div className="flex justify-center gap-3">
+  return <PortfolioDialog title="¿Querés guardar los cambios?" closeLabel="Cancelar" onClose={onCancel} closeDisabled={saving} focusHeading>
+    {saving ? <p role="status" className="flex min-h-11 items-center justify-center gap-3">
+      <span aria-hidden="true" className="size-5 rounded-full border-2 border-current/25 border-t-current motion-safe:animate-spin" />
+      Guardando cambios…
+    </p> : <div className="flex justify-center gap-3">
       <button type="button" className="min-h-11 rounded-full bg-[var(--accent)] px-5 text-[var(--bg)]" onClick={onSave}>Sí, guardar</button>
       <button type="button" className="glass min-h-11 rounded-full px-5" onClick={onDiscard}>No, seguir</button>
-    </div>
+    </div>}
   </PortfolioDialog>;
 }
 

@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { WatermarkCanvas, WatermarkNavigationPrompt } from "./watermark-canvas";
-import { WatermarkOpacityControl } from "./watermark-opacity-control";
+import { WatermarkOpacityControl, WatermarkScaleControl } from "./watermark-opacity-control";
 import { watermarkPoint, watermarkPresetPoint, type WatermarkPoint } from "@/lib/watermark-point";
 
 import { isWatermarkPermanent } from "@/lib/watermark-source";
@@ -18,14 +18,16 @@ export type WatermarkPhoto = {
   watermarkY: number | null;
   watermarkPositionOverride: string | null;
   watermarkOpacityOverride: number | null;
+  watermarkScaleOverride: number | null;
 };
 
 type SaveWatermark = (id: string, data: FormData) => Promise<{ ok: boolean; message: string }>;
 
-function previewQueryFor(enabled: boolean, position: string, opacity: string, point: WatermarkPoint | null) {
+function previewQueryFor(enabled: boolean, position: string, opacity: string, scale: string, point: WatermarkPoint | null) {
   const query = new URLSearchParams({ watermarkPreview: "1", enabled: enabled ? "1" : "0" });
   if (position) query.set("position", position);
   if (opacity) query.set("opacity", opacity);
+  if (scale) query.set("scale", scale);
   if (point) {
     query.set("x", String(point.x));
     query.set("y", String(point.y));
@@ -35,14 +37,14 @@ function previewQueryFor(enabled: boolean, position: string, opacity: string, po
 
 function savedQuery(photo: WatermarkPhoto) {
   return previewQueryFor(photo.watermarkEnabled, photo.watermarkPositionOverride ?? "",
-    String(photo.watermarkOpacityOverride ?? ""), watermarkPoint(photo.watermarkX, photo.watermarkY) ?? null);
+    String(photo.watermarkOpacityOverride ?? ""), String(photo.watermarkScaleOverride ?? ""), watermarkPoint(photo.watermarkX, photo.watermarkY) ?? null);
 }
 
 function previewUrl(id: string, query: string, moderator: boolean) {
   return moderator ? `/moderator/foto/${id}/marca?${query}` : `/api/media/${id}?${query}`;
 }
 
-export function WatermarkOverrideForm({ photos, mediaId, action, onNavigate, onClose, defaultOpacity, moderator = false }: {
+export function WatermarkOverrideForm({ photos, mediaId, action, onNavigate, onClose, defaultOpacity, defaultScale, moderator = false }: {
   photos: WatermarkPhoto[];
   mediaId: string;
   action: SaveWatermark;
@@ -50,6 +52,7 @@ export function WatermarkOverrideForm({ photos, mediaId, action, onNavigate, onC
   onClose: () => void;
   moderator?: boolean;
   defaultOpacity: number;
+  defaultScale: number;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const index = photos.findIndex(({ id }) => id === mediaId);
@@ -73,7 +76,7 @@ export function WatermarkOverrideForm({ photos, mediaId, action, onNavigate, onC
       <h2 className="font-display text-xl">Marca de agua de la foto</h2>
       <button type="button" autoFocus onClick={() => dialog.current?.close()} className="min-h-11 rounded-full border border-white/25 px-4">Cerrar</button>
     </header>
-    {photo && editable(photo) ? <PhotoWatermarkFields key={photo.id} photo={photo} action={action} cache={cache} moderator={moderator} defaultOpacity={defaultOpacity}
+    {photo && editable(photo) ? <PhotoWatermarkFields key={photo.id} photo={photo} action={action} cache={cache} moderator={moderator} defaultOpacity={defaultOpacity} defaultScale={defaultScale}
       index={index} count={photos.length} previous={previous?.id} next={next?.id} onNavigate={onNavigate} />
       : <>
         <PhotoNavigation index={index} count={photos.length} previous={previous?.id} next={next?.id} onNavigate={onNavigate} />
@@ -95,16 +98,19 @@ function PhotoNavigation({ index, count, previous, next, disabled, onNavigate }:
   </nav>;
 }
 
-function PhotoWatermarkFields({ photo, action, index, count, previous, next, onNavigate, cache, moderator, defaultOpacity }: {
+function PhotoWatermarkFields({ photo, action, index, count, previous, next, onNavigate, cache, moderator, defaultOpacity, defaultScale }: {
   photo: WatermarkPhoto; action: SaveWatermark; index: number; count: number;
   previous?: string; next?: string; onNavigate: (id: string) => void;
   cache: WatermarkPreviewCache;
   moderator: boolean;
   defaultOpacity: number;
+  defaultScale: number;
 }) {
   const { id: mediaId, watermarkEnabled, watermarkPositionOverride: initialPosition, watermarkOpacityOverride: initialOpacity } = photo;
   const initialPoint = watermarkPoint(photo.watermarkX, photo.watermarkY) ?? null;
-  const [useCustom, setUseCustom] = useState(Boolean(initialPosition || initialOpacity !== null || initialPoint));
+  const initialScale = photo.watermarkScaleOverride;
+  const [scale, setScale] = useState(String(initialScale ?? ""));
+  const [useCustom, setUseCustom] = useState(Boolean(initialPosition || initialOpacity !== null || initialScale !== null || initialPoint));
   const [enabled, setEnabled] = useState(watermarkEnabled);
   const [point, setPoint] = useState(initialPoint);
   const [position, setPosition] = useState(initialPosition ?? "");
@@ -116,12 +122,12 @@ function PhotoWatermarkFields({ photo, action, index, count, previous, next, onN
   const [previewQuery, setPreviewQuery] = useState(() => savedQuery(photo));
 
   useEffect(() => {
-    const query = previewQueryFor(enabled, useCustom ? position : "", useCustom ? opacity : "", useCustom ? point : null);
+    const query = previewQueryFor(enabled, useCustom ? position : "", useCustom ? opacity : "", useCustom ? scale : "", useCustom ? point : null);
     const timer = window.setTimeout(() => setPreviewQuery(query), 240);
     return () => window.clearTimeout(timer);
-  }, [enabled, opacity, point, position, useCustom]);
+  }, [enabled, opacity, scale, point, position, useCustom]);
 
-  const formState = JSON.stringify([enabled, useCustom ? [position, opacity, point] : null, enabled && discardOriginal]);
+  const formState = JSON.stringify([enabled, useCustom ? [position, opacity, scale, point] : null, enabled && discardOriginal]);
   const [savedState, setSavedState] = useState(formState);
   const dirty = formState !== savedState;
 
@@ -139,6 +145,7 @@ function PhotoWatermarkFields({ photo, action, index, count, previous, next, onN
     if (useCustom) fd.set("useCustom", "on");
     fd.set("position", position);
     fd.set("opacity", opacity);
+    fd.set("scale", scale);
     if (useCustom && point) {
       fd.set("x", String(point.x));
       fd.set("y", String(point.y));
@@ -148,7 +155,7 @@ function PhotoWatermarkFields({ photo, action, index, count, previous, next, onN
       const response = await action(mediaId, fd);
       setResult(response);
       if (response.ok) {
-        setSavedState(JSON.stringify([enabled, useCustom ? [position, opacity, point] : null, false]));
+        setSavedState(JSON.stringify([enabled, useCustom ? [position, opacity, scale, point] : null, false]));
         setDiscardOriginal(false);
       }
       return response.ok;
@@ -167,9 +174,13 @@ function PhotoWatermarkFields({ photo, action, index, count, previous, next, onN
           if (dirty) setDestination(id);
           else onNavigate(id);
         }} />
-      {destination !== undefined && <WatermarkNavigationPrompt onCancel={() => setDestination(undefined)}
+      {destination !== undefined && <WatermarkNavigationPrompt saving={saving} onCancel={() => setDestination(undefined)}
         onDiscard={() => { setDestination(undefined); onNavigate(destination); }}
-        onSave={async () => { setDestination(undefined); if (await handleSave()) onNavigate(destination); }} />}
+        onSave={async () => {
+          const saved = await handleSave();
+          setDestination(undefined);
+          if (saved) onNavigate(destination);
+        }} />}
       <label className="flex min-h-11 items-center gap-3 text-sm">
         <input type="checkbox" className="size-5 accent-[var(--accent)]" checked={enabled} disabled={saving} onChange={(event) => setEnabled(event.target.checked)} />
         Aplicar marca de agua
@@ -196,6 +207,9 @@ function PhotoWatermarkFields({ photo, action, index, count, previous, next, onN
       <WatermarkOpacityControl value={useCustom && opacity !== "" ? Number(opacity) : defaultOpacity}
         disabled={saving || !enabled} onChange={(value) => { setOpacity(String(value)); setUseCustom(true); }}
         onReset={useCustom && opacity !== "" ? () => setOpacity("") : undefined} />
+      <WatermarkScaleControl value={useCustom && scale !== "" ? Number(scale) : defaultScale}
+        disabled={saving || !enabled} onChange={(value) => { setScale(String(value)); setUseCustom(true); }}
+        onReset={useCustom && scale !== "" ? () => setScale("") : undefined} />
       {enabled && !moderator && <label className="block space-y-1 text-sm">
         <span>Original en Blob</span>
         <select value={discardOriginal ? "discard" : "keep"} onChange={(event) => setDiscardOriginal(event.target.value === "discard")}

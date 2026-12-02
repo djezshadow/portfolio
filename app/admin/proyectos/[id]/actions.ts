@@ -13,6 +13,7 @@ import { prisma } from "@/lib/prisma";
 import { verifySessionToken, SESSION_COOKIE_NAME } from "@/lib/auth";
 import { bakeMediaWatermark } from "@/lib/watermark-bake";
 import { isWatermarkPermanent } from "@/lib/watermark-source";
+import { isWatermarkScale } from "@/lib/watermark-scale";
 import { readWatermarkPoint } from "@/lib/watermark-point";
 import { clearWatermarkReview, newWatermarkReview } from "@/lib/watermark-review";
 import { getSiteSettings } from "@/lib/site-settings";
@@ -406,9 +407,11 @@ async function saveMediaWatermark(mediaId: string, formData: FormData, moderator
   const position = String(formData.get("position") ?? "");
   const opacityRaw = String(formData.get("opacity") ?? "").trim();
   const opacity = useCustom && opacityRaw ? Number(opacityRaw) : null;
-  if ((opacity !== null && (!Number.isFinite(opacity) || opacity < 0 || opacity > 100)) ||
+  const scaleRaw = String(formData.get("scale") ?? "").trim();
+  const scale = useCustom && scaleRaw ? Number(scaleRaw) : null;
+  if ((scale !== null && !isWatermarkScale(scale)) || (opacity !== null && (!Number.isFinite(opacity) || opacity < 0 || opacity > 100)) ||
     (useCustom && position && !["bottom-right", "bottom-left", "top-right", "top-left", "center"].includes(position))) {
-    return { message: "Revisá la posición y la opacidad.", ok: false };
+    return { message: "Revisá la posición, la opacidad y la escala.", ok: false };
   }
   const media = await prisma.media.findUnique({ where: { id: mediaId, ...(moderator ? moderatablePhoto() : { type: "image" }) } });
   if (!media || isWatermarkPermanent(media) || (moderator && !isManagedBlob(media.url))) return { message: "Esta foto ya no tiene un original editable.", ok: false };
@@ -419,11 +422,12 @@ async function saveMediaWatermark(mediaId: string, formData: FormData, moderator
       enabled: formData.has("watermarkEnabled") ? formData.get("watermarkEnabled") === "on" : media.watermarkEnabled,
       position: useCustom && position ? position : null,
       opacity,
+      scale,
       point: useCustom ? readWatermarkPoint(formData) : undefined,
       discardOriginal,
     }, { expected: media.watermarkReviewId, data: moderator ? newWatermarkReview(media, moderator, {
       watermarkEnabled: media.watermarkEnabled, watermarkPositionOverride: media.watermarkPositionOverride,
-      watermarkOpacityOverride: media.watermarkOpacityOverride, watermarkX: media.watermarkX, watermarkY: media.watermarkY,
+      watermarkOpacityOverride: media.watermarkOpacityOverride, watermarkScaleOverride: media.watermarkScaleOverride, watermarkX: media.watermarkX, watermarkY: media.watermarkY,
     }) : clearWatermarkReview });
     revalidatePath("/admin/notificaciones");
     revalidatePath(`/admin/proyectos/${media.projectId}`);

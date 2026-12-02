@@ -31,6 +31,7 @@ model PrivatePhoto {
   watermarkX Float?
   watermarkY Float?
   watermarkOpacity Int?
+  watermarkScale Float?
   watermarkPermanent Boolean @default(false)
   watermarkReviewId String?
   watermarkReview Json?
@@ -312,6 +313,7 @@ model Media {
   /// bajar la opacidad exclusivamente a algunas").
   watermarkPositionOverride String?
   watermarkOpacityOverride  Float?
+  watermarkScaleOverride    Float?
   watermarkX Float?
   watermarkY Float?
   /// Versión ya HORNEADA (watermark aplicado si corresponde, o solo

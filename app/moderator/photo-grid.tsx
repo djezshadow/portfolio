@@ -21,8 +21,9 @@ function PhotoVisibility({ photo, projectId, video }: { photo: Photo; projectId:
   </form>;
 }
 
-export function ModeratorPhotoGrid({ photos, projectId, offset, total, video, defaultOpacity }: {
+export function ModeratorPhotoGrid({ photos, projectId, offset, total, video, defaultOpacity, defaultScale }: {
   defaultOpacity: number;
+  defaultScale: number;
   photos: Photo[]; projectId: string; offset: number; total: number; video: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -106,7 +107,7 @@ export function ModeratorPhotoGrid({ photos, projectId, offset, total, video, de
       </div>}
     </dialog>
     {watermarkId && <WatermarkOverrideForm moderator photos={editablePhotos} mediaId={watermarkId} action={updateModeratorWatermark}
-      defaultOpacity={defaultOpacity}
+      defaultOpacity={defaultOpacity} defaultScale={defaultScale}
       onNavigate={setWatermarkId} onClose={() => setWatermarkId(undefined)} />}
   </>;
 }

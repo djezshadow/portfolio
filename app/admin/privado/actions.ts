@@ -1,5 +1,6 @@
 "use server";
 
+import { isWatermarkScale } from "@/lib/watermark-scale";
 import { clearWatermarkReview } from "@/lib/watermark-review";
 
 import { randomUUID } from "node:crypto";
@@ -100,18 +101,19 @@ export async function deleteAlbumPhoto(id: string) {
   revalidatePath("/admin/privado");
 }
 
-export async function setAlbumPhotoWatermark(id: string, x: number | null, y: number | null, opacity: number | null = null) {
-  return modifyReviewedAlbumWatermark(undefined, id, x, y, opacity);
+export async function setAlbumPhotoWatermark(id: string, x: number | null, y: number | null, opacity: number | null = null, scale: number | null = null) {
+  return modifyReviewedAlbumWatermark(undefined, id, x, y, opacity, scale);
 }
 
-export async function modifyReviewedAlbumWatermark(version: string | undefined, id: string, x: number | null, y: number | null, opacity: number | null = null) {
+export async function modifyReviewedAlbumWatermark(version: string | undefined, id: string, x: number | null, y: number | null, opacity: number | null = null, scale: number | null = null) {
   await requireAdmin();
   if (!(x === null && y === null) && ![x, y].every((value) =>
     typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1
   )) throw new Error("Posición inválida.");
   if (opacity !== null && (!Number.isInteger(opacity) || opacity < 25 || opacity > 100)) throw new Error("Opacidad inválida.");
+  if (scale !== null && !isWatermarkScale(scale, 6)) throw new Error("Escala inválida.");
   const updated = await prisma.privatePhoto.updateMany({ where: { id, watermarkPermanent: false,
-    ...(version ? { watermarkReviewId: version } : {}) }, data: { watermarkX: x, watermarkY: y, watermarkOpacity: opacity, ...clearWatermarkReview } });
+    ...(version ? { watermarkReviewId: version } : {}) }, data: { watermarkX: x, watermarkY: y, watermarkOpacity: opacity, watermarkScale: scale, ...clearWatermarkReview } });
   if (!updated.count) throw new Error("La foto cambió o su marca ya es permanente.");
   revalidatePath("/admin/privado");
   revalidatePath("/admin/notificaciones");

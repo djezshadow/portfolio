@@ -1,4 +1,5 @@
 import sharp from "sharp";
+import { readWatermarkScale } from "@/lib/watermark-scale";
 import { canViewAlbum, hasAlbumGrant, isAdmin } from "@/lib/private-albums";
 import { prisma } from "@/lib/prisma";
 import { getSiteSettings } from "@/lib/site-settings";
@@ -18,10 +19,10 @@ function previewCoordinates(query: URLSearchParams) {
 
 export async function renderAlbumWatermark(input: Buffer, point: ReturnType<typeof coordinates>,
   settings: Pick<Awaited<ReturnType<typeof getSiteSettings>>, "watermarkOpacity" | "watermarkScale" | "watermarkPosition" | "watermarkUrl">,
-  webpQuality = 88, opacity = settings.watermarkOpacity) {
+  webpQuality = 88, opacity = settings.watermarkOpacity, scale = settings.watermarkScale) {
   const options = {
     opacity: Math.max(opacity, 25),
-    scale: Math.max(settings.watermarkScale, 6),
+    scale: Math.max(scale, 6),
     position: settings.watermarkPosition as WatermarkPosition,
     coordinates: point,
     webpQuality,
@@ -87,7 +88,7 @@ async function servePhoto(request: Request, { params }: RouteContext, viewerKey?
     const [image, storedSettings] = await Promise.all([
       prisma.privatePhoto.findFirst({
         where: { id, album: { accessVersion: photo.album.accessVersion } },
-        select: { bytes: true, watermarkX: true, watermarkY: true, watermarkPermanent: true, watermarkOpacity: true },
+        select: { bytes: true, watermarkX: true, watermarkY: true, watermarkPermanent: true, watermarkOpacity: true, watermarkScale: true },
       }),
       low ? null : prisma.siteSettings.findUnique({
         where: { id: "default" },
@@ -111,7 +112,8 @@ async function servePhoto(request: Request, { params }: RouteContext, viewerKey?
       ? (thumbnail ? await resized.webp({ quality: 75 }).toBuffer() : source)
       : await renderAlbumWatermark(preview || thumbnail ? await resized.png().toBuffer() : source,
         preview ? previewCoordinates(query) : coordinates(image.watermarkX, image.watermarkY),
-        storedSettings ?? await getSiteSettings(), preview ? 78 : thumbnail ? 75 : 88, opacity);
+        storedSettings ?? await getSiteSettings(), preview ? 78 : thumbnail ? 75 : 88, opacity,
+        (preview ? readWatermarkScale(query, 6) : image.watermarkScale) ?? undefined);
     if (!viewerKey) {
       return new Response(new Uint8Array(marked), { headers: { ...headers, "Content-Type": "image/webp" } });
     }

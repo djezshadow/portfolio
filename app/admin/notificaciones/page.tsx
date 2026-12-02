@@ -30,11 +30,11 @@ export default async function NotificationsPage({ searchParams }: { searchParams
     prisma.media.count({ where: { ...hidden, moderationReviewedAt: null } }),
     prisma.media.findMany({ where: { watermarkReviewId: { not: null } }, select: {
       id: true, altText: true, url: true, bakedFullUrl: true, watermarkReviewId: true, watermarkReview: true,
-      watermarkEnabled: true, watermarkX: true, watermarkY: true, watermarkOpacityOverride: true, watermarkPositionOverride: true,
+      watermarkEnabled: true, watermarkX: true, watermarkY: true, watermarkOpacityOverride: true, watermarkScaleOverride: true, watermarkPositionOverride: true,
       project: { select: { title: true } },
     } }),
     prisma.privatePhoto.findMany({ where: { watermarkReviewId: { not: null } }, select: {
-      id: true, alt: true, watermarkReviewId: true, watermarkReview: true, watermarkX: true, watermarkY: true, watermarkOpacity: true,
+      id: true, alt: true, watermarkReviewId: true, watermarkReview: true, watermarkX: true, watermarkY: true, watermarkOpacity: true, watermarkScale: true,
       album: { select: { name: true } },
     } }),
     getSiteSettings(),
@@ -45,8 +45,8 @@ export default async function NotificationsPage({ searchParams }: { searchParams
       canDiscard: isManagedBlob(photo.url) && photo.watermarkEnabled && (photo.watermarkOpacityOverride ?? settings.watermarkOpacity) > 0 })),
     ...privateMarks.map((photo) => {
       const point = watermarkPoint(photo.watermarkX, photo.watermarkY);
-      const params = `${point ? `&x=${point.x}&y=${point.y}` : ""}${photo.watermarkOpacity === null ? "" : `&opacity=${photo.watermarkOpacity}`}`;
-      return { kind: "private" as const, photo: { ...photo, watermarkEnabled: true, watermarkOpacityOverride: null, watermarkPositionOverride: null },
+      const params = `${point ? `&x=${point.x}&y=${point.y}` : ""}${photo.watermarkOpacity === null ? "" : `&opacity=${photo.watermarkOpacity}`}${photo.watermarkScale === null ? "" : `&scale=${photo.watermarkScale}`}`;
+      return { kind: "private" as const, photo: { ...photo, watermarkEnabled: true, watermarkOpacityOverride: null, watermarkScaleOverride: null, watermarkPositionOverride: null },
         label: photo.alt || "Foto privada", title: photo.album.name, preview: `/api/album-photo/${photo.id}?preview=1${params}`, canDiscard: true };
     }),
   ].flatMap(({ photo, ...entry }) => {
@@ -71,7 +71,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
       <h2 className="font-display text-xl">Cambios de marca de agua</h2>
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {marks.map(({ review, ...mark }) => <li key={mark.version} className="glass overflow-hidden rounded-2xl">
-          <ReviewWatermark {...mark} defaultOpacity={settings.watermarkOpacity} defaultPoint={watermarkPresetPoint(settings.watermarkPosition)} />
+          <ReviewWatermark {...mark} defaultOpacity={settings.watermarkOpacity} defaultScale={settings.watermarkScale} defaultPoint={watermarkPresetPoint(settings.watermarkPosition)} />
           <div className="space-y-1 p-4 text-sm">
             <p className="break-words font-medium">{mark.title}{mark.kind === "private" ? " · Privado" : ""}</p>
             <p className="break-words">Modificó {review.moderator}</p>

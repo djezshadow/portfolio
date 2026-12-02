@@ -31,11 +31,12 @@ export async function bakeMediaWatermark(
     webpQuality?: number | null;
     watermarkPositionOverride?: string | null;
     watermarkOpacityOverride?: number | null;
+    watermarkScaleOverride?: number | null;
     watermarkX?: number | null;
     watermarkY?: number | null;
   },
   settings: Settings,
-  edit?: { enabled?: boolean; position: string | null; opacity: number | null; point?: WatermarkPoint; discardOriginal: boolean },
+  edit?: { enabled?: boolean; position: string | null; opacity: number | null; scale: number | null; point?: WatermarkPoint; discardOriginal: boolean },
   review?: { expected: string | null; data: Pick<Prisma.MediaUpdateManyMutationInput, "watermarkReviewId" | "watermarkReview"> },
 ) {
   if (isWatermarkPermanent(media)) return { originalDeleted: false };
@@ -65,7 +66,7 @@ export async function bakeMediaWatermark(
           | "top-left"
           | "center",
         customLogoUrl: settings.watermarkUrl,
-        scale: settings.watermarkScale,
+        scale: (edit ? edit.scale : media.watermarkScaleOverride) ?? settings.watermarkScale,
       });
       return sharp(withMark).webp({ quality: media.webpQuality ?? 82 }).toBuffer();
     }
@@ -98,12 +99,13 @@ export async function bakeMediaWatermark(
           watermarkEnabled: media.watermarkEnabled,
           watermarkPositionOverride: media.watermarkPositionOverride ?? null,
           watermarkOpacityOverride: media.watermarkOpacityOverride ?? null,
+          watermarkScaleOverride: media.watermarkScaleOverride ?? null,
           watermarkX: media.watermarkX ?? null,
           watermarkY: media.watermarkY ?? null,
           ...(review ? { watermarkReviewId: review.expected } : {}),
         },
         data: { bakedThumbUrl: thumbBlob.url, bakedFullUrl: fullBlob.url,
-          ...(edit ? { watermarkEnabled: enabled, watermarkPositionOverride: edit.position, watermarkOpacityOverride: edit.opacity,
+          ...(edit ? { watermarkEnabled: enabled, watermarkPositionOverride: edit.position, watermarkOpacityOverride: edit.opacity, watermarkScaleOverride: edit.scale,
             watermarkX: coordinates?.x ?? null, watermarkY: coordinates?.y ?? null } : {}),
           ...(discard ? { url: fullBlob.url } : {}),
           ...review?.data,

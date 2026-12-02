@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { SubmitButton } from "./submit-button";
-import { WatermarkOpacityControl } from "./watermark-opacity-control";
+import { WatermarkOpacityControl, WatermarkScaleControl } from "./watermark-opacity-control";
 
 type Position = "bottom-right" | "bottom-left" | "top-right" | "top-left" | "center";
 
@@ -124,21 +124,7 @@ export function WatermarkSettingsForm({
       )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div>
-          <label className="mb-1 block font-mono text-[11px] text-[var(--ink-muted)]">
-            Escala ({scale}%)
-          </label>
-          <input
-            type="range"
-            name="watermarkScale"
-            min={3}
-            max={60}
-            step={0.5}
-            value={scale}
-            onChange={(e) => setScale(Number(e.target.value))}
-            className="w-full"
-          />
-        </div>
+        <WatermarkScaleControl name="watermarkScale" value={scale} onChange={setScale} />
         <WatermarkOpacityControl name="watermarkOpacity" value={opacity} onChange={setOpacity} />
         <div>
           <label className="mb-1 block font-mono text-[11px] text-[var(--ink-muted)]">Posición</label>

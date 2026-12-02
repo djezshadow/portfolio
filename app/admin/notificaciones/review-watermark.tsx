@@ -9,9 +9,9 @@ import { PortfolioDialog } from "@/components/portfolio-dialog";
 import { type WatermarkPoint } from "@/lib/watermark-point";
 import { reviewWatermark } from "./watermark-actions";
 
-export function ReviewWatermark({ kind, photo, label, title, version, preview, defaultPoint, defaultOpacity, canDiscard }: {
-  kind: "project" | "private"; photo: WatermarkPhoto & { watermarkOpacity?: number | null }; label: string; title: string; version: string;
-  preview: string; defaultPoint: WatermarkPoint; defaultOpacity: number; canDiscard: boolean;
+export function ReviewWatermark({ kind, photo, label, title, version, preview, defaultPoint, defaultOpacity, defaultScale, canDiscard }: {
+  kind: "project" | "private"; photo: WatermarkPhoto & { watermarkOpacity?: number | null; watermarkScale?: number | null }; label: string; title: string; version: string;
+  preview: string; defaultPoint: WatermarkPoint; defaultOpacity: number; defaultScale: number; canDiscard: boolean;
 }) {
   const [view, setView] = useState<"preview" | "edit">();
   const [error, setError] = useState("");
@@ -46,14 +46,14 @@ export function ReviewWatermark({ kind, photo, label, title, version, preview, d
         <button type="button" className={`${button} border border-red-500/50`} disabled={pending || !canDiscard}
           onClick={() => decide("discard")}>Aceptar y borrar original</button>
         {kind === "project" ? <button type="button" className={button} disabled={pending} onClick={() => setView("edit")}>Modificar</button>
-          : !pending && <AlbumWatermarkEditor photos={[{ ...photo, alt: label, watermarkOpacity: photo.watermarkOpacity ?? null }]} defaultPoint={defaultPoint} defaultOpacity={Math.max(25, defaultOpacity)} buttonLabel="Modificar"
+          : !pending && <AlbumWatermarkEditor photos={[{ ...photo, alt: label, watermarkOpacity: photo.watermarkOpacity ?? null, watermarkScale: photo.watermarkScale ?? null }]} defaultPoint={defaultPoint} defaultOpacity={Math.max(25, defaultOpacity)} defaultScale={Math.max(6, defaultScale)} buttonLabel="Modificar"
             saveAction={modifyReviewedAlbumWatermark.bind(null, version)} />}
       </div>
       {!canDiscard && <p className="mt-2 text-sm">Para borrar el original, primero dejá una marca visible.</p>}
       {pending && <p role="status" className="mt-2 text-sm">Guardando…</p>}
       {error && <p role="alert" className="mt-2 text-sm">{error}</p>}
     </PortfolioDialog>}
-    {view === "edit" && <WatermarkOverrideForm photos={[photo]} mediaId={photo.id} defaultOpacity={defaultOpacity}
+    {view === "edit" && <WatermarkOverrideForm photos={[photo]} mediaId={photo.id} defaultOpacity={defaultOpacity} defaultScale={defaultScale}
       action={modifyReviewedMediaWatermark.bind(null, version)} onNavigate={() => {}} onClose={() => setView("preview")} />}
   </>;
 }

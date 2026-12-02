@@ -37,7 +37,7 @@ export default async function ModeratorGallery({ params, searchParams }: {
   const page = Math.min(pageCount, Math.max(1, Math.floor(Number(pagina) || 1)));
   const photos = await prisma.media.findMany({
     where, orderBy: [{ order: "asc" }, { id: "asc" }], skip: (page - 1) * pageSize, take: pageSize,
-    select: { id: true, altText: true, videoTitle: true, videoProvider: true, videoId: true, videoVertical: true, moderationHiddenAt: true, moderationHiddenBy: true, url: true, bakedFullUrl: true, watermarkEnabled: true, watermarkX: true, watermarkY: true, watermarkOpacityOverride: true, watermarkPositionOverride: true },
+    select: { id: true, altText: true, videoTitle: true, videoProvider: true, videoId: true, videoVertical: true, moderationHiddenAt: true, moderationHiddenBy: true, url: true, bakedFullUrl: true, watermarkEnabled: true, watermarkX: true, watermarkY: true, watermarkOpacityOverride: true, watermarkScaleOverride: true, watermarkPositionOverride: true },
   });
   const filters = [{ id: "", name: "Todo" }, ...project.mediaGroups, { id: "sin-album", name: "Sin álbum" }];
   const href = (filter: string, targetPage = 1) => `/moderator/${id}?${new URLSearchParams({ album: filter, pagina: String(targetPage), recorrido: video ? "videos" : "fotos" })}`;
@@ -56,7 +56,7 @@ export default async function ModeratorGallery({ params, searchParams }: {
     </nav>}
     {photos.length ? <ModeratorPhotoGrid key={`${id}:${group}:${page}:${video}`} projectId={id} video={video}
       offset={(page - 1) * pageSize} total={photoCount}
-      defaultOpacity={settings.watermarkOpacity}
+      defaultOpacity={settings.watermarkOpacity} defaultScale={settings.watermarkScale}
       photos={photos.map((photo, index) => {
         const hidden = Boolean(photo.moderationHiddenAt);
         return {
@@ -65,7 +65,7 @@ export default async function ModeratorGallery({ params, searchParams }: {
           watermark: video ? undefined : {
             id: photo.id, permanent: isWatermarkPermanent(photo) || !isManagedBlob(photo.url),
             watermarkEnabled: photo.watermarkEnabled, watermarkX: photo.watermarkX, watermarkY: photo.watermarkY,
-            watermarkOpacityOverride: photo.watermarkOpacityOverride, watermarkPositionOverride: photo.watermarkPositionOverride,
+            watermarkOpacityOverride: photo.watermarkOpacityOverride, watermarkScaleOverride: photo.watermarkScaleOverride, watermarkPositionOverride: photo.watermarkPositionOverride,
           },
           hidden, canUndo: photo.moderationHiddenBy === moderator.username,
         };

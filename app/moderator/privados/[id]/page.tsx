@@ -23,7 +23,7 @@ export default async function ModeratorPrivateAlbum({ params, searchParams }: {
   const [photos, settings] = unlocked ? await Promise.all([
     prisma.privatePhoto.findMany({
       where: { albumId: id, album: { accessVersion: album.accessVersion } },
-      select: { id: true, alt: true, watermarkX: true, watermarkY: true, watermarkPermanent: true, watermarkOpacity: true },
+      select: { id: true, alt: true, watermarkX: true, watermarkY: true, watermarkPermanent: true, watermarkOpacity: true, watermarkScale: true },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     }),
     getSiteSettings(),
@@ -43,7 +43,7 @@ export default async function ModeratorPrivateAlbum({ params, searchParams }: {
     </form> : photos.length && settings ? <div className="space-y-3">
       <p>{photos.length} fotos</p>
       <AlbumWatermarkEditor photos={photos.filter((photo) => !photo.watermarkPermanent)} defaultPoint={watermarkPresetPoint(settings.watermarkPosition)}
-        defaultOpacity={Math.max(25, settings.watermarkOpacity)} moderator saveAction={saveModeratorAlbumWatermark} />
+        defaultOpacity={Math.max(25, settings.watermarkOpacity)} defaultScale={Math.max(6, settings.watermarkScale)} moderator saveAction={saveModeratorAlbumWatermark} />
     </div> : <p>Este álbum está vacío.</p>}
   </>;
 }

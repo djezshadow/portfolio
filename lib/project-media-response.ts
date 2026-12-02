@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { applyWatermark } from "@/lib/watermark";
 import { verifySessionToken, SESSION_COOKIE_NAME } from "@/lib/auth";
 import { isWatermarkPermanent } from "@/lib/watermark-source";
+import { readWatermarkScale } from "@/lib/watermark-scale";
 import { readWatermarkPoint, watermarkPoint } from "@/lib/watermark-point";
 
 import { moderatablePhoto } from "@/lib/photo-moderator";
@@ -42,7 +43,7 @@ export async function projectMediaResponse(req: NextRequest, id: string, moderat
     where: { id, ...(moderatorPreview ? moderatablePhoto() : {}) },
     select: {
       type: true, url: true, bakedFullUrl: true, moderationHiddenAt: true, videoVisibility: true,
-      watermarkEnabled: true, watermarkOpacityOverride: true, watermarkPositionOverride: true,
+      watermarkEnabled: true, watermarkOpacityOverride: true, watermarkScaleOverride: true, watermarkPositionOverride: true,
       watermarkX: true, watermarkY: true,
       group: { select: { visibility: true } },
       project: { select: {
@@ -125,7 +126,7 @@ export async function projectMediaResponse(req: NextRequest, id: string, moderat
           | "top-right"
           | "top-left"
           | "center",
-        scale: settings.watermarkScale,
+        scale: (preview ? readWatermarkScale(params) : media.watermarkScaleOverride) ?? settings.watermarkScale,
       };
       try {
         outputBuffer = await applyWatermark(sourceBuffer, { ...options, customLogoUrl: settings.watermarkUrl });

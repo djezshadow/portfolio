@@ -56,7 +56,7 @@ export function finishProjectMedia(projectId: string, imageUrls: string[], remov
       for (let i = 0; i < images.length; i += 2) {
         await Promise.allSettled(images.slice(i, i + 2).map(async (image) => {
           if (discard.has(image.url) && image.watermarkEnabled && settings.watermarkOpacity > 0) {
-            await bakeMediaWatermark(image, settings, { position: null, opacity: null, discardOriginal: true });
+            await bakeMediaWatermark(image, settings, { position: null, opacity: null, scale: null, discardOriginal: true });
           } else {
             await bakeMediaWatermark(image, settings);
           }

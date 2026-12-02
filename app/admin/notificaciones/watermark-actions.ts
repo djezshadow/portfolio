@@ -18,15 +18,15 @@ export async function reviewWatermark(kind: "project" | "private", id: string, v
   let originalDeleted = false;
   if (kind === "private") {
     const photo = await prisma.privatePhoto.findFirst({ where: { ...where, watermarkPermanent: false },
-      select: { watermarkReview: true, watermarkX: true, watermarkY: true, watermarkOpacity: true, albumId: true } });
+      select: { watermarkReview: true, watermarkX: true, watermarkY: true, watermarkOpacity: true, watermarkScale: true, albumId: true } });
     if (!photo?.watermarkReview) return { ok: false };
     const previous = (photo.watermarkReview as WatermarkReview<PrivateWatermark>).previous;
     const source = decision === "discard" ? await prisma.privatePhoto.findFirst({ where, select: { bytes: true } }) : null;
     if (decision === "discard" && !source) return { ok: false };
     const bytes = source ? await renderAlbumWatermark(Buffer.from(source.bytes),
-      watermarkPoint(photo.watermarkX, photo.watermarkY), await getSiteSettings(), 88, photo.watermarkOpacity ?? undefined) : null;
+      watermarkPoint(photo.watermarkX, photo.watermarkY), await getSiteSettings(), 88, photo.watermarkOpacity ?? undefined, photo.watermarkScale ?? undefined) : null;
     const updated = await prisma.privatePhoto.updateMany({ where, data: { ...clearWatermarkReview,
-      ...(decision === "undo" ? previous : {}),
+      ...(decision === "undo" ? { ...previous, watermarkScale: previous.watermarkScale ?? null } : {}),
       ...(bytes ? { bytes: new Uint8Array(bytes), watermarkPermanent: true } : {}),
     } });
     if (!updated.count) return { ok: false };
@@ -42,7 +42,7 @@ export async function reviewWatermark(kind: "project" | "private", id: string, v
       const settings = decision === "undo" ? (photo.watermarkReview as WatermarkReview<ProjectWatermark>).previous : photo;
       const result = await bakeMediaWatermark(photo, await getSiteSettings(), {
         enabled: settings.watermarkEnabled, position: settings.watermarkPositionOverride,
-        opacity: settings.watermarkOpacityOverride, point: watermarkPoint(settings.watermarkX, settings.watermarkY),
+        opacity: settings.watermarkOpacityOverride, scale: settings.watermarkScaleOverride ?? null, point: watermarkPoint(settings.watermarkX, settings.watermarkY),
         discardOriginal: decision === "discard",
       }, { expected: version, data: clearWatermarkReview });
       originalDeleted = result.originalDeleted;

@@ -269,7 +269,7 @@ export default async function EditProjectPage({ params, searchParams }: { params
               flechitas de cada una).
             </p>
             <MediaGrid
-              defaultOpacity={settings.watermarkOpacity}
+              defaultOpacity={settings.watermarkOpacity} defaultScale={settings.watermarkScale}
               media={project.media}
               mediaGroups={project.mediaGroups}
               moveMediaOrder={moveMediaOrder}

@@ -32,6 +32,7 @@ type MediaItem = {
   isThumbnail: boolean;
   watermarkPositionOverride: string | null;
   watermarkOpacityOverride: number | null;
+  watermarkScaleOverride: number | null;
   exifCamera: string | null;
   exifAperture: string | null;
   exifShutterSpeed: string | null;
@@ -61,6 +62,7 @@ export function MediaGrid({
   media,
   mediaGroups,
   defaultOpacity,
+  defaultScale,
   moveMediaOrder,
   reorderMedia,
   updateMediaWatermarkOverride,
@@ -70,6 +72,7 @@ export function MediaGrid({
   media: MediaItem[];
   mediaGroups: { id: string; name: string }[];
   defaultOpacity: number;
+  defaultScale: number;
   moveMediaOrder: (mediaId: string, direction: "up" | "down") => Promise<void>;
   reorderMedia: (orderedIds: string[]) => Promise<void>;
   updateMediaWatermarkOverride: (mediaId: string, formData: FormData) => Promise<{ ok: boolean; message: string }>;
@@ -290,7 +293,7 @@ export function MediaGrid({
       ))}
       </div>
       {watermarkPhotoId && <WatermarkOverrideForm photos={order.filter((item) => item.type === "image")}
-        defaultOpacity={defaultOpacity}
+        defaultOpacity={defaultOpacity} defaultScale={defaultScale}
         mediaId={watermarkPhotoId} action={updateMediaWatermarkOverride}
         onNavigate={setWatermarkPhotoId} onClose={() => setWatermarkPhotoId(null)} />}
     </div>

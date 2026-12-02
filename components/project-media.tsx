@@ -49,6 +49,13 @@ export function ProjectMedia({ project, en, directMediaId, directGroupId, spotli
     .sort((a, b) => dateKey(b.workDate).localeCompare(dateKey(a.workDate)));
   const hasLockedGroups = project.groups?.some((group) => group.locked);
   const viewAlbumLabel = en ? "View album" : "Ver álbum";
+  const viewVideoLabel = en ? "Watch video" : "Ver video";
+
+  function openVideo(id: string) {
+    setSelectedVideoId(id);
+    setSelectedGroupId(undefined);
+    setViewer("direct");
+  }
 
   function openAlbum(id: string) {
     setSelectedVideoId(undefined);
@@ -72,24 +79,24 @@ export function ProjectMedia({ project, en, directMediaId, directGroupId, spotli
         {ordered.map((item, index) => {
           const locked = item.videoVisibility === "locked";
           const thumbnail = !locked && item.videoProvider && item.videoId ? getVideoThumbnail(item.videoProvider, item.videoId) : null;
+          const title = (en ? item.videoTitleEn || item.videoTitle : item.videoTitle) || `Video ${index + 1}`;
+          const Preview = locked ? "div" : "button";
           return <li key={item.id} className="glass flex items-start gap-3 rounded-xl p-4 sm:gap-4">
-            <div aria-hidden="true" className={`relative grid aspect-video w-28 shrink-0 place-items-center overflow-hidden rounded-lg sm:w-36 ${locked ? "bg-[radial-gradient(ellipse_at_top,var(--glass-border),transparent)] bg-black/40" : "bg-black/25"}`}>
-              {locked ? <span className="text-xl">🔒</span> : <svg viewBox="0 0 24 24" fill="currentColor" className="size-5 text-[var(--ink-muted)]"><path d="M8 5v14l11-7z" /></svg>}
+            <Preview {...(locked ? { "aria-hidden": true } : { type: "button" as const, "aria-label": `${viewVideoLabel}: ${title}`, onClick: () => openVideo(item.id) })}
+              className={`relative grid aspect-video w-28 shrink-0 place-items-center overflow-hidden rounded-lg sm:w-36 ${locked ? "bg-[radial-gradient(ellipse_at_top,var(--glass-border),transparent)] bg-black/40" : "cursor-pointer bg-black/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"}`}>
+              {locked ? <span className="text-xl">🔒</span> : <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" className="size-5 text-[var(--ink-muted)]"><path d="M8 5v14l11-7z" /></svg>}
               {thumbnail && <img src={thumbnail} alt="" loading="lazy" decoding="async"
                 className="absolute inset-0 h-full w-full object-contain"
                 onError={(event) => { event.currentTarget.style.visibility = "hidden"; }} />}
-            </div>
+            </Preview>
             <div className="min-w-0 flex-1 space-y-2">
               {item.workDate && <time className="font-mono text-xs text-[var(--ink-muted)]" dateTime={dateKey(item.workDate)}>{new Intl.DateTimeFormat(en ? "en-US" : "es-AR", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(dateKey(item.workDate) + "T00:00:00Z"))}</time>}
               <div className="flex flex-wrap items-center gap-x-2">
-                <p className="break-words">{[item.groupId && groupNames.get(item.groupId), (en ? item.videoTitleEn || item.videoTitle : item.videoTitle) || `Video ${index + 1}`].filter(Boolean).join(" · ")}</p>
+                <p className="break-words">{[item.groupId && groupNames.get(item.groupId), title].filter(Boolean).join(" · ")}</p>
                 {project.editHref && <MediaTitleEdit id={item.id} type="video" title={item.videoTitle} titleEn={item.videoTitleEn} />}
               </div>
-              {locked ? <span className="inline-flex min-h-11 items-center text-sm text-[var(--ink-muted)]">{en ? "Coming soon" : "Próximamente"}</span> : <button type="button" className="glass min-h-11 rounded-full px-4 text-sm" onClick={() => {
-                setSelectedVideoId(item.id);
-                setSelectedGroupId(undefined);
-                setViewer("direct");
-              }}>{en ? "Watch video" : "Ver video"}</button>}
+              {locked ? <span className="inline-flex min-h-11 items-center text-sm text-[var(--ink-muted)]">{en ? "Coming soon" : "Próximamente"}</span> : <button type="button" className="glass min-h-11 rounded-full px-4 text-sm"
+                onClick={() => openVideo(item.id)}>{viewVideoLabel}</button>}
             </div>
           </li>;
         })}

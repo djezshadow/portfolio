@@ -7,6 +7,7 @@ import {
   toggleProjectNav,
   toggleCvNav,
   toggleColaboradoresNav,
+  toggleCatalogNav,
   createCustomNavLink,
   deleteCustomNavLink,
   saveNavLabel,
@@ -32,6 +33,9 @@ export default async function AdminNavbarPage() {
     // JSON inválido, se ignora
   }
 
+  const savedDesign = settings.portfolioEntranceDesign;
+  const design = savedDesign && typeof savedDesign === "object" && !Array.isArray(savedDesign) ? savedDesign : {};
+
   const defaultItems = [
     {
       key: "home",
@@ -53,6 +57,17 @@ export default async function AdminNavbarPage() {
       currentEs: navLabels.privado?.es ?? "Privado",
       currentEn: navLabels.privado?.en ?? "Private",
     },
+    ...([
+      { track: "fotos", es: "Álbumes", en: "Albums", enabled: design.showPhotoCatalog !== false, type: "Recorrido Fotos" },
+      { track: "videos", es: "Trabajos realizados", en: "Completed work", enabled: design.showVideoCatalog !== false, type: "Recorrido Videos" },
+    ] as const).map(({ track, es, en, enabled, type }) => {
+      const key = `catalog:${track}`;
+      return {
+        key, label: navLabels[key]?.es || es, type, enabled,
+        toggleAction: toggleCatalogNav.bind(null, track), renameable: true,
+        currentEs: navLabels[key]?.es ?? es, currentEn: navLabels[key]?.en ?? en,
+      };
+    }),
     ...allCategories.map((c) => ({
       key: `category:${c.slug}`,
       label: c.name,

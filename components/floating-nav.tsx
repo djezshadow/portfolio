@@ -135,7 +135,8 @@ export async function FloatingNav({ locale, admin = false }: { locale: Locale; a
   const catalogLinks = (["fotos", "videos"] as const).flatMap((track) => {
     if (!entranceSettings?.splitPortfolioEnabled || design[track === "fotos" ? "showPhotoCatalog" : "showVideoCatalog"] === false) return [];
     const label = track === "fotos" ? (locale === "en" ? "Albums" : "Álbumes") : (locale === "en" ? "Completed work" : "Trabajos realizados");
-    return [{ key: `catalog:${track}`, tracks: [track], requireTrack: true, href: `/${locale}/catalogo?recorrido=${track}`, label }];
+    const key = `catalog:${track}`;
+    return [{ key, tracks: [track], requireTrack: true, href: `/${locale}/catalogo?recorrido=${track}`, label: labelFor(key, label) }];
   });
   const links = [
     { key: "home", href: `/${locale}`, label: labelFor("home", locale === "en" ? "Home" : "Inicio") },

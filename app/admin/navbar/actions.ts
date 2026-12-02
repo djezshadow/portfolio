@@ -34,6 +34,20 @@ export async function toggleCategoryNav(slug: string) {
   revalidatePath("/", "layout");
 }
 
+export async function toggleCatalogNav(track: "fotos" | "videos") {
+  await assertAdmin();
+  if (track !== "fotos" && track !== "videos") throw new Error("Recorrido inválido.");
+  const field = track === "fotos" ? "showPhotoCatalog" : "showVideoCatalog";
+  const settings = await prisma.siteSettings.findUnique({ where: { id: "default" }, select: { portfolioEntranceDesign: true } });
+  const saved = settings?.portfolioEntranceDesign;
+  const design = saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
+  const portfolioEntranceDesign = { ...design, [field]: design[field] === false };
+  await prisma.siteSettings.upsert({ where: { id: "default" }, create: { portfolioEntranceDesign }, update: { portfolioEntranceDesign } });
+  revalidatePath("/admin/navbar");
+  revalidatePath("/admin/recorridos");
+  revalidatePath("/", "layout");
+}
+
 export async function toggleProjectNav(id: string) {
   await assertAdmin();
   const project = await prisma.project.findUnique({ where: { id } });

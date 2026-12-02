@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { WatermarkCanvas } from "./watermark-canvas";
+import { WatermarkCanvas, WatermarkNavigationPrompt } from "./watermark-canvas";
 import { WatermarkOpacityControl } from "./watermark-opacity-control";
 import { watermarkPoint, watermarkPresetPoint, type WatermarkPoint } from "@/lib/watermark-point";
 
@@ -110,6 +110,7 @@ function PhotoWatermarkFields({ photo, action, index, count, previous, next, onN
   const [position, setPosition] = useState(initialPosition ?? "");
   const [opacity, setOpacity] = useState(initialOpacity != null ? String(initialOpacity) : "");
   const [saving, setSaving] = useState(false);
+  const [destination, setDestination] = useState<string>();
   const [discardOriginal, setDiscardOriginal] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
   const [previewQuery, setPreviewQuery] = useState(() => savedQuery(photo));
@@ -130,7 +131,7 @@ function PhotoWatermarkFields({ photo, action, index, count, previous, next, onN
   }
 
   async function handleSave() {
-    if (enabled && discardOriginal && !window.confirm("¿Guardar la marca de agua de forma permanente y borrar el original del Blob? Después no podrás quitar ni mover la marca.")) return;
+    if (enabled && discardOriginal && !window.confirm("¿Guardar la marca de agua de forma permanente y borrar el original del Blob? Después no podrás quitar ni mover la marca.")) return false;
     setSaving(true);
     setResult(null);
     const fd = new FormData();
@@ -150,8 +151,10 @@ function PhotoWatermarkFields({ photo, action, index, count, previous, next, onN
         setSavedState(JSON.stringify([enabled, useCustom ? [position, opacity, point] : null, false]));
         setDiscardOriginal(false);
       }
+      return response.ok;
     } catch {
       setResult({ ok: false, message: "No se pudo confirmar el guardado. Actualizá la página para verificar el estado." });
+      return false;
     } finally {
       setSaving(false);
     }
@@ -161,8 +164,12 @@ function PhotoWatermarkFields({ photo, action, index, count, previous, next, onN
     <>
       <PhotoNavigation index={index} count={count} previous={previous} next={next} disabled={saving}
         onNavigate={(id) => {
-          if (!dirty || window.confirm("¿Cambiar de foto sin guardar la marca de agua?")) onNavigate(id);
+          if (dirty) setDestination(id);
+          else onNavigate(id);
         }} />
+      {destination !== undefined && <WatermarkNavigationPrompt onCancel={() => setDestination(undefined)}
+        onDiscard={() => { setDestination(undefined); onNavigate(destination); }}
+        onSave={async () => { setDestination(undefined); if (await handleSave()) onNavigate(destination); }} />}
       <label className="flex min-h-11 items-center gap-3 text-sm">
         <input type="checkbox" className="size-5 accent-[var(--accent)]" checked={enabled} disabled={saving} onChange={(event) => setEnabled(event.target.checked)} />
         Aplicar marca de agua

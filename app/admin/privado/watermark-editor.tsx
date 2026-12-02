@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { setAlbumPhotoWatermark } from "./actions";
 
-import { WatermarkCanvas } from "@/components/admin/watermark-canvas";
+import { WatermarkCanvas, WatermarkNavigationPrompt } from "@/components/admin/watermark-canvas";
 import { WatermarkOpacityControl } from "@/components/admin/watermark-opacity-control";
 import type { WatermarkPoint as Point } from "@/lib/watermark-point";
 import { useWatermarkPreviewCache, watermarkNeighbors, type WatermarkPreviewCache } from "@/components/admin/watermark-preview-cache";
@@ -58,6 +58,7 @@ function PhotoPosition({ photo, defaultPoint, defaultOpacity, index, count, onNa
   const initialUrl = previewUrl(photo.id, initial, photo.watermarkOpacity, moderator);
   const [preview, setPreview] = useState(initialUrl);
   const [saving, setSaving] = useState(false);
+  const [destination, setDestination] = useState<number>();
   const [message, setMessage] = useState("");
   const positionChanged = draft?.x !== saved?.x || draft?.y !== saved?.y;
   const dirty = positionChanged || opacity !== savedOpacity;
@@ -78,18 +79,24 @@ function PhotoPosition({ photo, defaultPoint, defaultOpacity, index, count, onNa
       setSaved(draft);
       setSavedOpacity(opacity);
       setMessage("Cambios guardados.");
+      return true;
     } catch {
       setMessage("No se pudieron guardar los cambios.");
+      return false;
     } finally {
       setSaving(false);
     }
   }
 
   function navigate(next: number) {
-    if (!dirty || window.confirm("¿Cambiar de foto sin guardar los cambios?")) onNavigate(next);
+    if (dirty) setDestination(next);
+    else onNavigate(next);
   }
 
   return <div className="space-y-3">
+    {destination !== undefined && <WatermarkNavigationPrompt onCancel={() => setDestination(undefined)}
+      onDiscard={() => { setDestination(undefined); onNavigate(destination); }}
+      onSave={async () => { setDestination(undefined); if (await save()) onNavigate(destination); }} />}
     <div className="flex flex-wrap items-center justify-between gap-2">
       <button type="button" disabled={saving || index === 0} className="glass rounded-lg px-3 py-2 disabled:opacity-40"
         onClick={() => navigate(index - 1)}>Anterior</button>

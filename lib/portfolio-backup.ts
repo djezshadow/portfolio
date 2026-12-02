@@ -55,7 +55,8 @@ export async function* portfolioBackup(signal: AbortSignal) {
     for (const blob of page.blobs) {
       const response = await fetch(blob.url, { cache: "no-store", signal });
       if (!response.ok || !response.body) throw new Error(`No se pudo descargar ${blob.pathname}`);
-      const path = `blobs/${createHash("sha256").update(blob.pathname).digest("hex")}`;
+      // Blob puede listar distintas URLs con el mismo pathname lógico.
+      const path = `blobs/${blobs.length}-${createHash("sha256").update(blob.url).digest("hex")}`;
       yield tarHeader(path, blob.size);
       const reader = response.body.getReader();
       let size = 0;

@@ -56,7 +56,10 @@ export function WatermarkCanvas({ src, point, marker, disabled, onChange, cache 
     onChange({ x: clamp((event.clientX - box.left) / box.width), y: clamp((event.clientY - box.top) / box.height) });
   }
   return <>
-    <p className="text-sm">Tocá o arrastrá sobre la foto para ubicar la marca.</p>
+    <div className="space-y-1 text-sm">
+      <p>Tocá o arrastrá sobre la foto para ubicar la marca.</p>
+      <p className="text-white/75">El círculo indica dónde querés mover el logo. Mientras carga la nueva vista previa, podés seguir viendo la marca en el lugar anterior. Al guardar, la nueva posición reemplaza a la anterior y queda una sola marca.</p>
+    </div>
     <div className="relative grid min-h-24 place-items-center" aria-busy={status === "loading"}>
       <div className="relative w-fit max-w-full touch-none select-none"
         onPointerDown={(event) => {

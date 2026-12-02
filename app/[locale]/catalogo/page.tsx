@@ -4,8 +4,7 @@ import { WorkTile, type WorkCard } from "@/components/selected-work";
 import { trackCategoryId } from "@/lib/portfolio-categories";
 import { portfolioMediaType, portfolioTrack } from "@/lib/portfolio-track";
 import { prisma } from "@/lib/prisma";
-import { projectPoster, publicProjectWhere, toWorkCard, workCardSelect } from "@/lib/public-projects";
-import { loc } from "@/lib/i18n/content";
+import { publicProjectWhere, toWorkCard, workCardSelect } from "@/lib/public-projects";
 
 export default async function Catalog({ params, searchParams }: {
   params: Promise<{ locale: string }>;
@@ -26,24 +25,18 @@ export default async function Catalog({ params, searchParams }: {
       media: {
         ...workCardSelect.media,
         where: { ...workCardSelect.media.where, type: portfolioMediaType(track) },
-        select: { ...workCardSelect.media.select, groupId: true, workDate: true },
+        select: { ...workCardSelect.media.select, workDate: true },
       },
-      mediaGroups: { where: { visibility: { not: "hidden" } }, select: { id: true, name: true, nameEn: true, workDate: true, coverImageUrl: true, visibility: true } },
+      mediaGroups: { where: { visibility: "locked" }, select: { id: true }, take: 1 },
     },
   });
   const entries = projects.flatMap((project) => {
+    if (!project.media.length && !(track === "fotos" && project.mediaGroups.length)) return [];
     const card: WorkCard = { ...toWorkCard(project, locale), track };
-    const groups = track === "fotos" ? project.mediaGroups.flatMap((group) => {
-      const photos = project.media.filter((item) => item.groupId === group.id);
-      const locked = group.visibility === "locked";
-      return photos.length || locked ? [{ key: group.id, date: group.workDate ?? project.workDate,
-        card: { ...card, title: loc(group.name, group.nameEn, locale), groupId: group.id, locked, poster: locked ? null : group.coverImageUrl ?? projectPoster(photos), coverOwner: locked ? undefined : `group:${group.id}` } }] : [];
-    }) : [];
-    const remaining = track === "fotos" ? project.media.filter((item) => !item.groupId) : project.media;
-    const projectCard = remaining.length ? [{ key: project.id,
-      date: track === "videos" ? remaining.reduce((latest, { workDate }) => workDate && (!latest || workDate > latest) ? workDate : latest, project.workDate) : project.workDate,
-      card }] : [];
-    return [...projectCard, ...groups];
+    const date = track === "videos"
+      ? project.media.reduce((latest, { workDate }) => workDate && (!latest || workDate > latest) ? workDate : latest, project.workDate)
+      : project.workDate;
+    return [{ key: project.id, date, card }];
   });
   const years = new Map<number, typeof entries>();
   for (const entry of entries.sort((a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0))) {

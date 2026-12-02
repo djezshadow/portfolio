@@ -22,10 +22,14 @@ export const dynamic = "force-dynamic";
 // (no pasa nada, las que ya se procesaron quedan bien; apretás de nuevo).
 export const maxDuration = 300;
 
+import { portfolioHomeSettings } from "@/lib/portfolio-home-settings";
+import type { Prisma } from "@prisma/client";
+import { trackCategoryId } from "@/lib/portfolio-categories";
 import { instagramInTrack, portfolioMediaType, portfolioTrack } from "@/lib/portfolio-track";
 
 export default async function ConfiguracionPage({ searchParams }: { searchParams: Promise<{ recorrido?: string }> }) {
   const track = portfolioTrack((await searchParams).recorrido);
+  const categoryId = track ? await trackCategoryId(track) : undefined;
   let settings = {
     watermarkUrl: null as string | null,
     watermarkScale: 9,
@@ -39,6 +43,8 @@ export default async function ConfiguracionPage({ searchParams }: { searchParams
     heroSubtitleEn: null as string | null,
     showreelUrl: null as string | null,
     selectedWorkEntries: null as unknown,
+    photoHomeSettings: null as Prisma.JsonValue, videoHomeSettings: null as Prisma.JsonValue,
+    photoHomeOrder: null as string | null, videoHomeOrder: null as string | null,
     photoSelectedWork: null as unknown, videoSelectedWork: null as unknown,
     heroKicker: null as string | null,
     heroKickerEn: null as string | null,
@@ -66,6 +72,9 @@ export default async function ConfiguracionPage({ searchParams }: { searchParams
     konamiMessage: null as string | null,
     konamiMessageEn: null as string | null,
     konamiSoundUrl: null as string | null,
+    photoKonamiEnabled: true, photoKonamiSoundUrl: null as string | null,
+    photoKonamiMessage: null as string | null, photoKonamiMessageEn: null as string | null,
+    photoSecretSpecsMessage: null as string | null, photoSecretSpecsMessageEn: null as string | null,
     randomCapsuleEnabled: true,
     randomCapsuleText: null as string | null,
     randomCapsuleTextEn: null as string | null,
@@ -81,7 +90,7 @@ export default async function ConfiguracionPage({ searchParams }: { searchParams
     prisma.project.findMany({ select: {
       id: true, title: true, publishedAt: true, isComingSoon: true,
       collaborator: { select: { name: true } },
-      categories: { select: { category: { select: { name: true } } } },
+      categories: { select: { category: { select: { id: true, name: true } } } },
       media: { orderBy: [{ order: "asc" }, { id: "asc" }], select: {
         id: true, type: true, url: true, isThumbnail: true, bakedThumbUrl: true, altText: true, videoId: true, videoProvider: true,
         group: { select: { name: true } },
@@ -91,12 +100,15 @@ export default async function ConfiguracionPage({ searchParams }: { searchParams
   ]);
   const es = getDictionary("es");
 
+  const photoEgg = track === "fotos";
+  const soundUrl = photoEgg ? settings.photoKonamiSoundUrl : settings.konamiSoundUrl;
+  const homeSettings = portfolioHomeSettings(settings, track);
   const selection = (track === "fotos" ? settings.photoSelectedWork : track === "videos" ? settings.videoSelectedWork : null) ?? settings.selectedWorkEntries;
   const scopedEntries = readSelectedEntries(selection).filter((entry) => {
     if (!track) return true;
     if (entry.kind === "youtube") return track === "videos";
     if (entry.kind === "instagram") return instagram.some((post) => post.id === entry.value && instagramInTrack(post, track));
-    return projects.some((project) => project.id === entry.value && project.media.some((item) => item.type === portfolioMediaType(track)));
+    return projects.some((project) => project.id === entry.value && project.categories.some(({ category }) => category.id === categoryId) && project.media.some((item) => item.type === portfolioMediaType(track)));
   }).map((entry) => {
     if (!track || entry.kind !== "project" || !entry.mediaId) return entry;
     const target = projects.find((project) => project.id === entry.value)?.media.find((item) => item.id === entry.mediaId);
@@ -105,12 +117,16 @@ export default async function ConfiguracionPage({ searchParams }: { searchParams
 
   return (
     <div className="mx-auto max-w-2xl px-6 py-16">
-      <h1 className="mb-3 font-display text-3xl">Configuración</h1>
+      <h1 className="mb-3 font-display text-3xl">{track ? `Configuración · ${track === "fotos" ? "Fotos" : "Videos"}` : "Configuración general"}</h1>
       <div className="mb-8 flex flex-wrap gap-3 text-sm">
+        <Link href="/admin/sobre-mi" className="glass rounded-full px-4 py-2">Sobre mí</Link>
+        <Link href="/admin/configuracion#contacto" className="glass rounded-full px-4 py-2">Contacto</Link>
         <Link href="/admin/error-404" className="glass rounded-full px-4 py-2">Página 404</Link>
         <Link href="/admin/error-503" className="glass rounded-full px-4 py-2">Mantenimiento 503</Link>
       </div>
 
+      {track && <p className="mb-5 text-sm">Logo, redes, marca de agua, Contacto, Sobre mí y pantallas de error se comparten. <Link className="underline" href="/admin/configuracion">Ver configuración general</Link></p>}
+      {!track && <>
       {/* --- Logo por tema --- */}
       <h2 id="logos" className="mb-1 scroll-mt-28 font-display text-xl">Logo (uno por tema)</h2>
       <p className="mb-4 text-sm text-[var(--ink-muted)]">
@@ -160,6 +176,7 @@ export default async function ConfiguracionPage({ searchParams }: { searchParams
         <SubmitButton className="col-span-full">Guardar</SubmitButton>
       </form>
 
+      </>}
       {/* --- Título / subtítulo de la home --- */}
       <h2 className="mb-1 font-display text-xl">Título y subtítulo de la home</h2>
       <p className="mb-4 text-sm text-[var(--ink-muted)]">
@@ -167,26 +184,27 @@ export default async function ConfiguracionPage({ searchParams }: { searchParams
       </p>
       <div id="inicio" className="scroll-mt-28" />
       <HeroSettingsForm
+        key={track ?? "general"} track={track}
         action={updateHeroSettings}
         initial={{
-          heroTitle1: settings.heroTitle1,
-          heroTitle1En: settings.heroTitle1En,
-          heroTitle2: settings.heroTitle2,
-          heroTitle2En: settings.heroTitle2En,
-          heroSubtitle: settings.heroSubtitle,
-          heroSubtitleEn: settings.heroSubtitleEn,
-          showreelUrl: settings.showreelUrl,
-          heroKicker: settings.heroKicker,
-          heroKickerEn: settings.heroKickerEn,
-          heroKickerShowTimecode: settings.heroKickerShowTimecode,
-          carouselPreset: settings.carouselPreset,
-          homeAlign: settings.homeAlign,
-          carouselItemSize: settings.carouselItemSize,
-          carouselGap: settings.carouselGap,
-          carouselBackground: settings.carouselBackground,
-          carouselShadow: settings.carouselShadow,
-          carouselGlass: settings.carouselGlass,
-          carouselAlign: settings.carouselAlign,
+          heroTitle1: homeSettings.heroTitle1,
+          heroTitle1En: homeSettings.heroTitle1En,
+          heroTitle2: homeSettings.heroTitle2,
+          heroTitle2En: homeSettings.heroTitle2En,
+          heroSubtitle: homeSettings.heroSubtitle,
+          heroSubtitleEn: homeSettings.heroSubtitleEn,
+          showreelUrl: homeSettings.showreelUrl,
+          heroKicker: homeSettings.heroKicker,
+          heroKickerEn: homeSettings.heroKickerEn,
+          heroKickerShowTimecode: homeSettings.heroKickerShowTimecode,
+          carouselPreset: homeSettings.carouselPreset,
+          homeAlign: homeSettings.homeAlign,
+          carouselItemSize: homeSettings.carouselItemSize,
+          carouselGap: homeSettings.carouselGap,
+          carouselBackground: homeSettings.carouselBackground,
+          carouselShadow: homeSettings.carouselShadow,
+          carouselGlass: homeSettings.carouselGlass,
+          carouselAlign: homeSettings.carouselAlign,
         }}
         placeholders={{
           title1: es.hero.title1,
@@ -195,6 +213,7 @@ export default async function ConfiguracionPage({ searchParams }: { searchParams
         }}
       />
 
+      {!track && <>
       {/* --- Watermark --- */}
       <h2 className="mb-1 font-display text-xl">Watermark</h2>
       <p className="mb-4 text-sm text-[var(--ink-muted)]">
@@ -237,7 +256,7 @@ export default async function ConfiguracionPage({ searchParams }: { searchParams
       </div>
 
       {/* --- Contacto --- */}
-      <h2 className="mb-1 mt-12 font-display text-xl">Contacto</h2>
+      <h2 id="contacto" className="mb-1 mt-12 scroll-mt-28 font-display text-xl">Contacto</h2>
       <p className="mb-4 text-sm text-[var(--ink-muted)]">
         A dónde llegan los mensajes confirmados de <code>/contacto</code>. Si lo dejás vacío,
         se usa <code>CONTACT_EMAIL_TO</code> del .env como respaldo.
@@ -285,6 +304,7 @@ export default async function ConfiguracionPage({ searchParams }: { searchParams
         </div>
       </form>
 
+      </>}
       <h2 id="trabajos-seleccionados" className="mb-3 mt-10 scroll-mt-28 font-display text-xl">Trabajos seleccionados</h2>
       <div className="mb-3 flex flex-wrap gap-4 text-sm underline">
         <Link href="/admin/configuracion#trabajos-seleccionados">Selección general</Link>
@@ -295,7 +315,7 @@ export default async function ConfiguracionPage({ searchParams }: { searchParams
         layout={readSelectedWorkLayout(selection)}
         cueSize={readSelectedWorkCueSize(selection)}
         fullscreen={readSelectedWorkFullscreen(selection)}
-        projects={projects.filter((project) => !track || project.media.some((item) => item.type === portfolioMediaType(track))).map((project) => {
+        projects={projects.filter((project) => !track || project.categories.some(({ category }) => category.id === categoryId) && project.media.some((item) => item.type === portfolioMediaType(track))).map((project) => {
           const photos = project.media.filter((item) => item.type === "image" && item.url);
           const cover = photos.find((item) => item.isThumbnail) ?? photos[0];
           return {
@@ -323,15 +343,16 @@ export default async function ConfiguracionPage({ searchParams }: { searchParams
       <HomeSectionOrderPanel
         order={(() => {
           const allKeys = ["seleccion", "hero", "categorias", "novedades", "colaboradores", "instagram"];
-          const saved = settings.homeSectionOrder
-            ? settings.homeSectionOrder.split(",").filter((k: string) => allKeys.includes(k))
+          const saved = homeSettings.homeSectionOrder
+            ? homeSettings.homeSectionOrder.split(",").filter((k: string) => allKeys.includes(k))
             : [];
           const ordered = saved.includes("seleccion") ? saved : ["seleccion", ...saved];
           return [...new Set([...ordered, ...allKeys])];
         })()}
-        saveAction={updateHomeSectionOrder}
+        saveAction={updateHomeSectionOrder.bind(null, track)}
       />
 
+      {!track && <>
       <h2 id="capsula-camara" className="mb-1 mt-10 scroll-mt-28 font-display text-xl">Cápsula flotante de cámara</h2>
       <form action={updateCameraCapsule} className="glass space-y-4 rounded-2xl p-5">
         <label className="flex items-center gap-2 text-sm">
@@ -352,19 +373,25 @@ export default async function ConfiguracionPage({ searchParams }: { searchParams
         <SubmitButton>Guardar cápsula</SubmitButton>
       </form>
 
-      <h2 className="mb-1 mt-10 font-display text-xl">Modal secreto (logo)</h2>
+      </>}
+      <h2 id="easter-eggs" className="mb-1 mt-10 scroll-mt-28 font-display text-xl">Easter eggs · {photoEgg ? "Fotos" : "Videos y General"}</h2>
       <p className="mb-4 text-sm text-[var(--ink-muted)]">
         Mantener presionado el logo abre una ficha secreta con las cámaras que aparecen en el
         EXIF cargado en las fotos + este mensaje opcional. Si dejás todo vacío y no cargaste
         ningún EXIF, igual se puede abrir — solo que no muestra nada específico.
       </p>
-      <form action={updateSecretSpecs} className="glass space-y-4 rounded-2xl p-5">
+      <form key={track ?? "general"} action={updateSecretSpecs} className="glass space-y-4 rounded-2xl p-5">
+        {photoEgg && <>
+          <input type="hidden" name="recorrido" value="fotos" />
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="konamiEnabled" defaultChecked={settings.photoKonamiEnabled} /> Activar Konami en Fotos</label>
+        </>}
+
         <div>
           <label className="mb-1 block font-mono text-[11px] text-[var(--ink-muted)]">Mensaje (ES)</label>
           <textarea
             name="secretSpecsMessage"
             rows={3}
-            defaultValue={settings.secretSpecsMessage ?? ""}
+            defaultValue={(photoEgg ? settings.photoSecretSpecsMessage : settings.secretSpecsMessage) ?? ""}
             className="w-full rounded-lg border border-[var(--glass-border)] bg-transparent px-3 py-2"
           />
         </div>
@@ -373,7 +400,7 @@ export default async function ConfiguracionPage({ searchParams }: { searchParams
           <textarea
             name="secretSpecsMessageEn"
             rows={3}
-            defaultValue={settings.secretSpecsMessageEn ?? ""}
+            defaultValue={(photoEgg ? settings.photoSecretSpecsMessageEn : settings.secretSpecsMessageEn) ?? ""}
             className="w-full rounded-lg border border-[var(--glass-border)] bg-transparent px-3 py-2"
           />
         </div>
@@ -388,7 +415,7 @@ export default async function ConfiguracionPage({ searchParams }: { searchParams
           <label className="mb-1 block font-mono text-[11px] text-[var(--ink-muted)]">Texto del logro (ES)</label>
           <input
             name="konamiMessage"
-            defaultValue={settings.konamiMessage ?? ""}
+            defaultValue={(photoEgg ? settings.photoKonamiMessage : settings.konamiMessage) ?? ""}
             placeholder="Descubriste mi secreto"
             className="w-full rounded-lg border border-[var(--glass-border)] bg-transparent px-3 py-2"
           />
@@ -397,7 +424,7 @@ export default async function ConfiguracionPage({ searchParams }: { searchParams
           <label className="mb-1 block font-mono text-[11px] text-[var(--ink-muted)]">Texto del logro (EN)</label>
           <input
             name="konamiMessageEn"
-            defaultValue={settings.konamiMessageEn ?? ""}
+            defaultValue={(photoEgg ? settings.photoKonamiMessageEn : settings.konamiMessageEn) ?? ""}
             placeholder="You found my secret"
             className="w-full rounded-lg border border-[var(--glass-border)] bg-transparent px-3 py-2"
           />
@@ -407,12 +434,13 @@ export default async function ConfiguracionPage({ searchParams }: { searchParams
       </form>
 
       <form action={updateKonamiSound} className="glass mt-4 space-y-3 rounded-2xl p-5">
+        {photoEgg && <input type="hidden" name="recorrido" value="fotos" />}
         <label className="mb-1 block font-mono text-[11px] text-[var(--ink-muted)]">
           🔊 Sonido del logro (MP3, AAC u OGG — el navegador elige el que mejor le convenga)
         </label>
-        {settings.konamiSoundUrl && (
+        {soundUrl && (
           <div className="flex flex-wrap items-center gap-3">
-            <audio controls src={settings.konamiSoundUrl} className="h-9 max-w-full" />
+            <audio controls src={soundUrl} className="h-9 max-w-full" />
             <label className="flex items-center gap-2 font-mono text-[11px] text-[var(--ink-muted)]">
               <input type="checkbox" name="removeKonamiSound" /> Quitar sonido
             </label>
@@ -426,6 +454,7 @@ export default async function ConfiguracionPage({ searchParams }: { searchParams
         />
         <SubmitButton>Guardar sonido</SubmitButton>
       </form>
+
     </div>
   );
 }

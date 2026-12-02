@@ -375,6 +375,10 @@ model SiteSettings {
   selectedWorkEntries Json?
   photoSelectedWork Json?
   videoSelectedWork Json?
+  photoHomeSettings Json?
+  videoHomeSettings Json?
+  photoHomeOrder String?
+  videoHomeOrder String?
   splitPortfolioEnabled Boolean @default(false)
   photoEntranceCategory String?
   videoEntranceCategory String?
@@ -536,6 +540,12 @@ model SiteSettings {
   /// u OGG). Se sube tal cual, sin reprocesar — a diferencia de las
   /// imágenes, no hace falta convertir formato de audio.
   konamiSoundUrl  String?
+  photoKonamiEnabled Boolean @default(true)
+  photoKonamiMessage String?
+  photoKonamiMessageEn String?
+  photoKonamiSoundUrl String?
+  photoSecretSpecsMessage String? @db.Text
+  photoSecretSpecsMessageEn String? @db.Text
 
   /// Apaga la cápsula flotante de EXIF aleatoria (pedido: "permitas
   /// desactivarlo"). No afecta al resto de los easter eggs (modal del
@@ -576,6 +586,8 @@ model SiteSettings {
   notFoundImageUrl    String?
   notFoundImageLayout Json?
   maintenanceEnabled  Boolean @default(false)
+  maintenanceAllowAbout Boolean @default(false)
+  maintenanceAllowContact Boolean @default(false)
   maintenanceTitle    String?
   maintenanceTitleEn  String?
   maintenanceMessage  String? @db.Text

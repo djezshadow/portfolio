@@ -1,5 +1,6 @@
 import { isAdmin } from "@/lib/private-albums";
 import { AdminEditLink } from "@/components/admin-edit-link";
+import { trackCategoryId } from "@/lib/portfolio-categories";
 import { portfolioTrack, portfolioMediaType } from "@/lib/portfolio-track";
 import { BackLink } from "@/components/back-link";
 import { CollaboratorWorkScroll } from "@/components/collaborator-work-scroll";
@@ -23,7 +24,7 @@ export default async function CollaboratorWork({ params, searchParams }: { param
     select: {
       name: true,
       projects: {
-        where: publicProjectWhere(),
+        where: { ...publicProjectWhere(), ...(track ? { categories: { some: { categoryId: await trackCategoryId(track), category: { isComingSoon: false } } } } : {}) },
         orderBy: [{ publishedAt: "desc" }, { id: "asc" }],
         select: {
           ...workCardSelect,

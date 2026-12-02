@@ -1,3 +1,4 @@
+import { trackCategoryId } from "@/lib/portfolio-categories";
 import { portfolioTrack, portfolioMediaType } from "@/lib/portfolio-track";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
@@ -107,7 +108,7 @@ export default async function CategoryPage({
     },
   });
 
-  if (!category) notFound();
+  if (!category || track && category.id !== await trackCategoryId(track)) notFound();
 
   // Item #47: categoría "incógnita" — muestra un coming soon con pistas en vez
   // de los proyectos, salvo que seas vos mismo logueado como admin (preview).

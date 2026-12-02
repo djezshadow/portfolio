@@ -1,5 +1,6 @@
 "use client";
 
+import type { PortfolioTrack } from "@/lib/portfolio-track";
 import Link from "next/link";
 import { ReorderButtons } from "./reorder-buttons";
 
@@ -11,10 +12,11 @@ type Category = {
 };
 
 export function CategoriesReorderList({
-  categories,
+  categories, track,
   moveAction,
 }: {
   categories: Category[];
+  track?: PortfolioTrack;
   moveAction: (categoryId: string, direction: "up" | "down") => Promise<void>;
 }) {
   return (
@@ -26,7 +28,7 @@ export function CategoriesReorderList({
             disableUp={i === 0}
             disableDown={i === categories.length - 1}
           />
-          <Link href={`/admin/categorias/${c.id}`} data-cursor="magnetic" className="flex flex-1 items-center justify-between">
+          <Link href={`/admin/categorias/${c.id}${track ? `?recorrido=${track}` : ""}`} data-cursor="magnetic" className="flex flex-1 items-center justify-between">
             <span>{c.name}</span>
             <span className="font-mono text-[11px] text-[var(--ink-muted)]">
               {c.themeMode === "manual" ? `Manual · ${c.themeName}` : "Auto"}

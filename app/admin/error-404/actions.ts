@@ -19,10 +19,15 @@ async function assertAdmin() {
 export async function updateMaintenanceMode(data: FormData) {
   await assertAdmin();
   const maintenanceEnabled = data.get("maintenanceEnabled") === "on";
+  const visibility = {
+    maintenanceEnabled,
+    maintenanceAllowAbout: data.has("maintenanceAllowAbout"),
+    maintenanceAllowContact: data.has("maintenanceAllowContact"),
+  };
   await prisma.siteSettings.upsert({
     where: { id: "default" },
-    update: { maintenanceEnabled },
-    create: { id: "default", maintenanceEnabled },
+    update: visibility,
+    create: { id: "default", ...visibility },
   });
   revalidatePath("/admin/error-503");
   revalidatePath("/", "layout");

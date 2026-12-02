@@ -2,7 +2,6 @@ import { isAdmin } from "@/lib/private-albums";
 import { AdminEditLink } from "@/components/admin-edit-link";
 import { ProtectedCover } from "@/components/protected-cover";
 import { protectedCover } from "@/lib/protected-cover";
-import { notFound } from "next/navigation";
 import { getSiteSettings } from "@/lib/site-settings";
 import { loc, locOrNull } from "@/lib/i18n/content";
 import { type Locale } from "@/lib/i18n/dictionaries";
@@ -22,7 +21,6 @@ export default async function AboutMePage({
   const locale: Locale = rawLocale === "en" ? "en" : "es";
 
   const [settings, admin] = await Promise.all([getSiteSettings(), isAdmin()]);
-  if (!settings.aboutEnabled) notFound();
 
   const profile = await getProfile();
 

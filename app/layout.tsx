@@ -47,7 +47,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ThemeProvider>
           <LiquidGlassFilter />
           <Preloader />
-          <TimecodeBar />
+          <Suspense fallback={null}><TimecodeBar /></Suspense>
           <AdminModeBadge />
           <Suspense fallback={null}><NavigationLoading /></Suspense>
           <main className="pt-14">{children}</main>

@@ -6,6 +6,7 @@ import sharp from "sharp";
 import { isAdmin } from "@/lib/private-albums";
 import { prisma } from "@/lib/prisma";
 import { parseVideoUrl } from "@/lib/video-url";
+import { trackCategoryId } from "@/lib/portfolio-categories";
 import { instagramInTrack, portfolioTrack, portfolioMediaType } from "@/lib/portfolio-track";
 import { isManagedBlob } from "@/lib/managed-blob";
 import { isSelectedWorkDate, readSelectedEntries, readSelectedWorkCueSize, readSelectedWorkLayout, type SelectedEntry } from "@/lib/selected-entries";
@@ -17,6 +18,7 @@ function managedCover(url: string) {
 export async function saveSelectedEntries(data: FormData) {
   if (!(await isAdmin())) throw new Error("No autorizado");
   const track = portfolioTrack(data.get("recorrido"));
+  const categoryId = track ? await trackCategoryId(track) : undefined;
   const field = track === "fotos" ? "photoSelectedWork" : track === "videos" ? "videoSelectedWork" : "selectedWorkEntries";
   const pending: { entry: SelectedEntry; file?: File; remove: boolean }[] = [];
   const keys = new Set<string>();
@@ -44,7 +46,7 @@ export async function saveSelectedEntries(data: FormData) {
       if (track && !instagramInTrack(post, track)) return { error: "Asigná la publicación a este recorrido en Admin → Fotos y Videos." };
     } else {
       const project = await prisma.project.findFirst({
-        where: { id: value, ...(track ? { media: { some: { type: portfolioMediaType(track) } } } : {}) }, select: { id: true },
+        where: { id: value, ...(track ? { categories: { some: { categoryId } }, media: { some: { type: portfolioMediaType(track) } } } : {}) }, select: { id: true },
       });
       if (!project) return { error: "El proyecto elegido ya no está disponible." };
       const requested = String(data.get(`media-${index}`) ?? "").trim();

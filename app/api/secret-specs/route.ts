@@ -1,3 +1,4 @@
+import { trackCategoryId } from "@/lib/portfolio-categories";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSiteSettings } from "@/lib/site-settings";
@@ -11,10 +12,12 @@ export const dynamic = "force-dynamic";
  * en los EXIF cargados a mano en fotos de proyectos publicados, más el
  * mensaje manual opcional que se configura en Configuración.
  */
-export async function GET() {
+export async function GET(request: Request) {
+  const photo = new URL(request.url).searchParams.get("recorrido") === "fotos";
+  const categoryId = photo ? await trackCategoryId("fotos") : undefined;
   const [cameraRows, settings] = await Promise.all([
     prisma.media.findMany({
-      where: { ...publicProjectPhotoWhere, exifCamera: { not: null }, project: publicProjectWhere() },
+      where: { ...publicProjectPhotoWhere, exifCamera: { not: null }, project: { ...publicProjectWhere(), ...(photo ? { categories: { some: { categoryId, category: { isComingSoon: false } } } } : {}) } },
       select: { exifCamera: true },
       distinct: ["exifCamera"],
     }),
@@ -28,8 +31,8 @@ export async function GET() {
   return NextResponse.json(
     {
       cameras: cameras as string[],
-      message: settings.secretSpecsMessage,
-      messageEn: settings.secretSpecsMessageEn,
+      message: photo ? settings.photoSecretSpecsMessage : settings.secretSpecsMessage,
+      messageEn: photo ? settings.photoSecretSpecsMessageEn : settings.secretSpecsMessageEn,
     },
     { headers: { "Cache-Control": "no-store" } }
   );

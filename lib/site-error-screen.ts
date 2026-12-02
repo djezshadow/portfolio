@@ -3,7 +3,7 @@ import { footerCopyright, footerSocials, type FooterSocialSettings } from "@/lib
 import { getDictionary } from "@/lib/i18n/dictionaries";
 
 type Settings = NotFoundCopySettings & FooterSocialSettings & {
-  aboutEnabled?: boolean;
+  maintenanceAllowAbout?: boolean; maintenanceAllowContact?: boolean;
   notFoundImageUrl?: string | null; notFoundImageLayout?: unknown;
   maintenanceTitle?: string | null; maintenanceTitleEn?: string | null;
   maintenanceMessage?: string | null; maintenanceMessageEn?: string | null;
@@ -62,15 +62,21 @@ export function siteErrorResponse(settings: Settings | null, locale: "es" | "en"
       footer{border-top:1px solid var(--footer-border);padding:2.5rem 0;color:var(--footer-ink)}
       .footer-row{max-width:72rem;margin-inline:auto;display:flex;flex-direction:column;align-items:center;gap:1rem;padding-inline:1.5rem}
       .footer-links,.footer-socials{display:flex;flex-wrap:wrap;justify-content:center;align-items:center}
+      .footer-socials{grid-column:2;grid-row:1}
       .footer-links{gap:1rem;font:12px/1.4 ui-monospace,monospace}
       .footer-socials{gap:.75rem}
       .footer-links a,.footer-socials a{margin:0;padding:0;color:inherit;border:0}
       .footer-socials a{display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--footer-border);border-radius:50%}
       footer a:hover{color:var(--accent)}
       footer p{margin:0;text-align:center;font:10px/1.4 ui-monospace,monospace}
-      @media(min-width:640px){.footer-row{flex-direction:row;justify-content:space-between}}
+      @media(min-width:640px){
+        .footer-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center}
+        .footer-links{grid-column:1;justify-self:start}
+        footer p{grid-column:3;grid-row:1;justify-self:end;text-align:right}
+      }
       main{display:grid;flex:1;place-items:center;padding:2rem 1.5rem;text-align:center}
-      article{width:100%;max-width:42rem;overflow-wrap:anywhere}
+      article{width:100%;max-width:42rem;justify-self:center;overflow-wrap:anywhere}
+      article>p{max-width:38rem;margin-inline:auto;text-wrap:balance}
       .mark{font:12px monospace;letter-spacing:.1em;color:var(--accent)}
       figure{margin:1.25rem auto;overflow:hidden;border-radius:1rem}
       img{display:block;width:100%;height:100%;object-fit:cover}
@@ -96,8 +102,8 @@ export function siteErrorResponse(settings: Settings | null, locale: "es" | "en"
     </article></main>
     <footer><div class="footer-row">
       <nav class="footer-links" aria-label="${en ? "Footer links" : "Enlaces del pie"}">
-        ${settings?.aboutEnabled ? `<a href="/${locale}/sobre-mi">${escape(nav.about)}</a>` : ""}
-        <a href="/${locale}/contacto">${escape(nav.contact)}</a>
+        ${!maintenance || settings?.maintenanceAllowAbout ? `<a href="/${locale}/sobre-mi">${escape(nav.about)}</a>` : ""}
+        ${!maintenance || settings?.maintenanceAllowContact ? `<a href="/${locale}/contacto">${escape(nav.contact)}</a>` : ""}
       </nav>
       ${socials.length ? `<nav class="footer-socials" aria-label="${en ? "Social media" : "Redes sociales"}">${socials.map(({ label, url, icon }) =>
         `<a href="${escape(url)}" target="_blank" rel="noopener noreferrer" aria-label="${label}">${icon}</a>`).join("")}</nav>` : ""}

@@ -1,3 +1,4 @@
+import { getTrackCategories } from "@/lib/portfolio-categories";
 import { TrackChoice } from "@/components/track-choice";
 import { Suspense } from "react";
 import { LocaleLink } from "@/components/locale-link";
@@ -30,12 +31,10 @@ export async function FloatingNav({ locale, admin = false }: { locale: Locale; a
     logoSize: 64,
     logoSizeMobile: 40,
   };
-  let aboutEnabled = false;
   let cvEnabled = false;
   let navOrder: string[] = [];
   let navLabels: Record<string, { es?: string; en?: string }> = {};
   let colaboradoresInNav = true;
-  let contactoInNav = true;
   let customLinks: { id: string; label: string; labelEn: string | null; url: string }[] = [];
 
   try {
@@ -55,7 +54,7 @@ export async function FloatingNav({ locale, admin = false }: { locale: Locale; a
     isComingSoon: boolean;
     comingSoonHint: string | null;
     comingSoonHintEn: string | null;
-    categorySlug: string | null;
+    categorySlugs: string[];
   }[] = [];
   try {
     const rows = await prisma.project.findMany({
@@ -68,7 +67,7 @@ export async function FloatingNav({ locale, admin = false }: { locale: Locale; a
         isComingSoon: true,
         comingSoonHint: true,
         comingSoonHintEn: true,
-        categories: { where: { category: { isComingSoon: false } }, take: 1, select: { category: { select: { slug: true } } } },
+        categories: { where: { category: { isComingSoon: false } }, select: { category: { select: { slug: true } } } },
       },
     });
     navProjects = rows.map((p) => ({
@@ -78,7 +77,7 @@ export async function FloatingNav({ locale, admin = false }: { locale: Locale; a
       isComingSoon: p.isComingSoon,
       comingSoonHint: p.comingSoonHint,
       comingSoonHintEn: p.comingSoonHintEn,
-      categorySlug: p.categories[0]?.category.slug ?? null,
+      categorySlugs: p.categories.map(({ category }) => category.slug),
     }));
   } catch {
     // sin DB disponible, sin accesos directos de proyecto
@@ -87,9 +86,7 @@ export async function FloatingNav({ locale, admin = false }: { locale: Locale; a
   try {
     const settings = await getSiteSettings();
     logos = settings;
-    aboutEnabled = settings.aboutEnabled;
     colaboradoresInNav = settings.colaboradoresInNav;
-    contactoInNav = settings.contactoInNav;
     if (settings.navOrder) {
       try {
         navOrder = JSON.parse(settings.navOrder);
@@ -126,30 +123,37 @@ export async function FloatingNav({ locale, admin = false }: { locale: Locale; a
     return override && override.trim() ? override : fallback;
   }
 
+  const roots = await getTrackCategories().catch(() => null);
+  const tracksFor = (slugs: string[]) => (["fotos", "videos"] as const).filter((track) => {
+    const slug = roots?.[track]?.slug;
+    return slug !== undefined && slugs.includes(slug);
+  });
   const links = [
     { key: "home", href: `/${locale}`, label: labelFor("home", locale === "en" ? "Home" : "Inicio") },
     { key: "privado", href: `/${locale}/privado`, label: labelFor("privado", locale === "en" ? "Private" : "Privado") },
     ...categories.map((c) => ({
       key: `category:${c.slug}`,
+      tracks: tracksFor([c.slug]),
       href: `/${locale}/categoria/${c.slug}`,
       label: loc(c.name, c.nameEn, locale),
       isComingSoon: c.isComingSoon,
       hint: locOrNull(c.comingSoonHint, c.comingSoonHintEn, locale),
     })),
     ...navProjects
-      .filter((p) => p.categorySlug)
+      .filter((p) => p.categorySlugs.length)
       .map((p) => ({
         key: `project:${p.id}`,
+        tracks: tracksFor(p.categorySlugs),
         href: `/${locale}/proyecto/${p.id}`,
         label: loc(p.title, p.titleEn, locale),
         isComingSoon: p.isComingSoon,
         hint: locOrNull(p.comingSoonHint, p.comingSoonHintEn, locale),
       })),
-    ...(aboutEnabled ? [{ key: "about", href: `/${locale}/sobre-mi`, label: labelFor("about", dict.nav.about) }] : []),
+    { key: "about", href: `/${locale}/sobre-mi`, label: labelFor("about", dict.nav.about) },
     ...(colaboradoresInNav
       ? [{ key: "colaboradores", href: `/${locale}/colaboradores`, label: labelFor("colaboradores", locale === "en" ? "Collaborators" : "Colaboradores") }]
       : []),
-    ...(contactoInNav ? [{ key: "contacto", href: `/${locale}/contacto`, label: labelFor("contacto", dict.nav.contact) }] : []),
+    { key: "contacto", href: `/${locale}/contacto`, label: labelFor("contacto", dict.nav.contact) },
     ...(cvEnabled ? [{ key: "cv", href: `/api/cv-pdf?locale=${locale}`, label: labelFor("cv", "CV"), emphasis: true, isCv: true }] : []),
     ...customLinks.map((c) => ({
       key: `custom:${c.id}`,
@@ -204,7 +208,7 @@ export async function FloatingNav({ locale, admin = false }: { locale: Locale; a
       {/* Links centrales: solo en desktop — en celular viven en el sidebar. */}
       <nav data-portfolio-main-menu className="fixed inset-x-0 top-14 z-[100] mx-auto hidden w-fit max-w-[calc(100%-24px)] items-center gap-1 rounded-full px-2 py-2 font-mono text-sm sm:flex nav-surface">
         <div className="flex items-center gap-1 overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <NavLinksDesktop links={links} locale={locale} />
+          <Suspense fallback={null}><NavLinksDesktop links={links} locale={locale} /></Suspense>
         </div>
       </nav>
 
@@ -222,11 +226,11 @@ export async function FloatingNav({ locale, admin = false }: { locale: Locale; a
       </div>
 
       <div data-portfolio-main-menu className="fixed right-4 top-14 z-[100] sm:hidden">
-        <MobileNav
+        <Suspense fallback={null}><MobileNav
           links={links}
           otherLocale={otherLocale}
           otherLocaleLabel={otherLocale.toUpperCase()}
-        />
+        /></Suspense>
       </div>
     </div>
   );

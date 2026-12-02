@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { PortfolioTrack } from "@/lib/portfolio-track";
 import { SubmitButton } from "./submit-button";
 import { Carousel, type CarouselItem, type CarouselPreset } from "../carousel";
 
@@ -11,6 +12,7 @@ const SAMPLE_ITEMS: CarouselItem[] = [
 ];
 
 type Props = {
+  track?: PortfolioTrack;
   action: (formData: FormData) => Promise<void>;
   initial: {
     heroTitle1: string | null;
@@ -45,7 +47,7 @@ const ALIGN_CLASS: Record<string, string> = {
   right: "text-right items-end",
 };
 
-export function HeroSettingsForm({ action, initial, placeholders }: Props) {
+export function HeroSettingsForm({ action, initial, placeholders, track }: Props) {
   const [title1, setTitle1] = useState(initial.heroTitle1 ?? "");
   const [title2, setTitle2] = useState(initial.heroTitle2 ?? "");
   const [subtitle, setSubtitle] = useState(initial.heroSubtitle ?? "");
@@ -62,6 +64,7 @@ export function HeroSettingsForm({ action, initial, placeholders }: Props) {
 
   return (
     <form action={action} className="glass mb-10 space-y-4 rounded-2xl p-5">
+      {track && <input type="hidden" name="recorrido" value={track} />}
       {/* Previsualización en vivo (item #15) — así se ve el hero de la home
           con estos textos, antes de guardar nada. */}
       <div className={`flex flex-col rounded-xl bg-black/20 px-5 py-8 ${ALIGN_CLASS[homeAlign] ?? ALIGN_CLASS.left}`}>

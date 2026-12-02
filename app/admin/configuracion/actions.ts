@@ -1,5 +1,6 @@
 "use server";
 
+import { portfolioTrack, type PortfolioTrack } from "@/lib/portfolio-track";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { put, del } from "@vercel/blob";
@@ -103,7 +104,8 @@ export async function updateHeroSettings(formData: FormData) {
 
   const showreelUrl = field("showreelUrl");
   if (showreelUrl && !parseVideoUrl(showreelUrl)) throw new Error("Ingresá un enlace válido de YouTube o Vimeo.");
-  const sharedFields = {
+  const track = portfolioTrack(formData.get("recorrido"));
+  const homeFields = {
     showreelUrl,
     heroTitle1: field("heroTitle1"),
     heroTitle1En: field("heroTitle1En"),
@@ -124,11 +126,12 @@ export async function updateHeroSettings(formData: FormData) {
     carouselAlign,
   };
 
+  const values = track === "fotos" ? { photoHomeSettings: homeFields } : track === "videos" ? { videoHomeSettings: homeFields } : homeFields;
   try {
     await prisma.siteSettings.upsert({
       where: { id: "default" },
-      update: sharedFields,
-      create: { id: "default", ...sharedFields },
+      update: values,
+      create: { id: "default", ...values },
     });
   } catch (err) {
     console.error("Error en updateHeroSettings:", err);
@@ -259,15 +262,16 @@ const VALID_HOME_SECTIONS = ["seleccion", "hero", "categorias", "novedades", "co
  * home (con función de arrastre)". Recibe la lista completa ya
  * reordenada por el drag-and-drop del navegador.
  */
-export async function updateHomeSectionOrder(orderedKeys: string[]) {
+export async function updateHomeSectionOrder(track: PortfolioTrack | undefined, orderedKeys: string[]) {
   await assertAdmin();
   const valid = orderedKeys.filter((k) => VALID_HOME_SECTIONS.includes(k));
   if (valid.length === 0) return;
+  const field = track === "fotos" ? "photoHomeOrder" : track === "videos" ? "videoHomeOrder" : "homeSectionOrder";
 
   await prisma.siteSettings.upsert({
     where: { id: "default" },
-    update: { homeSectionOrder: valid.join(",") },
-    create: { id: "default", homeSectionOrder: valid.join(",") },
+    update: { [field]: valid.join(",") },
+    create: { id: "default", [field]: valid.join(",") },
   });
 
   revalidatePath("/admin/configuracion");
@@ -282,17 +286,12 @@ export async function updateSecretSpecs(formData: FormData) {
   const konamiMessage = (formData.get("konamiMessage") as string)?.trim() || null;
   const konamiMessageEn = (formData.get("konamiMessageEn") as string)?.trim() || null;
 
-  await prisma.siteSettings.upsert({
-    where: { id: "default" },
-    update: { secretSpecsMessage, secretSpecsMessageEn, konamiMessage, konamiMessageEn },
-    create: {
-      id: "default",
-      secretSpecsMessage,
-      secretSpecsMessageEn,
-      konamiMessage,
-      konamiMessageEn,
-    },
-  });
+  const values = portfolioTrack(formData.get("recorrido")) === "fotos" ? {
+    photoKonamiEnabled: formData.get("konamiEnabled") === "on",
+    photoSecretSpecsMessage: secretSpecsMessage, photoSecretSpecsMessageEn: secretSpecsMessageEn,
+    photoKonamiMessage: konamiMessage, photoKonamiMessageEn: konamiMessageEn,
+  } : { secretSpecsMessage, secretSpecsMessageEn, konamiMessage, konamiMessageEn };
+  await prisma.siteSettings.upsert({ where: { id: "default" }, create: values, update: values });
 
   revalidatePath("/admin/configuracion");
   revalidatePath("/", "layout");
@@ -330,7 +329,8 @@ export async function updateKonamiSound(formData: FormData) {
     create: { id: "default" },
   });
 
-  let konamiSoundUrl = current.konamiSoundUrl;
+  const field = portfolioTrack(formData.get("recorrido")) === "fotos" ? "photoKonamiSoundUrl" : "konamiSoundUrl";
+  let konamiSoundUrl = current[field];
 
   if (removeSound && konamiSoundUrl) {
     try {
@@ -346,9 +346,9 @@ export async function updateKonamiSound(formData: FormData) {
     if (!ext) {
       throw new Error("Formato no soportado — subí un archivo MP3, AAC u OGG.");
     }
-    if (current.konamiSoundUrl) {
+    if (current[field]) {
       try {
-        await del(current.konamiSoundUrl);
+        await del(current[field]);
       } catch {
         // ignorar
       }
@@ -361,8 +361,9 @@ export async function updateKonamiSound(formData: FormData) {
     konamiSoundUrl = blob.url;
   }
 
-  await prisma.siteSettings.update({ where: { id: "default" }, data: { konamiSoundUrl } });
+  await prisma.siteSettings.update({ where: { id: "default" }, data: { [field]: konamiSoundUrl } });
   revalidatePath("/admin/configuracion");
+  revalidatePath("/", "layout");
 }
 
 export async function updateFooterSocials(formData: FormData) {

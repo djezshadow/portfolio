@@ -21,27 +21,30 @@ function getClientIp(req: Request): string {
  */
 export async function POST(req: Request) {
   const ip = getClientIp(req);
-  const ipHash = crypto.createHash("sha256").update(ip).digest("hex");
+  const photo = new URL(req.url).searchParams.get("recorrido") === "fotos";
+  const ipHash = crypto.createHash("sha256").update(photo ? `fotos:${ip}` : ip).digest("hex");
+  const settings = await prisma.siteSettings.findUnique({
+    where: { id: "default" },
+    select: { konamiMessage: true, konamiMessageEn: true, konamiSoundUrl: true, photoKonamiEnabled: true,
+      photoKonamiMessage: true, photoKonamiMessageEn: true, photoKonamiSoundUrl: true },
+  }).catch(() => null);
+  if (photo && settings?.photoKonamiEnabled === false) {
+    return NextResponse.json({ disabled: true }, { status: 404, headers: { "Cache-Control": "no-store" } });
+  }
 
-  const [unlock, settings] = await Promise.all([
-    isAdmin().then((admin) => admin ? null : prisma.konamiUnlock.createMany({ data: { ipHash }, skipDuplicates: true })).catch((err) => {
+  const unlock = await isAdmin().then((admin) => admin ? null : prisma.konamiUnlock.createMany({ data: { ipHash }, skipDuplicates: true })).catch((err) => {
       console.error("Error en /api/konami-check:", err);
       return null;
-    }),
-    prisma.siteSettings.findUnique({
-      where: { id: "default" },
-      select: { konamiMessage: true, konamiMessageEn: true, konamiSoundUrl: true },
-    }).catch(() => null),
-  ]);
+  });
   if (unlock?.count === 0) {
     return NextResponse.json({ alreadySeen: true }, { headers: { "Cache-Control": "no-store" } });
   }
   return NextResponse.json(
     {
       alreadySeen: false,
-      message: settings?.konamiMessage,
-      messageEn: settings?.konamiMessageEn,
-      soundUrl: settings?.konamiSoundUrl,
+      message: photo ? settings?.photoKonamiMessage : settings?.konamiMessage,
+      messageEn: photo ? settings?.photoKonamiMessageEn : settings?.konamiMessageEn,
+      soundUrl: photo ? settings?.photoKonamiSoundUrl : settings?.konamiSoundUrl,
     },
     { headers: { "Cache-Control": "no-store" } }
   );

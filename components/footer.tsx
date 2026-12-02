@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/portfolio-link";
 import { getSiteSettings } from "@/lib/site-settings";
 import { getDictionary, type Locale } from "@/lib/i18n/dictionaries";
 import { footerCopyright, footerSocials } from "@/lib/footer-socials";
@@ -7,7 +7,6 @@ import { AdminEditLink } from "./admin-edit-link";
 export async function Footer({ locale, admin = false }: { locale: Locale; admin?: boolean }) {
   const dict = getDictionary(locale);
   let settings = {
-    aboutEnabled: false,
     footerInstagramUrl: null as string | null,
     footerTiktokUrl: null as string | null,
     footerLinkedinUrl: null as string | null,
@@ -26,11 +25,9 @@ export async function Footer({ locale, admin = false }: { locale: Locale; admin?
       <div className="portfolio-page mx-auto flex max-w-6xl flex-col items-center gap-4 px-6 sm:flex-row sm:justify-between">
         {admin && <AdminEditLink href="/admin/configuracion#redes" label="Editar pie y redes" inline />}
         <div className="flex items-center gap-4 font-mono text-xs text-[var(--ink-muted)]">
-          {settings.aboutEnabled && (
             <Link href={`/${locale}/sobre-mi`} data-cursor="magnetic" className="hover:text-accent">
               {dict.nav.about}
             </Link>
-          )}
           <Link href={`/${locale}/contacto`} data-cursor="magnetic" className="hover:text-accent">
             {dict.nav.contact}
           </Link>

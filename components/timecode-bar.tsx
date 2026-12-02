@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { motion, useScroll, useSpring, useTransform } from "framer-motion";
+import { usePathname, useSearchParams } from "next/navigation";
 
 /**
  * Elemento firma de la web: en vez de un progress bar genérico,
@@ -27,6 +28,9 @@ const TOTAL_SECONDS = 180;
 const TOTAL_FRAMES = TOTAL_SECONDS * 24;
 
 export function TimecodeBar() {
+  const pathname = usePathname();
+  const query = useSearchParams();
+  const photoMode = /^\/(es|en)(?:\/|$)/.test(pathname) && query.get("recorrido") === "fotos";
   const { scrollYProgress } = useScroll();
   const smoothProgress = useSpring(scrollYProgress, { stiffness: 120, damping: 30 });
   const [display, setDisplay] = useState("00:00:00:00");
@@ -47,7 +51,10 @@ export function TimecodeBar() {
 
   return (
     <div className="glass glass-distort fixed inset-x-0 top-0 z-50 flex items-center gap-4 px-5 py-2">
-      <button
+      {photoMode ? <span className="shrink-0 font-mono text-[11px] text-accent"
+        aria-label={pathname.startsWith("/en") ? "Shutter count" : "Contador de disparos"}>
+        {pathname.startsWith("/en") ? "SHOTS" : "DISPAROS"} {String(Math.floor(Math.max(0, frame) / TOTAL_FRAMES * 36)).padStart(2, "0")}/36
+      </span> : <button
         type="button"
         onClick={() => setMode((m) => (m === "timecode" ? "frames" : "timecode"))}
         data-cursor="magnetic"
@@ -56,12 +63,12 @@ export function TimecodeBar() {
         title="Tocar para cambiar entre timecode y fotogramas"
       >
         {mode === "timecode" ? display : `FR ${String(frame).padStart(5, "0")}/${TOTAL_FRAMES}`}
-      </button>
+      </button>}
 
       <div className="relative h-[3px] flex-1 overflow-hidden rounded-full bg-[var(--glass-border)]">
         {/* marcas tipo film-strip cada 5% */}
         <div className="absolute inset-0 flex justify-between opacity-40">
-          {Array.from({ length: 20 }).map((_, i) => (
+          {Array.from({ length: photoMode ? 36 : 20 }).map((_, i) => (
             <span key={i} className="h-full w-px bg-[var(--ink-muted)]" />
           ))}
         </div>

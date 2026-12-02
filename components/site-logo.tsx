@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "@/components/portfolio-link";
+import { usePathname } from "next/navigation";
 import { useTheme } from "./theme-provider";
 import { SecretSpecsModal } from "./secret-specs-modal";
 
@@ -25,6 +26,8 @@ export function SiteLogo({
   plain?: boolean;
 }) {
   const { theme } = useTheme();
+  const home = `/${locale}`;
+  const onHome = usePathname().replace(/\/$/, "") === home;
   const logoUrl = theme === "neon" ? neonLogoUrl : noirLogoUrl;
 
   // Pedido: "modal manteniendo el logo" — mantener presionado (no un
@@ -64,7 +67,7 @@ export function SiteLogo({
   return (
     <>
       <Link
-        href={`/${locale}`}
+        href={onHome ? { pathname: home } : home}
         data-cursor="magnetic"
         onPointerDown={startPress}
         onPointerMove={(event) => {
@@ -100,7 +103,7 @@ export function SiteLogo({
           </span>
         )}
       </Link>
-      <SecretSpecsModal open={secretOpen} onClose={() => setSecretOpen(false)} locale={locale} />
+      <Suspense fallback={null}><SecretSpecsModal open={secretOpen} onClose={() => setSecretOpen(false)} locale={locale} /></Suspense>
     </>
   );
 }

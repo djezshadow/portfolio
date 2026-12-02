@@ -1,3 +1,4 @@
+import { portfolioTrack } from "@/lib/portfolio-track";
 import Link from "next/link";
 import { ProjectEditorialFields } from "@/components/admin/project-editorial-fields";
 import { CopyProjectLink } from "@/components/admin/copy-project-link";
@@ -22,8 +23,9 @@ function toDatetimeLocal(date: Date) {
 
 export const dynamic = "force-dynamic";
 
-export default async function EditProjectPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function EditProjectPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ recorrido?: string }> }) {
   const { id } = await params;
+  const track = portfolioTrack((await searchParams).recorrido);
 
   const [project, categories, collaborators, otherProjectsRaw] = await Promise.all([
     prisma.project.findUnique({
@@ -62,7 +64,7 @@ export default async function EditProjectPage({ params }: { params: Promise<{ id
         {project.workDate && <form action={duplicateProject.bind(null, project.id)}><SubmitButton>Duplicar ficha como borrador</SubmitButton></form>}
         {publishState === "now" && !project.isComingSoon &&
           categories.some((category) => !category.isComingSoon && project.categories.some((entry) => entry.categoryId === category.id)) && <>
-            <Link href={`/es/proyecto/${project.id}`} className="glass inline-flex items-center rounded-full px-4 py-2">Abrir ficha pública</Link>
+            <Link href={`/es/proyecto/${project.id}${track ? `?recorrido=${track}` : ""}`} className="glass inline-flex items-center rounded-full px-4 py-2">Abrir ficha pública</Link>
             <CopyProjectLink path={`/es/proyecto/${project.id}`} />
           </>}
         {categories.find((category) => category.id === currentCategoryId)?.slug && <Link
@@ -85,6 +87,7 @@ export default async function EditProjectPage({ params }: { params: Promise<{ id
 
       <div className="mb-6"><AlbumWebpReducer projectId={project.id} groups={project.mediaGroups} /></div>
       <form id="datos-proyecto" action={action} className="scroll-mt-28 space-y-6">
+        {track && <input type="hidden" name="recorrido" value={track} />}
         <input type="hidden" name="originalCategoryId" value={currentCategoryId} />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>

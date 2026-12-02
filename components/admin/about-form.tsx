@@ -9,7 +9,6 @@ import { CoverVariantsEditor } from "./cover-variants-editor";
 type Props = {
   action: (formData: FormData) => Promise<void>;
   initial: {
-    aboutEnabled: boolean;
     aboutTitle: string | null;
     aboutTitleEn: string | null;
     aboutContent: string | null;
@@ -22,7 +21,6 @@ type Props = {
 
 export function AboutForm({ action, initial }: Props) {
   const [content, setContent] = useState(initial.aboutContent ?? "");
-  const [enabled, setEnabled] = useState(initial.aboutEnabled);
 
   return (
     <form
@@ -40,16 +38,6 @@ export function AboutForm({ action, initial }: Props) {
       }}
       className="space-y-6"
     >
-      <label className="flex items-center gap-2 font-mono text-sm">
-        <input
-          type="checkbox"
-          name="aboutEnabled"
-          checked={enabled}
-          onChange={(e) => setEnabled(e.target.checked)}
-        />
-        Mostrar la sección "Sobre mí" en el sitio público (agrega el link en la nav)
-      </label>
-
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <label className="mb-1 block font-mono text-[11px] text-[var(--ink-muted)]">

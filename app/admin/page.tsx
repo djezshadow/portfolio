@@ -1,3 +1,5 @@
+import { trackCategoryId } from "@/lib/portfolio-categories";
+import { portfolioTrack } from "@/lib/portfolio-track";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { categoryProjectOrder } from "@/lib/public-projects";
@@ -12,8 +14,11 @@ function statusLabel(publishedAt: Date | null) {
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminDashboard() {
+export default async function AdminDashboard({ searchParams }: { searchParams: Promise<{ recorrido?: string }> }) {
+  const track = portfolioTrack((await searchParams).recorrido);
+  const categoryId = track ? await trackCategoryId(track) : undefined;
   const categories = await prisma.category.findMany({
+    where: { id: categoryId },
     orderBy: { order: "asc" },
     include: {
       projects: {
@@ -37,7 +42,7 @@ export default async function AdminDashboard() {
             <div className="mb-3 flex items-center justify-between">
               <h2 className="font-display text-xl">{cat.name}</h2>
               <Link
-                href={`/es/categoria/${cat.slug}`}
+                href={`/es/categoria/${cat.slug}${track ? `?recorrido=${track}` : ""}`}
                 data-cursor="magnetic"
                 className="font-mono text-[11px] text-[var(--ink-muted)]"
               >
@@ -48,7 +53,7 @@ export default async function AdminDashboard() {
             {cat.projects.length === 0 ? (
               <p className="font-mono text-sm text-[var(--ink-muted)]">Sin proyectos todavía.</p>
             ) : (
-              <CategoryProjectOrder projects={cat.projects.map(({ project }) => ({
+              <CategoryProjectOrder track={track} projects={cat.projects.map(({ project }) => ({
                 id: project.id, title: project.title, status: statusLabel(project.publishedAt),
               }))} saveAction={saveCategoryProjectOrder.bind(null, cat.id)} />
             )}

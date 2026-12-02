@@ -29,10 +29,11 @@ export async function protectedCover(source: string | null | undefined, owner?: 
     .setAudience("public-cover").setExpirationTime("1d").encrypt(coverKey());
 }
 
-export async function readProtectedCover(token: string, variant: CoverVariant = "desktop") {
+export async function readProtectedCover(token: string, variant: CoverVariant = "desktop", requiredOwner?: string) {
   const { payload } = await jwtDecrypt(token, coverKey(), {
     audience: "public-cover", keyManagementAlgorithms: ["dir"], contentEncryptionAlgorithms: ["A256GCM"],
   });
+  if (requiredOwner && payload.owner !== requiredOwner) return null;
   const asUrl = (value: unknown) => typeof value === "string" ? value : undefined;
   if (typeof payload.owner === "string" && payload.owner.startsWith("group:")) {
     const group = await prisma.mediaGroup.findUnique({ where: { id: payload.owner.slice(6) }, select: { visibility: true } });

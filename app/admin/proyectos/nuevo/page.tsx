@@ -1,3 +1,5 @@
+import { trackCategoryId } from "@/lib/portfolio-categories";
+import { portfolioTrack } from "@/lib/portfolio-track";
 import Link from "next/link";
 import { ProjectEditorialFields } from "@/components/admin/project-editorial-fields";
 import { prisma } from "@/lib/prisma";
@@ -8,7 +10,9 @@ import { SubmitButton } from "@/components/admin/submit-button";
 
 export const dynamic = "force-dynamic";
 
-export default async function NewProjectPage() {
+export default async function NewProjectPage({ searchParams }: { searchParams: Promise<{ recorrido?: string }> }) {
+  const track = portfolioTrack((await searchParams).recorrido);
+  const categoryId = track ? await trackCategoryId(track) : undefined;
   const [categories, collaborators] = await Promise.all([
     prisma.category.findMany({ orderBy: { order: "asc" } }),
     prisma.collaborator.findMany({ orderBy: { name: "asc" }, include: { typeOption: true } }),
@@ -22,6 +26,7 @@ export default async function NewProjectPage() {
         <Link href="/admin/privado" className="glass inline-flex items-center rounded-full px-4 py-2">Crear un álbum privado</Link>
       </div>
       <form action={createProject} className="mt-8 space-y-6">
+        {track && <input type="hidden" name="recorrido" value={track} />}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label className="mb-1 block font-mono text-[11px] text-[var(--ink-muted)]">Título (Español)</label>
@@ -88,6 +93,7 @@ export default async function NewProjectPage() {
           <label className="mb-1 block font-mono text-[11px] text-[var(--ink-muted)]">Categoría</label>
           <select
             name="categoryId"
+            defaultValue={categoryId ?? ""}
             required
             className="w-full rounded-lg border border-[var(--glass-border)] bg-transparent px-3 py-2"
           >

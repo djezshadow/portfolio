@@ -1,5 +1,6 @@
 "use server";
 
+import { portfolioTrack } from "@/lib/portfolio-track";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -198,7 +199,8 @@ export async function updateProject(projectId: string, formData: FormData) {
 
   revalidatePath("/admin");
   revalidatePath("/", "layout");
-  redirect(`/admin/proyectos/${projectId}`);
+  const track = portfolioTrack(formData.get("recorrido"));
+  redirect(`/admin/proyectos/${projectId}${track ? `?recorrido=${track}` : ""}`);
 }
 
 export async function createMediaGroup(projectId: string, formData: FormData) {

@@ -30,7 +30,7 @@ const ANCHOR_DRIFT_PX = 24;
  * En Inicio, dos dedos quietos habilitan las direcciones con un tercer dedo.
  * El teclado conserva la secuencia de flechas y las teclas B/A.
  */
-export function KonamiEasterEgg({ locale, soundUrl }: { locale: string; soundUrl?: string | null }) {
+export function KonamiEasterEgg({ locale, soundUrl, photo = false }: { locale: string; soundUrl?: string | null; photo?: boolean }) {
   const [achievementAt, setAchievementAt] = useState<Date | null>(null);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [saveStatus, setSaveStatus] = useState<"locked" | "ready" | "saved">("locked");
@@ -46,7 +46,9 @@ export function KonamiEasterEgg({ locale, soundUrl }: { locale: string; soundUrl
   const reducedMotion = useReducedMotion();
   const isHome = /^\/(?:es|en)\/?$/.test(pathname);
   const isEn = locale === "en";
-  const defaultMessage = isEn ? "Cut. This scene isn’t in the script." : "Corte. Esta escena no estaba en el guion.";
+  const defaultMessage = photo
+    ? (isEn ? "One more shot. We both know it won’t be the last." : "Una foto más. Sabemos que no va a ser la última.")
+    : (isEn ? "Cut. This scene isn’t in the script." : "Corte. Esta escena no estaba en el guion.");
 
   useEffect(() => {
     if (!soundUrl) return;
@@ -119,7 +121,7 @@ export function KonamiEasterEgg({ locale, soundUrl }: { locale: string; soundUrl
       if (checking) return;
       checking = true;
       try {
-        const res = await fetch("/api/konami-check", { method: "POST" });
+        const res = await fetch(photo ? "/api/konami-check?recorrido=fotos" : "/api/konami-check", { method: "POST" });
         if (!res.ok) return;
         const data = await res.json();
         if (disposed) return;
@@ -338,7 +340,7 @@ export function KonamiEasterEgg({ locale, soundUrl }: { locale: string; soundUrl
       setShowBA(false);
       mobileActions.current = null;
     };
-  }, [isEn, isHome]);
+  }, [isEn, isHome, photo]);
 
   return (
     <>

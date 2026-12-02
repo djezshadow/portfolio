@@ -1,5 +1,7 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
+import { portfolioTrack, type PortfolioTrack } from "@/lib/portfolio-track";
 import { useState } from "react";
 import { PortfolioDialog } from "./portfolio-dialog";
 import Link from "@/components/portfolio-link";
@@ -7,6 +9,7 @@ import { CvDownloadLink } from "./cv-download-link";
 
 type ComingSoonLink = {
   href: string;
+  tracks?: readonly PortfolioTrack[];
   label: string;
   isComingSoon?: boolean;
   hint?: string | null;
@@ -21,11 +24,13 @@ type ComingSoonLink = {
  * cards del carrusel de la home).
  */
 export function NavLinksDesktop({ links, locale }: { links: ComingSoonLink[]; locale: "es" | "en" }) {
+  const track = portfolioTrack(useSearchParams().get("recorrido"));
+  const visibleLinks = links.filter((link) => !track || !link.tracks || link.tracks.includes(track));
   const [hintOpen, setHintOpen] = useState<{ label: string; hint: string | null } | null>(null);
 
   return (
     <>
-      {links.map((link) =>
+      {visibleLinks.map((link) =>
         link.isComingSoon ? (
           <button
             key={link.href}

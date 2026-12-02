@@ -1,3 +1,4 @@
+import { trackCategoryId } from "@/lib/portfolio-categories";
 import { portfolioTrack, portfolioMediaType } from "@/lib/portfolio-track";
 import type { Metadata } from "next";
 import Link from "@/components/portfolio-link";
@@ -48,6 +49,8 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
   const [project, admin, { media: requested, album, editar, recorrido }] = await Promise.all([findProject(id), isAdmin(), searchParams]);
   if (!project) notFound();
   const track = portfolioTrack(recorrido);
+  const categoryId = track ? await trackCategoryId(track) : undefined;
+  if (track && !project.categories.some(({ category }) => category.id === categoryId)) notFound();
   const visibleMedia = publicProjectMedia(project.media, project.mediaGroups).filter((item) => !track || item.type === portfolioMediaType(track));
   const requestedGroup = project.mediaGroups.find((group) => group.id === album);
   const lockedAlbum = track !== "videos" && requestedGroup?.visibility === "locked";
@@ -61,7 +64,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
   const role = locOrNull(project.role, project.roleEn, locale);
   const description = locOrNull(project.description, project.descriptionEn, locale);
   const behindScenes = locOrNull(project.behindScenes, project.behindScenesEn, locale);
-  const category = project.categories[0]?.category;
+  const category = track ? project.categories.find(({ category }) => category.id === categoryId)?.category : project.categories[0]?.category;
   const poster = projectPoster([...visibleMedia].sort((a, b) => Number(b.isThumbnail) - Number(a.isThumbnail)), "feature");
   const cover = await protectedCover(poster, `project:${id}`);
   const groups = await Promise.all(project.mediaGroups.filter((group) => group.visibility !== "hidden" && (!track || track === "fotos" && group.visibility === "locked" || visibleMedia.some((item) => item.groupId === group.id))).map(async (group) => ({

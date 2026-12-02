@@ -1,12 +1,14 @@
 "use client";
 
+import type { PortfolioTrack } from "@/lib/portfolio-track";
 import Link from "next/link";
 import { useState } from "react";
 
 type ProjectRow = { id: string; title: string; status: { label: string; color: string } };
 
-export function CategoryProjectOrder({ projects, saveAction }: {
+export function CategoryProjectOrder({ projects, saveAction, track }: {
   projects: ProjectRow[];
+  track?: PortfolioTrack;
   saveAction: (ids: string[]) => Promise<{ error: string | null }>;
 }) {
   const [draft, setDraft] = useState<string[] | null>(null);
@@ -54,7 +56,7 @@ export function CategoryProjectOrder({ projects, saveAction }: {
             className="min-h-10 rounded-lg border border-[var(--glass-border)] bg-[var(--bg)] px-2 font-mono text-xs">
             {ids.map((key, position) => <option key={key} value={position}>{position + 1}</option>)}
           </select>}
-          <Link href={`/admin/proyectos/${id}`} className="min-w-0 flex-1 break-words py-1 hover:underline">
+          <Link href={`/admin/proyectos/${id}${track ? `?recorrido=${track}` : ""}`} className="min-w-0 flex-1 break-words py-1 hover:underline">
             {project.title}
           </Link>
           <span className="font-mono text-[11px]" style={{ color: project.status.color }}>{project.status.label}</span>

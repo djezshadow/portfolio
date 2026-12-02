@@ -12,7 +12,8 @@ export async function POST(request: Request) {
     const token = await request.text();
     if (token.length > 2048) return new Response(null, { status: 400, headers });
     const variant = request.headers.get("x-cover-variant");
-    const source = await readProtectedCover(token, isCoverVariant(variant) ? variant : "desktop");
+    const source = await readProtectedCover(token, isCoverVariant(variant) ? variant : "desktop",
+      request.headers.get("x-portfolio-cover-owner") === "about" ? "about" : undefined);
     if (!source) return new Response(null, { status: 404, headers });
     const viewer = await importAlbumPublicKey(clientKey);
     const url = new URL(source, request.url);

@@ -3,9 +3,9 @@ import { SetHtmlLang } from "@/components/set-html-lang";
 import { FloatingNav } from "@/components/floating-nav";
 import { Footer } from "@/components/footer";
 import { RandomExifCapsule } from "@/components/random-exif-capsule";
-import { KonamiEasterEgg } from "@/components/konami-easter-egg";
+import { Suspense } from "react";
+import { PortfolioEasterEggs } from "@/components/portfolio-easter-eggs";
 import { MobileViewportWidth } from "@/components/mobile-viewport-width";
-import { VideoQualityNotice } from "@/components/video-quality-notice";
 import { isAdmin } from "@/lib/private-albums";
 import { prisma } from "@/lib/prisma";
 import { SectionBackLink } from "@/components/section-back-link";
@@ -27,7 +27,7 @@ export default async function LocaleLayout({
     isAdmin(),
     prisma.siteSettings.findUnique({
       where: { id: "default" },
-      select: { konamiSoundUrl: true, randomCapsuleEnabled: true },
+      select: { konamiSoundUrl: true, photoKonamiSoundUrl: true, photoKonamiEnabled: true, randomCapsuleEnabled: true },
     }).catch(() => null),
   ]);
   return (
@@ -41,8 +41,8 @@ export default async function LocaleLayout({
       </div>
       <Footer locale={locale} admin={admin} />
       {easterEggSettings?.randomCapsuleEnabled !== false && <RandomExifCapsule key={locale} locale={locale} />}
-      <KonamiEasterEgg locale={locale} soundUrl={easterEggSettings?.konamiSoundUrl} />
-      <VideoQualityNotice en={locale === "en"} />
+      <Suspense fallback={null}><PortfolioEasterEggs locale={locale} soundUrl={easterEggSettings?.konamiSoundUrl}
+        photoSoundUrl={easterEggSettings?.photoKonamiSoundUrl} photoEnabled={easterEggSettings?.photoKonamiEnabled} /></Suspense>
     </div>
   );
 }

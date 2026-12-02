@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { portfolioTrack, portfolioMediaType } from "@/lib/portfolio-track";
+import { trackCategoryId } from "@/lib/portfolio-categories";
+import { portfolioTrack } from "@/lib/portfolio-track";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { assignTrack, saveEntrance } from "./actions";
 
@@ -8,10 +9,11 @@ const field = "rounded-lg border border-[var(--glass-border)] bg-[var(--bg)] px-
 
 export default async function TracksPage({ searchParams }: { searchParams: Promise<{ recorrido?: string }> }) {
   const track = portfolioTrack((await searchParams).recorrido) ?? "fotos";
+  const categoryId = await trackCategoryId(track);
   const [settings, categories, projects, instagram, updates] = await Promise.all([
     prisma.siteSettings.findUnique({ where: { id: "default" } }),
     prisma.category.findMany({ orderBy: { order: "asc" }, select: { id: true, name: true } }),
-    prisma.project.findMany({ where: { media: { some: { type: portfolioMediaType(track) } } },
+    prisma.project.findMany({ where: { categories: { some: { categoryId } } },
       orderBy: { title: "asc" }, select: { id: true, title: true } }),
     prisma.instagramPost.findMany({ orderBy: { order: "asc" }, select: { id: true, title: true, url: true, portfolioTrack: true } }),
     prisma.updateLogEntry.findMany({ orderBy: { date: "desc" }, select: { id: true, title: true, portfolioTrack: true } }),
@@ -22,7 +24,7 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
       <label className="flex items-center gap-2">
         <input type="checkbox" name="enabled" defaultChecked={settings?.splitPortfolioEnabled} /> Activar selector en Inicio
       </label>
-      {[["photoCategory", "Portada de Fotos", settings?.photoEntranceCategory], ["videoCategory", "Portada de Videos", settings?.videoEntranceCategory]].map(([name, label, value]) =>
+      {[["photoCategory", "Categoría de Fotos", settings?.photoEntranceCategory], ["videoCategory", "Categoría de Videos", settings?.videoEntranceCategory]].map(([name, label, value]) =>
         <label key={name} className="flex flex-wrap items-center gap-2">{label}
           <select name={name!} defaultValue={value ?? ""} className={field}>
             <option value="">Detectar categoría por nombre</option>
@@ -39,9 +41,9 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
         <Link href={`/es?recorrido=${track}`}>Ver recorrido</Link>
         <Link href={`/admin/configuracion?recorrido=${track}#trabajos-seleccionados`}>Editar destacados</Link>
       </nav>
-      <p className="text-sm">Los proyectos se asignan por el tipo de contenido que tienen. Los mixtos pueden aparecer en ambos recorridos.</p>
+      <p className="text-sm">Se listan los proyectos de la categoría elegida. Si un proyecto pertenece a ambas categorías, cada recorrido muestra su tipo de contenido.</p>
       <ul className="grid gap-2 sm:grid-cols-2">{projects.map(({ id, title }) =>
-        <li key={id}><Link className="glass block rounded-xl p-3 underline" href={`/admin/proyectos/${id}`}>{title}</Link></li>)}</ul>
+        <li key={id}><Link className="glass block rounded-xl p-3 underline" href={`/admin/proyectos/${id}?recorrido=${track}`}>{title}</Link></li>)}</ul>
     </section>
     {([{ title: "Instagram", kind: "instagram", items: instagram }, { title: "Novedades manuales", kind: "update", items: updates }] as const).map(({ title, kind, items }) =>
       <section className="space-y-3" key={kind}><h2 className="font-display text-2xl">{title}</h2>

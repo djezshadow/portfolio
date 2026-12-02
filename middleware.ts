@@ -26,7 +26,15 @@ export async function middleware(req: NextRequest) {
   if (isMaintenanceForced() || settings?.maintenanceEnabled) {
     const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
     const canPreview = !/^\/moderator(?:\/|$)/.test(pathname) && token && await verifySessionToken(token);
-    if (!canPreview) {
+    const sharedPath = pathname.replace(/^\/(?:es|en)(?=\/|$)/, "").replace(/\/$/, "");
+    const allowShared = (settings?.maintenanceAllowAbout && sharedPath === "/sobre-mi")
+      || (settings?.maintenanceAllowContact && (sharedPath === "/contacto" || sharedPath === "/contacto/confirmar"));
+    if (!canPreview && settings?.maintenanceAllowAbout && pathname === "/api/protected-cover" && req.method === "POST") {
+      const headers = new Headers(req.headers);
+      headers.set("x-portfolio-cover-owner", "about");
+      return NextResponse.next({ request: { headers } });
+    }
+    if (!canPreview && !allowShared) {
       if (pathname === "/api" || pathname.startsWith("/api/")) {
         return NextResponse.json({ error: "maintenance" }, {
           status: 503, headers: { "Cache-Control": "no-store", "Retry-After": "300" },

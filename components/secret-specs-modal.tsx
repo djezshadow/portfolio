@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 
@@ -13,12 +14,14 @@ type SpecsData = { cameras: string[]; message: string | null; messageEn: string 
  */
 export function SecretSpecsModal({ open, onClose, locale }: { open: boolean; onClose: () => void; locale: string }) {
   const [data, setData] = useState<SpecsData | null>(null);
+  const photo = useSearchParams().get("recorrido") === "fotos";
   const isEn = locale === "en";
 
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
-    fetch("/api/secret-specs")
+    setData(null);
+    fetch(photo ? "/api/secret-specs?recorrido=fotos" : "/api/secret-specs")
       .then((r) => r.json())
       .then((d) => {
         if (!cancelled) setData(d);
@@ -29,7 +32,7 @@ export function SecretSpecsModal({ open, onClose, locale }: { open: boolean; onC
     return () => {
       cancelled = true;
     };
-  }, [open]);
+  }, [open, photo]);
 
   const message = (isEn ? data?.messageEn : data?.message) || data?.message || data?.messageEn;
 
@@ -71,7 +74,7 @@ export function SecretSpecsModal({ open, onClose, locale }: { open: boolean; onC
                 {data.cameras.length > 0 && (
                   <div>
                     <p className="mb-1 font-mono text-[10px] uppercase tracking-widest text-[var(--ink-muted)]">
-                      {isEn ? "Shot with" : "Filmado con"}
+                      {photo ? (isEn ? "Photographed with" : "Fotografiado con") : isEn ? "Shot with" : "Filmado con"}
                     </p>
                     <ul className="space-y-0.5 font-mono text-xs">
                       {data.cameras.map((cam) => (

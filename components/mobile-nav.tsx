@@ -1,5 +1,7 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
+import { portfolioTrack, type PortfolioTrack } from "@/lib/portfolio-track";
 import { useState } from "react";
 import Link from "@/components/portfolio-link";
 import { LocaleLink } from "./locale-link";
@@ -7,7 +9,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { ThemeToggle } from "./theme-toggle";
 import { CvDownloadLink } from "./cv-download-link";
 
-type NavLink = { href: string; label: string; emphasis?: boolean; isComingSoon?: boolean; hint?: string | null; isCv?: boolean };
+type NavLink = { tracks?: readonly PortfolioTrack[]; href: string; label: string; emphasis?: boolean; isComingSoon?: boolean; hint?: string | null; isCv?: boolean };
 
 /**
  * Menú de celular (item de rediseño de navbar): 3 rayitas arriba a la
@@ -25,6 +27,8 @@ export function MobileNav({
   otherLocaleLabel: string;
 }) {
   const [open, setOpen] = useState(false);
+  const track = portfolioTrack(useSearchParams().get("recorrido"));
+  const visibleLinks = links.filter((link) => !track || !link.tracks || link.tracks.includes(track));
   const [hintOpen, setHintOpen] = useState<{ label: string; hint: string | null } | null>(null);
 
   return (
@@ -74,7 +78,7 @@ export function MobileNav({
                 ×
               </button>
 
-              {links.map((link) =>
+              {visibleLinks.map((link) =>
                 link.isComingSoon ? (
                   <button
                     key={link.href}

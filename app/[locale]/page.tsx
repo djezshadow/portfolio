@@ -1,3 +1,5 @@
+import { portfolioHomeSettings } from "@/lib/portfolio-home-settings";
+import { getTrackCategories, trackCategoryId } from "@/lib/portfolio-categories";
 import { isAdmin } from "@/lib/private-albums";
 import { protectedCover } from "@/lib/protected-cover";
 import { AdminEditLink } from "@/components/admin-edit-link";
@@ -47,9 +49,7 @@ async function getFeaturedCategories(locale: Locale, admin: boolean, track?: Por
   try {
     const categories = await prisma.category.findMany({
       orderBy: { order: "asc" },
-      where: track ? { projects: { some: { project: {
-        ...publicProjectWhere(), media: { some: { ...visibleProjectMediaWhere, type: portfolioMediaType(track), videoVisibility: { not: "hidden" } } },
-      } } } } : undefined,
+      where: track ? { id: await trackCategoryId(track) } : undefined,
       include: { _count: { select: { projects: { where: { project: { publishedAt: { lte: new Date() }, isComingSoon: false } } } } } },
     });
     if (categories.length === 0) return { items: [], slugs: {}, live: false };
@@ -86,11 +86,9 @@ export default async function Home({ params, searchParams }: {
   const [query, settings] = await Promise.all([searchParams, getSiteSettings().catch(() => null)]);
   const track = portfolioTrack(query.recorrido);
   if (settings?.splitPortfolioEnabled && !track) {
-    const { items: covers } = await getFeaturedCategories(locale, admin);
+    const [{ items: covers }, roots] = await Promise.all([getFeaturedCategories(locale, admin), getTrackCategories().catch(() => null)]);
     const choices = (["fotos", "videos"] as const).map((kind) => {
-      const configured = kind === "fotos" ? settings.photoEntranceCategory : settings.videoEntranceCategory;
-      const pattern = kind === "fotos" ? /foto|photo/i : /video|film/i;
-      const cover = covers.find((item) => item.id === configured) ?? covers.find((item) => pattern.test(item.title));
+      const cover = covers.find((item) => item.id === roots?.[kind]?.id);
       return { kind, cover, label: kind === "fotos" ? (locale === "en" ? "Photos" : "Fotos") : "Videos" };
     });
     return <section data-portfolio-entrance className="portfolio-page mx-auto max-w-6xl px-5 py-8 sm:px-6">
@@ -109,6 +107,7 @@ export default async function Home({ params, searchParams }: {
       {admin && <div className="mt-4"><AdminEditLink href="/admin/recorridos" label="Editar recorridos" inline /></div>}
     </section>;
   }
+  const categoryId = track ? await trackCategoryId(track) : undefined;
   const { items, live } = await getFeaturedCategories(locale, admin, track);
 
   let heroTitle1: string = dict.hero.title1;
@@ -138,32 +137,33 @@ export default async function Home({ params, searchParams }: {
     if (!settings) throw new Error("Configuración no disponible");
     const selection = (track === "fotos" ? settings.photoSelectedWork : track === "videos" ? settings.videoSelectedWork : null) ?? settings.selectedWorkEntries;
     cvEnabled = profile.cvEnabled;
-    reel = track === "fotos" ? null : parseVideoUrl(settings.showreelUrl ?? "");
+    const homeSettings = portfolioHomeSettings(settings, track);
+    reel = track === "fotos" ? null : parseVideoUrl(homeSettings.showreelUrl ?? "");
     selectedEntries = readSelectedEntries(selection);
     selectedWorkLayout = readSelectedWorkLayout(selection);
     selectedWorkCueSize = readSelectedWorkCueSize(selection);
     selectedWorkFullscreen = readSelectedWorkFullscreen(selection);
-    heroTitle1 = locOrNull(settings.heroTitle1, settings.heroTitle1En, locale) || dict.hero.title1;
-    heroTitle2 = locOrNull(settings.heroTitle2, settings.heroTitle2En, locale) || dict.hero.title2;
-    heroSubtitle = locOrNull(settings.heroSubtitle, settings.heroSubtitleEn, locale) || dict.hero.subtitle;
-    heroKicker = locOrNull(settings.heroKicker, settings.heroKickerEn, locale) || dict.hero.reel;
-    heroKickerShowTimecode = settings.heroKickerShowTimecode;
+    heroTitle1 = locOrNull(homeSettings.heroTitle1, homeSettings.heroTitle1En, locale) || dict.hero.title1;
+    heroTitle2 = locOrNull(homeSettings.heroTitle2, homeSettings.heroTitle2En, locale) || dict.hero.title2;
+    heroSubtitle = locOrNull(homeSettings.heroSubtitle, homeSettings.heroSubtitleEn, locale) || dict.hero.subtitle;
+    heroKicker = locOrNull(homeSettings.heroKicker, homeSettings.heroKickerEn, locale) || dict.hero.reel;
+    heroKickerShowTimecode = homeSettings.heroKickerShowTimecode;
     const validPresets: CarouselPreset[] = ["cards", "minimal", "stack", "filmstrip", "editorial", "marquee", "split", "polaroid"];
-    if (validPresets.includes(settings.carouselPreset as CarouselPreset)) {
-      carouselPreset = settings.carouselPreset as CarouselPreset;
+    if (validPresets.includes(homeSettings.carouselPreset as CarouselPreset)) {
+      carouselPreset = homeSettings.carouselPreset as CarouselPreset;
     }
     carouselStyle = {
-      itemSize: (settings.carouselItemSize as "sm" | "md" | "lg") || "md",
-      gap: settings.carouselGap,
-      background: (settings.carouselBackground as "transparent" | "surface") || "transparent",
-      shadow: settings.carouselShadow,
-      glass: settings.carouselGlass,
-      align: ["left", "center", "right"].includes(settings.carouselAlign)
-        ? (settings.carouselAlign as "left" | "center" | "right")
+      itemSize: (homeSettings.carouselItemSize as "sm" | "md" | "lg") || "md",
+      gap: homeSettings.carouselGap,
+      background: (homeSettings.carouselBackground as "transparent" | "surface") || "transparent",
+      shadow: homeSettings.carouselShadow,
+      glass: homeSettings.carouselGlass,
+      align: ["left", "center", "right"].includes(homeSettings.carouselAlign)
+        ? (homeSettings.carouselAlign as "left" | "center" | "right")
         : "left",
     };
-    if (["left", "center", "right"].includes(settings.homeAlign)) {
-      homeAlign = settings.homeAlign as "left" | "center" | "right";
+    if (["left", "center", "right"].includes(homeSettings.homeAlign)) {
+      homeAlign = homeSettings.homeAlign as "left" | "center" | "right";
     }
     if (!settings.logoFloating) {
       embeddedLogo = {
@@ -185,7 +185,7 @@ export default async function Home({ params, searchParams }: {
         (locale === "en" ? "What's new" : "Novedades");
       updatesFeedVisible = settings.updatesFeedVisible;
     }
-    homeSectionOrder = settings.homeSectionOrder;
+    homeSectionOrder = homeSettings.homeSectionOrder;
   } catch {
     // sin DB disponible, seguimos con los textos por defecto del diccionario
   }
@@ -197,7 +197,7 @@ export default async function Home({ params, searchParams }: {
       const instagramIds = selectedEntries.filter(({ kind }) => kind === "instagram").map(({ value }) => value);
       const [projects, instagram] = await Promise.all([
         projectIds.length ? prisma.project.findMany({
-          where: { ...publicProjectWhere(), id: { in: projectIds } }, select: { ...workCardSelect, media: { ...workCardSelect.media, where: { ...workCardSelect.media.where, ...(track ? { type: portfolioMediaType(track) } : {}) } } },
+          where: { ...publicProjectWhere(), id: { in: projectIds }, ...(track ? { categories: { some: { categoryId, category: { isComingSoon: false } } } } : {}) }, select: { ...workCardSelect, media: { ...workCardSelect.media, where: { ...workCardSelect.media.where, ...(track ? { type: portfolioMediaType(track) } : {}) } } },
         }) : [],
         instagramIds.length ? prisma.instagramPost.findMany({
           where: { id: { in: instagramIds }, section: "feed" }, select: { id: true, url: true, coverImageUrl: true, fallbackYoutubeId: true, portfolioTrack: true },
@@ -297,7 +297,7 @@ export default async function Home({ params, searchParams }: {
     [collaborators, collaboratorTypes] = await Promise.all([
       prisma.collaborator.findMany({
         orderBy: { name: "asc" },
-        where: track ? { projects: { some: { ...publicProjectWhere(), media: { some: { ...visibleProjectMediaWhere, type: portfolioMediaType(track), videoVisibility: { not: "hidden" } } } } } } : undefined,
+        where: track ? { projects: { some: { ...publicProjectWhere(), categories: { some: { categoryId, category: { isComingSoon: false } } }, media: { some: { ...visibleProjectMediaWhere, type: portfolioMediaType(track), videoVisibility: { not: "hidden" } } } } } } : undefined,
         select: {
           id: true,
           name: true,
@@ -338,7 +338,7 @@ export default async function Home({ params, searchParams }: {
             : "sm:items-start sm:text-left"
       }`}
     >
-      {admin && <AdminEditLink href="/admin/configuracion#inicio" label="Editar textos de Inicio" inline />}
+      {admin && <AdminEditLink href={`/admin/configuracion${track ? `?recorrido=${track}` : ""}#inicio`} label="Editar textos de Inicio" inline />}
       <Reveal>
         <span className="font-mono text-xs text-accent">
           {heroKicker.toUpperCase()}
@@ -373,7 +373,7 @@ export default async function Home({ params, searchParams }: {
       </Reveal>
 
       {admin && <div className="mb-3 flex justify-center sm:justify-start">
-        <AdminEditLink href="/admin/configuracion#alineacion-categorias" label="Editar carrusel" inline />
+        <AdminEditLink href={`/admin/configuracion${track ? `?recorrido=${track}` : ""}#alineacion-categorias`} label="Editar carrusel" inline />
       </div>}
       <Carousel
         items={items}

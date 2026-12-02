@@ -1,5 +1,6 @@
 "use server";
 
+import { portfolioTrack } from "@/lib/portfolio-track";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -84,5 +85,6 @@ export async function createProject(formData: FormData) {
 
   revalidatePath("/admin");
   revalidatePath("/", "layout");
-  redirect(`/admin/proyectos/${project.id}`);
+  const track = portfolioTrack(formData.get("recorrido"));
+  redirect(`/admin/proyectos/${project.id}${track ? `?recorrido=${track}` : ""}`);
 }

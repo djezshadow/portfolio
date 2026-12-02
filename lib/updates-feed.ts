@@ -1,4 +1,5 @@
 import { includedInTrack, instagramInTrack, portfolioMediaType, type PortfolioTrack } from "@/lib/portfolio-track";
+import { trackCategoryId } from "@/lib/portfolio-categories";
 import { prisma } from "@/lib/prisma";
 import { projectCoverSelect, projectPoster, publicProjectWhere, visibleProjectMediaWhere } from "@/lib/public-projects";
 
@@ -30,13 +31,14 @@ const LIMIT_PER_SOURCE = 8;
  * público (ver getPublicUpdatesFeed más abajo).
  */
 export async function getAutoCandidates(track?: PortfolioTrack): Promise<AutoCandidate[]> {
+  const categoryId = track ? await trackCategoryId(track) : undefined;
   const [projects, categories, instagramPosts] = await Promise.all([
     prisma.project.findMany({
-      where: { ...publicProjectWhere(), ...(track ? { media: { some: { ...visibleProjectMediaWhere, videoVisibility: "public", type: portfolioMediaType(track) } } } : {}) },
+      where: { ...publicProjectWhere(), ...(track ? { categories: { some: { categoryId, category: { isComingSoon: false } } }, media: { some: { ...visibleProjectMediaWhere, videoVisibility: "public", type: portfolioMediaType(track) } } } : {}) },
       orderBy: { publishedAt: "desc" },
       take: LIMIT_PER_SOURCE,
       include: {
-        categories: { where: { category: { isComingSoon: false } }, include: { category: true }, take: 1 },
+        categories: { where: { categoryId, category: { isComingSoon: false } }, include: { category: true }, take: 1 },
         // Portada si está marcada, si no la primera imagen — mismo
         // criterio que se usa en el resto del sitio para elegir la
         // miniatura de un proyecto.
@@ -44,7 +46,7 @@ export async function getAutoCandidates(track?: PortfolioTrack): Promise<AutoCan
       },
     }),
     prisma.category.findMany({
-      where: { isComingSoon: false, ...(track ? { projects: { some: { project: { ...publicProjectWhere(), media: { some: { ...visibleProjectMediaWhere, videoVisibility: "public", type: portfolioMediaType(track) } } } } } } : {}) },
+      where: { isComingSoon: false, id: categoryId },
       orderBy: { createdAt: "desc" },
       take: LIMIT_PER_SOURCE,
     }),

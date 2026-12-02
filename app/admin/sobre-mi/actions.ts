@@ -18,7 +18,6 @@ export async function updateAboutSettings(formData: FormData) {
   await assertAdmin();
 
   const field = (name: string) => (formData.get(name) as string)?.trim() || null;
-  const aboutEnabled = formData.get("aboutEnabled") === "on";
   const removeImage = formData.get("removeImage") === "on";
   const image = formData.get("image") as File | null;
 
@@ -63,7 +62,6 @@ export async function updateAboutSettings(formData: FormData) {
     await prisma.siteSettings.update({
       where: { id: "default" },
       data: {
-        aboutEnabled,
         aboutTitle: field("aboutTitle"),
         aboutTitleEn: field("aboutTitleEn"),
         aboutContent: field("aboutContent"),

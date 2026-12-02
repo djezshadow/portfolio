@@ -341,7 +341,7 @@ export function ProjectLightbox({
               : "glass relative flex flex-col overflow-hidden"
           }
         >
-          <ViewerSwipeHandle onClose={onClose} className={zoomed ? "absolute inset-x-0 top-0 z-10 !w-1/2 mx-auto text-white" : ""} />
+          <ViewerSwipeHandle onClose={onClose} />
           {/* La cruz vive en su propia franja, separada del video/foto —
               así nunca choca con el botón de calidad de YouTube ni nada
               que esté dentro del reproductor. En modo zoom flota encima

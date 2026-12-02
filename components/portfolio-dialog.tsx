@@ -28,7 +28,7 @@ export function PortfolioDialog({ title, children, onClose, closeLabel = "Cerrar
       onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
       className={`m-auto max-h-[90dvh] overflow-auto rounded-2xl bg-transparent p-0 text-[var(--ink)] backdrop:bg-black/65 ${wide ? "w-[min(94vw,64rem)]" : "max-w-[min(90vw,24rem)]"} ${className}`}>
       <div className={`nav-surface rounded-2xl p-6 text-center ${quiet ? "bg-[var(--bg-elevated)]" : ""}`}>
-        {swipeToClose && <ViewerSwipeHandle onClose={onClose} className="-mt-3 mb-1" />}
+        {swipeToClose && <ViewerSwipeHandle onClose={onClose} />}
         <h2 ref={heading} tabIndex={focusHeading ? -1 : undefined} className="mb-3 font-display text-xl">{title}</h2>
         {children}
         <button type="button" autoFocus={!focusHeading} onClick={onClose}

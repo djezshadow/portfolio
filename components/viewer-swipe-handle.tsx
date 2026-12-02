@@ -5,13 +5,12 @@ import { useEffect, useRef } from "react";
 type Start = { id: number; x: number; y: number };
 
 function isCloseSwipe(start: Start, x: number, y: number) {
-  const dx = Math.abs(x - start.x);
-  const dy = y - start.y;
-  return dx >= 64 && dy >= -24 && dy <= dx * 1.25;
+  const inward = start.x - x;
+  return inward >= 56 && Math.abs(y - start.y) <= inward;
 }
 
-export function ViewerSwipeHandle({ onClose, className = "" }: {
-  onClose: () => void; className?: string;
+export function ViewerSwipeHandle({ onClose }: {
+  onClose: () => void;
 }) {
   const handle = useRef<HTMLDivElement>(null);
   const penStart = useRef<Start | null>(null);
@@ -53,7 +52,7 @@ export function ViewerSwipeHandle({ onClose, className = "" }: {
   }, []);
 
   return <div ref={handle} aria-hidden="true"
-    className={`hidden h-8 w-full shrink-0 touch-none select-none items-center justify-center gap-2 text-current [@media(any-pointer:coarse)]:flex ${className}`}
+    className="absolute right-5 top-[calc(50%-4.5rem)] z-30 hidden h-14 w-11 touch-none select-none flex-col items-center justify-center gap-1 rounded-full bg-black/60 text-white [@media(any-pointer:coarse)]:flex"
     onPointerDown={(event) => {
       if (!event.isPrimary || event.pointerType !== "pen") return;
       penStart.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
@@ -67,8 +66,7 @@ export function ViewerSwipeHandle({ onClose, className = "" }: {
     }}
     onLostPointerCapture={() => { penStart.current = null; }}
     onPointerCancel={() => { penStart.current = null; }}>
-    <span className="text-xs opacity-60">↙</span>
-    <span className="h-1 w-10 rounded-full bg-current opacity-45" />
-    <span className="text-xs opacity-60">↘</span>
+    <span className="text-base leading-none">←</span>
+    <span className="h-1 w-4 rounded-full bg-current opacity-45" />
   </div>;
 }

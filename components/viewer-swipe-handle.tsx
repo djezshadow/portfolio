@@ -8,10 +8,16 @@ function isCloseSwipe(inward: number, down: number) {
   return inward >= 54 && down >= 38 && down <= inward * 2.2 && inward <= down * 2.8;
 }
 
-export function ViewerSwipeHandle({ onClose }: { onClose: () => void }) {
+export function ViewerSwipeHandle({ onClose, aboveNextArrow, onHorizontal }: {
+  onClose: () => void;
+  aboveNextArrow?: boolean;
+  onHorizontal?: (direction: -1 | 1) => void;
+}) {
   const handle = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
+  const navigate = useRef(onHorizontal);
   useEffect(() => { close.current = onClose; }, [onClose]);
+  useEffect(() => { navigate.current = onHorizontal; }, [onHorizontal]);
 
   useEffect(() => {
     const element = handle.current;
@@ -19,6 +25,8 @@ export function ViewerSwipeHandle({ onClose }: { onClose: () => void }) {
     if (!element || !viewer) return;
 
     let start: Start | null = null;
+    let axis: "horizontal" | "diagonal" | "vertical" | null = null;
+    let horizontalOffset = 0;
     let drag: { inward: number; down: number } | null = null;
     let transition: Animation | null = null;
     let closing = false;
@@ -37,14 +45,26 @@ export function ViewerSwipeHandle({ onClose }: { onClose: () => void }) {
       transition = null;
       reset();
       drag = null;
+      axis = null;
+      horizontalOffset = 0;
       start = { id, x, y };
     }
 
     function move(id: number, x: number, y: number) {
       if (!start || start.id !== id) return;
-      const inward = Math.max(0, start.x - x);
-      const down = Math.max(0, y - start.y);
-      if (!drag && (inward < 8 || down < 8)) return;
+      horizontalOffset = start.x - x;
+      const verticalOffset = y - start.y;
+      const inward = Math.max(0, horizontalOffset);
+      const down = Math.max(0, verticalOffset);
+      if (!axis) {
+        const horizontal = Math.abs(horizontalOffset);
+        const vertical = Math.abs(verticalOffset);
+        if (Math.max(horizontal, vertical) < 16) return;
+        if (horizontal > vertical * 2.8) axis = "horizontal";
+        else if (inward >= 8 && down >= 8 && down <= inward * 2.2) axis = "diagonal";
+        else if (vertical > horizontal * 2.2) axis = "vertical";
+      }
+      if (axis !== "diagonal") return;
       drag = { inward, down };
       styles.translate = `${-inward}px ${down}px`;
       styles.scale = String(1 - Math.min(0.25, Math.hypot(inward, down) / 620));
@@ -52,6 +72,10 @@ export function ViewerSwipeHandle({ onClose }: { onClose: () => void }) {
 
     function finish(commit: boolean) {
       start = null;
+      if (commit && axis === "horizontal" && Math.abs(horizontalOffset) >= 54) {
+        navigate.current?.(horizontalOffset > 0 ? 1 : -1);
+      }
+      axis = null;
       if (!drag || !viewer) return;
       const { inward, down } = drag;
       drag = null;
@@ -146,5 +170,7 @@ export function ViewerSwipeHandle({ onClose }: { onClose: () => void }) {
   }, []);
 
   return <div ref={handle} aria-hidden="true"
-    className="absolute right-5 top-[calc(50%-4.5rem)] z-30 hidden h-14 w-11 touch-none select-none [@media(any-pointer:coarse)]:block" />;
+    className={`absolute z-30 hidden h-14 w-11 touch-none select-none [@media(any-pointer:coarse)]:block ${aboveNextArrow
+      ? "right-2 bottom-[calc(50%+1.25rem)] sm:right-4"
+      : "right-5 top-[calc(50%-4.5rem)]"}`} />;
 }

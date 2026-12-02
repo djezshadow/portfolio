@@ -341,7 +341,9 @@ export function ProjectLightbox({
               : "glass relative flex flex-col overflow-hidden"
           }
         >
-          <ViewerSwipeHandle onClose={onClose} />
+          {(showingPicker || current?.type !== "image" || media.length < 2) && (
+            <ViewerSwipeHandle onClose={onClose} />
+          )}
           {/* La cruz vive en su propia franja, separada del video/foto —
               así nunca choca con el botón de calidad de YouTube ni nada
               que esté dentro del reproductor. En modo zoom flota encima
@@ -490,6 +492,10 @@ export function ProjectLightbox({
 
                 {media.length > 1 && (
                   <>
+                    {current?.type === "image" && (
+                      <ViewerSwipeHandle aboveNextArrow onClose={onClose}
+                        onHorizontal={(step) => { if (step === 1) goNext(); else goPrev(); }} />
+                    )}
                     <button
                       onClick={goPrev}
                       data-cursor="magnetic"

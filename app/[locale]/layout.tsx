@@ -9,6 +9,7 @@ import { MobileViewportWidth } from "@/components/mobile-viewport-width";
 import { isAdmin } from "@/lib/private-albums";
 import { prisma } from "@/lib/prisma";
 import { SectionBackLink } from "@/components/section-back-link";
+import { isMaintenanceForced } from "@/lib/site-status";
 
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
@@ -27,7 +28,7 @@ export default async function LocaleLayout({
     isAdmin(),
     prisma.siteSettings.findUnique({
       where: { id: "default" },
-      select: { konamiSoundUrl: true, photoKonamiSoundUrl: true, photoKonamiEnabled: true, randomCapsuleEnabled: true },
+      select: { konamiSoundUrl: true, photoKonamiSoundUrl: true, photoKonamiEnabled: true, randomCapsuleEnabled: true, maintenanceEnabled: true },
     }).catch(() => null),
   ]);
   return (
@@ -42,7 +43,8 @@ export default async function LocaleLayout({
       <Footer locale={locale} admin={admin} />
       {easterEggSettings?.randomCapsuleEnabled !== false && <RandomExifCapsule key={locale} locale={locale} />}
       <Suspense fallback={null}><PortfolioEasterEggs locale={locale} soundUrl={easterEggSettings?.konamiSoundUrl}
-        photoSoundUrl={easterEggSettings?.photoKonamiSoundUrl} photoEnabled={easterEggSettings?.photoKonamiEnabled} /></Suspense>
+        photoSoundUrl={easterEggSettings?.photoKonamiSoundUrl} photoEnabled={easterEggSettings?.photoKonamiEnabled}
+        showVideoQualityNotice={!isMaintenanceForced() && easterEggSettings?.maintenanceEnabled === false} /></Suspense>
     </div>
   );
 }

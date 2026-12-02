@@ -4,34 +4,35 @@ import { useEffect, useRef, useState } from "react";
 import { setAlbumPhotoWatermark } from "./actions";
 
 import { WatermarkCanvas } from "@/components/admin/watermark-canvas";
+import { WatermarkOpacityControl } from "@/components/admin/watermark-opacity-control";
 import type { WatermarkPoint as Point } from "@/lib/watermark-point";
 import { useWatermarkPreviewCache, watermarkNeighbors, type WatermarkPreviewCache } from "@/components/admin/watermark-preview-cache";
-type Photo = { id: string; alt: string; watermarkX: number | null; watermarkY: number | null };
+type Photo = { id: string; alt: string; watermarkX: number | null; watermarkY: number | null; watermarkOpacity: number | null };
 
 function savedPosition(photo: Photo) {
   return photo.watermarkX === null || photo.watermarkY === null ? null : { x: photo.watermarkX, y: photo.watermarkY };
 }
 
-function previewUrl(id: string, point: Point | null, moderator: boolean) {
-  return `${moderator ? "/moderator/privados/foto" : "/api/album-photo"}/${id}?preview=1${point ? `&x=${point.x}&y=${point.y}` : ""}`;
+function previewUrl(id: string, point: Point | null, opacity: number | null, moderator: boolean) {
+  return `${moderator ? "/moderator/privados/foto" : "/api/album-photo"}/${id}?preview=1${point ? `&x=${point.x}&y=${point.y}` : ""}${opacity === null ? "" : `&opacity=${opacity}`}`;
 }
 
-export function AlbumWatermarkEditor({ photos, defaultPoint, moderator = false, saveAction = setAlbumPhotoWatermark }: {
-  photos: Photo[]; defaultPoint: Point; moderator?: boolean; saveAction?: typeof setAlbumPhotoWatermark;
+export function AlbumWatermarkEditor({ photos, defaultPoint, defaultOpacity, moderator = false, saveAction = setAlbumPhotoWatermark, buttonLabel = "Acomodar marcas de agua" }: {
+  photos: Photo[]; defaultPoint: Point; defaultOpacity: number; moderator?: boolean; saveAction?: typeof setAlbumPhotoWatermark; buttonLabel?: string;
 }) {
   const [index, setIndex] = useState(0);
   const photo = photos[index] ?? photos.at(-1);
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const photoIndex = photo ? photos.indexOf(photo) : -1;
-  const cache = useWatermarkPreviewCache(open && photo ? previewUrl(photo.id, savedPosition(photo), moderator) : undefined,
-    open ? watermarkNeighbors(photos, photoIndex).map((item) => previewUrl(item.id, savedPosition(item), moderator)) : []);
+  const cache = useWatermarkPreviewCache(open && photo ? previewUrl(photo.id, savedPosition(photo), photo.watermarkOpacity, moderator) : undefined,
+    open ? watermarkNeighbors(photos, photoIndex).map((item) => previewUrl(item.id, savedPosition(item), item.watermarkOpacity, moderator)) : []);
   if (!photo) return null;
 
   return <>
     <button type="button" className="glass rounded-lg px-4 py-2"
       onClick={() => { setOpen(true); dialog.current?.showModal(); }}>
-      Acomodar marcas de agua
+      {buttonLabel}
     </button>
     <dialog ref={dialog} onClose={() => setOpen(false)} aria-label="Editor de marcas de agua"
       className="m-auto max-h-[94dvh] w-[min(96vw,64rem)] overflow-y-auto rounded-xl bg-neutral-950 p-4 text-white backdrop:bg-black/75">
@@ -39,48 +40,53 @@ export function AlbumWatermarkEditor({ photos, defaultPoint, moderator = false, 
         <h3 className="font-display text-xl">Marca de agua por foto</h3>
         <button type="button" autoFocus onClick={() => dialog.current?.close()} className="glass rounded-lg px-3 py-2">Cerrar</button>
       </div>
-      {open && <PhotoPosition key={photo.id} photo={photo} defaultPoint={defaultPoint} index={photoIndex}
+      {open && <PhotoPosition key={photo.id} photo={photo} defaultPoint={defaultPoint} defaultOpacity={defaultOpacity} index={photoIndex}
         count={photos.length} onNavigate={setIndex} cache={cache} moderator={moderator} saveAction={saveAction} />}
     </dialog>
   </>;
 }
 
-function PhotoPosition({ photo, defaultPoint, index, count, onNavigate, cache, moderator, saveAction }: {
-  photo: Photo; defaultPoint: Point; index: number; count: number; onNavigate: (index: number) => void;
+function PhotoPosition({ photo, defaultPoint, defaultOpacity, index, count, onNavigate, cache, moderator, saveAction }: {
+  photo: Photo; defaultPoint: Point; defaultOpacity: number; index: number; count: number; onNavigate: (index: number) => void;
   cache: WatermarkPreviewCache; moderator: boolean; saveAction: typeof setAlbumPhotoWatermark;
 }) {
   const initial = savedPosition(photo);
   const [saved, setSaved] = useState<Point | null>(initial);
   const [draft, setDraft] = useState<Point | null>(initial);
-  const [preview, setPreview] = useState<Point | null>(initial);
+  const [savedOpacity, setSavedOpacity] = useState(photo.watermarkOpacity);
+  const [opacity, setOpacity] = useState(photo.watermarkOpacity);
+  const initialUrl = previewUrl(photo.id, initial, photo.watermarkOpacity, moderator);
+  const [preview, setPreview] = useState(initialUrl);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
-  const dirty = draft?.x !== saved?.x || draft?.y !== saved?.y;
+  const positionChanged = draft?.x !== saved?.x || draft?.y !== saved?.y;
+  const dirty = positionChanged || opacity !== savedOpacity;
   const point = draft ?? defaultPoint;
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      setPreview(draft);
+      setPreview(previewUrl(photo.id, draft, opacity, moderator));
     }, 240);
     return () => window.clearTimeout(timer);
-  }, [draft]);
+  }, [draft, opacity, photo.id, moderator]);
 
   async function save() {
     setSaving(true);
     setMessage("");
     try {
-      await saveAction(photo.id, draft?.x ?? null, draft?.y ?? null);
+      await saveAction(photo.id, draft?.x ?? null, draft?.y ?? null, opacity);
       setSaved(draft);
-      setMessage("Posición guardada.");
+      setSavedOpacity(opacity);
+      setMessage("Cambios guardados.");
     } catch {
-      setMessage("No se pudo guardar la posición.");
+      setMessage("No se pudieron guardar los cambios.");
     } finally {
       setSaving(false);
     }
   }
 
   function navigate(next: number) {
-    if (!dirty || window.confirm("¿Cambiar de foto sin guardar la posición?")) onNavigate(next);
+    if (!dirty || window.confirm("¿Cambiar de foto sin guardar los cambios?")) onNavigate(next);
   }
 
   return <div className="space-y-3">
@@ -91,15 +97,17 @@ function PhotoPosition({ photo, defaultPoint, index, count, onNavigate, cache, m
       <button type="button" disabled={saving || index + 1 >= count} className="glass rounded-lg px-3 py-2 disabled:opacity-40"
         onClick={() => navigate(index + 1)}>Siguiente</button>
     </div>
-    <WatermarkCanvas src={previewUrl(photo.id, preview, moderator)} cache={preview?.x === initial?.x && preview?.y === initial?.y ? cache : undefined}
-      point={point} marker={dirty ? draft : null} disabled={saving} onChange={setDraft} />
+    <WatermarkCanvas src={preview} cache={preview === initialUrl ? cache : undefined}
+      point={point} marker={positionChanged ? draft : null} disabled={saving} onChange={setDraft} />
+    <WatermarkOpacityControl value={opacity ?? defaultOpacity} minimum={25} disabled={saving} onChange={setOpacity}
+      onReset={opacity === null ? undefined : () => setOpacity(null)} />
     <div className="flex flex-wrap gap-2">
       <button type="button" disabled={saving || !dirty} onClick={save}
-        className="rounded-lg bg-[var(--accent)] px-4 py-2 text-[var(--bg)] disabled:opacity-40">
-        {saving ? "Guardando…" : "Guardar posición"}
+        className="min-h-12 rounded-full bg-[var(--accent)] px-5 py-3 text-base font-medium text-[var(--bg)] disabled:opacity-40">
+        {saving ? "Guardando…" : "Guardar cambios"}
       </button>
       <button type="button" disabled={saving || !draft} onClick={() => setDraft(null)}
-        className="glass rounded-lg px-4 py-2 disabled:opacity-40">Usar posición general</button>
+        className="glass min-h-11 rounded-full px-4 py-2 disabled:opacity-40">Usar posición general</button>
     </div>
     {message && <p role="status" className="text-sm">{message}</p>}
   </div>;

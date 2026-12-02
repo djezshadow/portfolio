@@ -27,7 +27,7 @@ export default async function AdminPrivateAlbums() {
     select: { id: true, name: true, groups: {
       select: { id: true, name: true }, orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     }, photos: {
-      select: { id: true, alt: true, watermarkX: true, watermarkY: true, groupId: true },
+      select: { id: true, alt: true, watermarkX: true, watermarkY: true, watermarkPermanent: true, watermarkOpacity: true, groupId: true },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     } },
   }), getSiteSettings()]);
@@ -68,7 +68,7 @@ export default async function AdminPrivateAlbums() {
         <input className={input} name="alt" aria-label="Descripción para las fotos" placeholder="Descripción opcional" maxLength={160} />
       </AlbumForm>
       <AlbumWebpReducer albumId={album.id} />
-      <AlbumWatermarkEditor photos={album.photos} defaultPoint={defaultPoint} />
+      <AlbumWatermarkEditor photos={album.photos.filter((photo) => !photo.watermarkPermanent)} defaultPoint={defaultPoint} defaultOpacity={Math.max(25, settings.watermarkOpacity)} />
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         {album.photos.map((photo) => <div key={photo.id} className="space-y-2">
           <img src={`/api/album-photo/${photo.id}?thumb=1`} loading="lazy" alt={photo.alt} className="aspect-video w-full rounded-lg object-cover" />

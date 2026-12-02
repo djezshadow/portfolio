@@ -14,6 +14,7 @@ import { verifySessionToken, SESSION_COOKIE_NAME } from "@/lib/auth";
 import { bakeMediaWatermark } from "@/lib/watermark-bake";
 import { isWatermarkPermanent } from "@/lib/watermark-source";
 import { readWatermarkPoint } from "@/lib/watermark-point";
+import { clearWatermarkReview, newWatermarkReview } from "@/lib/watermark-review";
 import { getSiteSettings } from "@/lib/site-settings";
 import { parseVideoUrl } from "@/lib/video-url";
 import { projectVideoVisibility } from "@/lib/project-video-visibility";
@@ -389,12 +390,18 @@ export async function updateMediaWatermarkOverride(mediaId: string, formData: Fo
   return saveMediaWatermark(mediaId, formData, false);
 }
 
-export async function updateModeratorWatermark(mediaId: string, formData: FormData) {
-  if (!await getPhotoModerator()) throw new Error("No autorizado");
-  return saveMediaWatermark(mediaId, formData, true);
+export async function modifyReviewedMediaWatermark(version: string, mediaId: string, formData: FormData) {
+  await assertAdmin();
+  return saveMediaWatermark(mediaId, formData, false, version);
 }
 
-async function saveMediaWatermark(mediaId: string, formData: FormData, moderator: boolean) {
+export async function updateModeratorWatermark(mediaId: string, formData: FormData) {
+  const moderator = await getPhotoModerator();
+  if (!moderator) throw new Error("No autorizado");
+  return saveMediaWatermark(mediaId, formData, moderator.username);
+}
+
+async function saveMediaWatermark(mediaId: string, formData: FormData, moderator: string | false, version?: string) {
   const useCustom = formData.get("useCustom") === "on";
   const position = String(formData.get("position") ?? "");
   const opacityRaw = String(formData.get("opacity") ?? "").trim();
@@ -405,6 +412,7 @@ async function saveMediaWatermark(mediaId: string, formData: FormData, moderator
   }
   const media = await prisma.media.findUnique({ where: { id: mediaId, ...(moderator ? moderatablePhoto() : { type: "image" }) } });
   if (!media || isWatermarkPermanent(media) || (moderator && !isManagedBlob(media.url))) return { message: "Esta foto ya no tiene un original editable.", ok: false };
+  if (version && media.watermarkReviewId !== version) return { message: "La notificación cambió. Volvé a abrirla.", ok: false };
   const discardOriginal = !moderator && formData.get("discardOriginal") === "on";
   try {
     const result = await bakeMediaWatermark(media, await getSiteSettings(), {
@@ -413,7 +421,11 @@ async function saveMediaWatermark(mediaId: string, formData: FormData, moderator
       opacity,
       point: useCustom ? readWatermarkPoint(formData) : undefined,
       discardOriginal,
-    });
+    }, { expected: media.watermarkReviewId, data: moderator ? newWatermarkReview(media, moderator, {
+      watermarkEnabled: media.watermarkEnabled, watermarkPositionOverride: media.watermarkPositionOverride,
+      watermarkOpacityOverride: media.watermarkOpacityOverride, watermarkX: media.watermarkX, watermarkY: media.watermarkY,
+    }) : clearWatermarkReview });
+    revalidatePath("/admin/notificaciones");
     revalidatePath(`/admin/proyectos/${media.projectId}`);
     revalidatePath("/", "layout");
     return { ok: true, message: !discardOriginal ? "Cambios guardados."

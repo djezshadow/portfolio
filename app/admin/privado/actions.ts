@@ -1,5 +1,7 @@
 "use server";
 
+import { clearWatermarkReview } from "@/lib/watermark-review";
+
 import { randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
 import sharp from "sharp";
@@ -98,13 +100,21 @@ export async function deleteAlbumPhoto(id: string) {
   revalidatePath("/admin/privado");
 }
 
-export async function setAlbumPhotoWatermark(id: string, x: number | null, y: number | null) {
+export async function setAlbumPhotoWatermark(id: string, x: number | null, y: number | null, opacity: number | null = null) {
+  return modifyReviewedAlbumWatermark(undefined, id, x, y, opacity);
+}
+
+export async function modifyReviewedAlbumWatermark(version: string | undefined, id: string, x: number | null, y: number | null, opacity: number | null = null) {
   await requireAdmin();
   if (!(x === null && y === null) && ![x, y].every((value) =>
     typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1
   )) throw new Error("Posición inválida.");
-  await prisma.privatePhoto.update({ where: { id }, data: { watermarkX: x, watermarkY: y } });
+  if (opacity !== null && (!Number.isInteger(opacity) || opacity < 25 || opacity > 100)) throw new Error("Opacidad inválida.");
+  const updated = await prisma.privatePhoto.updateMany({ where: { id, watermarkPermanent: false,
+    ...(version ? { watermarkReviewId: version } : {}) }, data: { watermarkX: x, watermarkY: y, watermarkOpacity: opacity, ...clearWatermarkReview } });
+  if (!updated.count) throw new Error("La foto cambió o su marca ya es permanente.");
   revalidatePath("/admin/privado");
+  revalidatePath("/admin/notificaciones");
 }
 
 export async function deleteAlbum(id: string) {

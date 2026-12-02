@@ -16,6 +16,25 @@ function previewCoordinates(query: URLSearchParams) {
   return x === null || y === null ? undefined : coordinates(Number(x), Number(y));
 }
 
+export async function renderAlbumWatermark(input: Buffer, point: ReturnType<typeof coordinates>,
+  settings: Pick<Awaited<ReturnType<typeof getSiteSettings>>, "watermarkOpacity" | "watermarkScale" | "watermarkPosition" | "watermarkUrl">,
+  webpQuality = 88, opacity = settings.watermarkOpacity) {
+  const options = {
+    opacity: Math.max(opacity, 25),
+    scale: Math.max(settings.watermarkScale, 6),
+    position: settings.watermarkPosition as WatermarkPosition,
+    coordinates: point,
+    webpQuality,
+    webpEffort: 3,
+  };
+  try {
+    return await applyWatermark(input, { ...options, customLogoUrl: settings.watermarkUrl });
+  } catch (error) {
+    if (!settings.watermarkUrl) throw error;
+    return applyWatermark(input, options);
+  }
+}
+
 type RouteContext = { params: Promise<{ id: string }> };
 
 export function publicAlbumPhoto(request: Request, context: RouteContext) {
@@ -68,14 +87,14 @@ async function servePhoto(request: Request, { params }: RouteContext, viewerKey?
     const [image, storedSettings] = await Promise.all([
       prisma.privatePhoto.findFirst({
         where: { id, album: { accessVersion: photo.album.accessVersion } },
-        select: { bytes: true, watermarkX: true, watermarkY: true },
+        select: { bytes: true, watermarkX: true, watermarkY: true, watermarkPermanent: true, watermarkOpacity: true },
       }),
       low ? null : prisma.siteSettings.findUnique({
         where: { id: "default" },
         select: { watermarkOpacity: true, watermarkScale: true, watermarkPosition: true, watermarkUrl: true },
       }),
     ]);
-    if (!image) return new Response(null, { status: 404, headers });
+    if (!image || (preview && image.watermarkPermanent)) return new Response(null, { status: 404, headers });
     const source = Buffer.from(image.bytes.buffer, image.bytes.byteOffset, image.bytes.byteLength);
     if (low) {
       const tiny = await sharp(source).resize({ width: 64, height: 64, fit: "inside", withoutEnlargement: true })
@@ -83,28 +102,16 @@ async function servePhoto(request: Request, { params }: RouteContext, viewerKey?
       return new Response(new Uint8Array(tiny), { headers: { ...headers, "Content-Type": "image/webp" } });
     }
 
-    const settings = storedSettings ?? await getSiteSettings();
-    const options = {
-      opacity: Math.max(settings.watermarkOpacity, 25),
-      scale: Math.max(settings.watermarkScale, 6),
-      position: settings.watermarkPosition as WatermarkPosition,
-      coordinates: preview
-        ? previewCoordinates(query)
-        : coordinates(image.watermarkX, image.watermarkY),
-      webpQuality: preview ? 78 : thumbnail ? 75 : 88,
-      webpEffort: 3,
-    };
+    const previewOpacity = Number(query.get("opacity"));
+    const opacity = preview && query.has("opacity") && Number.isInteger(previewOpacity) && previewOpacity >= 25 && previewOpacity <= 100
+      ? previewOpacity : preview ? undefined : image.watermarkOpacity ?? undefined;
     const size = preview ? 900 : 480;
-    const input = preview || thumbnail
-      ? await sharp(source).resize({ width: size, height: size, fit: "inside", withoutEnlargement: true }).png().toBuffer()
-      : source;
-    let marked: Buffer;
-    try {
-      marked = await applyWatermark(input, { ...options, customLogoUrl: settings.watermarkUrl });
-    } catch (error) {
-      if (!settings.watermarkUrl) throw error;
-      marked = await applyWatermark(input, options);
-    }
+    const resized = sharp(source).resize({ width: size, height: size, fit: "inside", withoutEnlargement: true });
+    const marked = image.watermarkPermanent
+      ? (thumbnail ? await resized.webp({ quality: 75 }).toBuffer() : source)
+      : await renderAlbumWatermark(preview || thumbnail ? await resized.png().toBuffer() : source,
+        preview ? previewCoordinates(query) : coordinates(image.watermarkX, image.watermarkY),
+        storedSettings ?? await getSiteSettings(), preview ? 78 : thumbnail ? 75 : 88, opacity);
     if (!viewerKey) {
       return new Response(new Uint8Array(marked), { headers: { ...headers, "Content-Type": "image/webp" } });
     }

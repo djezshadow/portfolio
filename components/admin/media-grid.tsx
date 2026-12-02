@@ -60,6 +60,7 @@ type MediaItem = {
 export function MediaGrid({
   media,
   mediaGroups,
+  defaultOpacity,
   moveMediaOrder,
   reorderMedia,
   updateMediaWatermarkOverride,
@@ -68,6 +69,7 @@ export function MediaGrid({
 }: {
   media: MediaItem[];
   mediaGroups: { id: string; name: string }[];
+  defaultOpacity: number;
   moveMediaOrder: (mediaId: string, direction: "up" | "down") => Promise<void>;
   reorderMedia: (orderedIds: string[]) => Promise<void>;
   updateMediaWatermarkOverride: (mediaId: string, formData: FormData) => Promise<{ ok: boolean; message: string }>;
@@ -288,6 +290,7 @@ export function MediaGrid({
       ))}
       </div>
       {watermarkPhotoId && <WatermarkOverrideForm photos={order.filter((item) => item.type === "image")}
+        defaultOpacity={defaultOpacity}
         mediaId={watermarkPhotoId} action={updateMediaWatermarkOverride}
         onNavigate={setWatermarkPhotoId} onClose={() => setWatermarkPhotoId(null)} />}
     </div>

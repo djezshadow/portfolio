@@ -53,7 +53,8 @@ export function WatermarkCanvas({ src, point, marker, disabled, onChange, cache 
       {(["x", "y"] as const).map((axis) => <label key={axis} className="text-sm">
         {axis === "x" ? "Posición horizontal" : "Posición vertical"}
         <input type="range" min="0" max="100" step="1" value={Math.round(point[axis] * 100)} disabled={disabled}
-          onChange={(event) => onChange({ ...point, [axis]: Number(event.target.value) / 100 })} className="block w-full" />
+          onChange={(event) => onChange({ ...point, [axis]: Number(event.target.value) / 100 })}
+          className="block h-11 w-full cursor-pointer accent-[var(--accent)] disabled:opacity-50" />
       </label>)}
     </div>
   </>;

@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { SubmitButton } from "./submit-button";
+import { WatermarkOpacityControl } from "./watermark-opacity-control";
 
 type Position = "bottom-right" | "bottom-left" | "top-right" | "top-left" | "center";
 
@@ -138,20 +139,7 @@ export function WatermarkSettingsForm({
             className="w-full"
           />
         </div>
-        <div>
-          <label className="mb-1 block font-mono text-[11px] text-[var(--ink-muted)]">
-            Opacidad ({opacity}%)
-          </label>
-          <input
-            type="range"
-            name="watermarkOpacity"
-            min={0}
-            max={100}
-            value={opacity}
-            onChange={(e) => setOpacity(Number(e.target.value))}
-            className="w-full"
-          />
-        </div>
+        <WatermarkOpacityControl name="watermarkOpacity" value={opacity} onChange={setOpacity} />
         <div>
           <label className="mb-1 block font-mono text-[11px] text-[var(--ink-muted)]">Posición</label>
           <select
@@ -175,7 +163,7 @@ export function WatermarkSettingsForm({
         publicadas (con watermark activado) en minutos.
       </p>
 
-      <SubmitButton>Guardar watermark</SubmitButton>
+      <SubmitButton className="min-h-12">Guardar cambios</SubmitButton>
     </div>
   );
 }

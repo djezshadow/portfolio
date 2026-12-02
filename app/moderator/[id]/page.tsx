@@ -7,6 +7,7 @@ import { publicProjectWhere } from "@/lib/public-projects";
 import { isWatermarkPermanent } from "@/lib/watermark-source";
 import { isManagedBlob } from "@/lib/managed-blob";
 import { ModeratorPhotoGrid } from "../photo-grid";
+import { getSiteSettings } from "@/lib/site-settings";
 
 const pageSize = 36;
 
@@ -31,6 +32,7 @@ export default async function ModeratorGallery({ params, searchParams }: {
   const group = album === "sin-album" ? null : project.mediaGroups.find((item) => item.id === album)?.id;
   const where = { ...mediaWhere, projectId: id, groupId: group };
   const photoCount = await prisma.media.count({ where });
+  const settings = await getSiteSettings();
   const pageCount = Math.max(1, Math.ceil(photoCount / pageSize));
   const page = Math.min(pageCount, Math.max(1, Math.floor(Number(pagina) || 1)));
   const photos = await prisma.media.findMany({
@@ -54,6 +56,7 @@ export default async function ModeratorGallery({ params, searchParams }: {
     </nav>}
     {photos.length ? <ModeratorPhotoGrid key={`${id}:${group}:${page}:${video}`} projectId={id} video={video}
       offset={(page - 1) * pageSize} total={photoCount}
+      defaultOpacity={settings.watermarkOpacity}
       photos={photos.map((photo, index) => {
         const hidden = Boolean(photo.moderationHiddenAt);
         return {

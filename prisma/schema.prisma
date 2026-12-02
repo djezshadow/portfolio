@@ -30,6 +30,10 @@ model PrivatePhoto {
   webpQuality Int?
   watermarkX Float?
   watermarkY Float?
+  watermarkOpacity Int?
+  watermarkPermanent Boolean @default(false)
+  watermarkReviewId String?
+  watermarkReview Json?
   alt       String       @default("")
   createdAt DateTime     @default(now())
 
@@ -325,6 +329,8 @@ model Media {
   moderationHiddenAt DateTime?
   moderationHiddenBy String?
   moderationReviewedAt DateTime?
+  watermarkReviewId String?
+  watermarkReview Json?
   videoTitle String?
   videoTitleEn String?
   workDate DateTime? @db.Date

@@ -7,6 +7,7 @@ import { isManagedBlob } from "@/lib/managed-blob";
 import { isWatermarkPermanent } from "@/lib/watermark-source";
 import { cleanOriginal } from "@/lib/photo-storage";
 import { watermarkPoint, type WatermarkPoint } from "@/lib/watermark-point";
+import type { Prisma } from "@prisma/client";
 
 const THUMB_WIDTH = 800;
 const FULL_WIDTH = 2000;
@@ -35,6 +36,7 @@ export async function bakeMediaWatermark(
   },
   settings: Settings,
   edit?: { enabled?: boolean; position: string | null; opacity: number | null; point?: WatermarkPoint; discardOriginal: boolean },
+  review?: { expected: string | null; data: Pick<Prisma.MediaUpdateManyMutationInput, "watermarkReviewId" | "watermarkReview"> },
 ) {
   if (isWatermarkPermanent(media)) return { originalDeleted: false };
   const opacity = (edit ? edit.opacity : media.watermarkOpacityOverride) ?? settings.watermarkOpacity;
@@ -98,11 +100,13 @@ export async function bakeMediaWatermark(
           watermarkOpacityOverride: media.watermarkOpacityOverride ?? null,
           watermarkX: media.watermarkX ?? null,
           watermarkY: media.watermarkY ?? null,
+          ...(review ? { watermarkReviewId: review.expected } : {}),
         },
         data: { bakedThumbUrl: thumbBlob.url, bakedFullUrl: fullBlob.url,
           ...(edit ? { watermarkEnabled: enabled, watermarkPositionOverride: edit.position, watermarkOpacityOverride: edit.opacity,
             watermarkX: coordinates?.x ?? null, watermarkY: coordinates?.y ?? null } : {}),
           ...(discard ? { url: fullBlob.url } : {}),
+          ...review?.data,
         },
       });
       if (discard && updated.count) {

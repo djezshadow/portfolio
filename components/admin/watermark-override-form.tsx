@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { WatermarkCanvas } from "./watermark-canvas";
+import { WatermarkOpacityControl } from "./watermark-opacity-control";
 import { watermarkPoint, watermarkPresetPoint, type WatermarkPoint } from "@/lib/watermark-point";
 
 import { isWatermarkPermanent } from "@/lib/watermark-source";
@@ -41,13 +42,14 @@ function previewUrl(id: string, query: string, moderator: boolean) {
   return moderator ? `/moderator/foto/${id}/marca?${query}` : `/api/media/${id}?${query}`;
 }
 
-export function WatermarkOverrideForm({ photos, mediaId, action, onNavigate, onClose, moderator = false }: {
+export function WatermarkOverrideForm({ photos, mediaId, action, onNavigate, onClose, defaultOpacity, moderator = false }: {
   photos: WatermarkPhoto[];
   mediaId: string;
   action: SaveWatermark;
   onNavigate: (id: string) => void;
   onClose: () => void;
   moderator?: boolean;
+  defaultOpacity: number;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const index = photos.findIndex(({ id }) => id === mediaId);
@@ -71,7 +73,7 @@ export function WatermarkOverrideForm({ photos, mediaId, action, onNavigate, onC
       <h2 className="font-display text-xl">Marca de agua de la foto</h2>
       <button type="button" autoFocus onClick={() => dialog.current?.close()} className="min-h-11 rounded-full border border-white/25 px-4">Cerrar</button>
     </header>
-    {photo && editable(photo) ? <PhotoWatermarkFields key={photo.id} photo={photo} action={action} cache={cache} moderator={moderator}
+    {photo && editable(photo) ? <PhotoWatermarkFields key={photo.id} photo={photo} action={action} cache={cache} moderator={moderator} defaultOpacity={defaultOpacity}
       index={index} count={photos.length} previous={previous?.id} next={next?.id} onNavigate={onNavigate} />
       : <>
         <PhotoNavigation index={index} count={photos.length} previous={previous?.id} next={next?.id} onNavigate={onNavigate} />
@@ -93,11 +95,12 @@ function PhotoNavigation({ index, count, previous, next, disabled, onNavigate }:
   </nav>;
 }
 
-function PhotoWatermarkFields({ photo, action, index, count, previous, next, onNavigate, cache, moderator }: {
+function PhotoWatermarkFields({ photo, action, index, count, previous, next, onNavigate, cache, moderator, defaultOpacity }: {
   photo: WatermarkPhoto; action: SaveWatermark; index: number; count: number;
   previous?: string; next?: string; onNavigate: (id: string) => void;
   cache: WatermarkPreviewCache;
   moderator: boolean;
+  defaultOpacity: number;
 }) {
   const { id: mediaId, watermarkEnabled, watermarkPositionOverride: initialPosition, watermarkOpacityOverride: initialOpacity } = photo;
   const initialPoint = watermarkPoint(photo.watermarkX, photo.watermarkY) ?? null;
@@ -160,41 +163,36 @@ function PhotoWatermarkFields({ photo, action, index, count, previous, next, onN
         onNavigate={(id) => {
           if (!dirty || window.confirm("¿Cambiar de foto sin guardar la marca de agua?")) onNavigate(id);
         }} />
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={enabled} disabled={saving} onChange={(event) => setEnabled(event.target.checked)} />
+      <label className="flex min-h-11 items-center gap-3 text-sm">
+        <input type="checkbox" className="size-5 accent-[var(--accent)]" checked={enabled} disabled={saving} onChange={(event) => setEnabled(event.target.checked)} />
         Aplicar marca de agua
       </label>
       <WatermarkCanvas src={previewUrl(mediaId, previewQuery, moderator)} cache={previewQuery === savedQuery(photo) ? cache : undefined}
         point={(useCustom && point) || watermarkPresetPoint(useCustom ? position : "")} marker={enabled && useCustom ? point : null}
         disabled={saving || !enabled} onChange={moveMark} />
-      <label className="flex items-center gap-1 font-mono text-[9px] text-[var(--ink-muted)]">
-        <input type="checkbox" checked={useCustom} onChange={(e) => setUseCustom(e.target.checked)} /> Personalizar acá
+      <label className="flex min-h-11 items-center gap-3 text-sm">
+        <input type="checkbox" className="size-5 accent-[var(--accent)]" checked={useCustom} disabled={saving} onChange={(e) => setUseCustom(e.target.checked)} /> Personalizar esta foto
       </label>
-      <select
-        value={position}
-        onChange={(e) => { setPosition(e.target.value); setPoint(null); setUseCustom(true); }}
-        className="w-full rounded border border-[var(--glass-border)] bg-transparent px-1 py-0.5 font-mono text-[9px]"
-      >
-        <option value="">Posición global</option>
-        <option value="bottom-right">Abajo derecha</option>
-        <option value="bottom-left">Abajo izquierda</option>
-        <option value="top-right">Arriba derecha</option>
-        <option value="top-left">Arriba izquierda</option>
-        <option value="center">Centro</option>
-      </select>
-      <input
-        type="number"
-        min={0}
-        max={100}
-        placeholder="% opacidad"
-        value={opacity}
-        onChange={(e) => setOpacity(e.target.value)}
-        className="w-full rounded border border-[var(--glass-border)] bg-transparent px-1 py-0.5 font-mono text-[9px]"
-      />
-      {enabled && !moderator && <label className="block space-y-1 text-xs">
+      <label className="block space-y-1 text-sm">
+        <span>Posición de la marca</span>
+        <select disabled={saving || !enabled} value={useCustom ? position : ""}
+          onChange={(e) => { setPosition(e.target.value); setPoint(null); setUseCustom(true); }}
+          className="min-h-11 w-full rounded-lg border border-current/25 bg-neutral-950 px-3 py-2 text-sm">
+          <option value="">Posición global</option>
+          <option value="bottom-right">Abajo derecha</option>
+          <option value="bottom-left">Abajo izquierda</option>
+          <option value="top-right">Arriba derecha</option>
+          <option value="top-left">Arriba izquierda</option>
+          <option value="center">Centro</option>
+        </select>
+      </label>
+      <WatermarkOpacityControl value={useCustom && opacity !== "" ? Number(opacity) : defaultOpacity}
+        disabled={saving || !enabled} onChange={(value) => { setOpacity(String(value)); setUseCustom(true); }}
+        onReset={useCustom && opacity !== "" ? () => setOpacity("") : undefined} />
+      {enabled && !moderator && <label className="block space-y-1 text-sm">
         <span>Original en Blob</span>
         <select value={discardOriginal ? "discard" : "keep"} onChange={(event) => setDiscardOriginal(event.target.value === "discard")}
-          className="block w-full rounded border border-[var(--glass-border)] bg-transparent px-1 py-1">
+          className="block min-h-11 w-full rounded-lg border border-current/25 bg-neutral-950 px-3 py-2">
           <option value="keep">Conservar el original</option>
           <option value="discard">Guardar WebP con marca y borrar original</option>
         </select>
@@ -204,9 +202,9 @@ function PhotoWatermarkFields({ photo, action, index, count, previous, next, onN
         data-cursor="magnetic"
         disabled={saving}
         onClick={handleSave}
-        className="w-full rounded-full bg-[var(--accent)] py-0.5 font-mono text-[9px] text-[var(--bg)] disabled:opacity-50"
+        className="min-h-12 w-full rounded-full bg-[var(--accent)] px-4 py-3 text-base font-medium text-[var(--bg)] disabled:opacity-50"
       >
-        {saving ? "Guardando…" : "Guardar marca de agua"}
+        {saving ? "Guardando…" : "Guardar cambios"}
       </button>
       {result && <p role={result.ok ? "status" : "alert"} className="text-xs">{result.message}</p>}
     </>

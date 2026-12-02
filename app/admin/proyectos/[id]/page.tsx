@@ -15,6 +15,7 @@ import { CoverVariantsEditor } from "@/components/admin/cover-variants-editor";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { MediaGrid } from "@/components/admin/media-grid";
 import { toMonthInputValue } from "@/lib/date-range";
+import { getSiteSettings } from "@/lib/site-settings";
 
 function toDatetimeLocal(date: Date) {
   const pad = (n: number) => n.toString().padStart(2, "0");
@@ -27,7 +28,8 @@ export default async function EditProjectPage({ params, searchParams }: { params
   const { id } = await params;
   const track = portfolioTrack((await searchParams).recorrido);
 
-  const [project, categories, collaborators, otherProjectsRaw] = await Promise.all([
+  const [settings, project, categories, collaborators, otherProjectsRaw] = await Promise.all([
+    getSiteSettings(),
     prisma.project.findUnique({
       where: { id },
       include: {
@@ -267,6 +269,7 @@ export default async function EditProjectPage({ params, searchParams }: { params
               flechitas de cada una).
             </p>
             <MediaGrid
+              defaultOpacity={settings.watermarkOpacity}
               media={project.media}
               mediaGroups={project.mediaGroups}
               moveMediaOrder={moveMediaOrder}

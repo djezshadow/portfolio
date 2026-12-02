@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
-type Start = { id: number; x: number; y: number };
+type Start = { id: number; x: number; y: number; center: boolean };
 
 function isCloseSwipe(inward: number, down: number) {
   return inward >= 54 && down >= 38 && down <= inward * 2.2 && inward <= down * 2.8;
@@ -39,7 +39,7 @@ export function ViewerSwipeHandle({ onClose, aboveNextArrow, onHorizontal }: {
       styles.scale = originalScale;
     }
 
-    function begin(id: number, x: number, y: number) {
+    function begin(id: number, x: number, y: number, center = false) {
       if (closing) return;
       transition?.cancel();
       transition = null;
@@ -47,7 +47,7 @@ export function ViewerSwipeHandle({ onClose, aboveNextArrow, onHorizontal }: {
       drag = null;
       axis = null;
       horizontalOffset = 0;
-      start = { id, x, y };
+      start = { id, x, y, center };
     }
 
     function move(id: number, x: number, y: number) {
@@ -60,33 +60,35 @@ export function ViewerSwipeHandle({ onClose, aboveNextArrow, onHorizontal }: {
         const horizontal = Math.abs(horizontalOffset);
         const vertical = Math.abs(verticalOffset);
         if (Math.max(horizontal, vertical) < 16) return;
-        if (horizontal > vertical * 2.8) axis = "horizontal";
+        if (start.center) axis = down > horizontal * 2 ? "vertical" : "horizontal";
+        else if (horizontal > vertical * 2.8) axis = "horizontal";
         else if (inward >= 8 && down >= 8 && down <= inward * 2.2) axis = "diagonal";
         else if (vertical > horizontal * 2.2) axis = "vertical";
       }
-      if (axis !== "diagonal") return;
-      drag = { inward, down };
-      styles.translate = `${-inward}px ${down}px`;
-      styles.scale = String(1 - Math.min(0.25, Math.hypot(inward, down) / 620));
+      if (start.center ? axis !== "vertical" : axis !== "diagonal") return;
+      drag = { inward: start.center ? 0 : inward, down };
+      styles.translate = `${-drag.inward}px ${down}px`;
+      styles.scale = String(1 - Math.min(0.25, Math.hypot(drag.inward, down) / 620));
     }
 
     function finish(commit: boolean) {
+      const center = start?.center;
       start = null;
-      if (commit && axis === "horizontal" && Math.abs(horizontalOffset) >= 54) {
+      if (commit && !center && axis === "horizontal" && Math.abs(horizontalOffset) >= 54) {
         navigate.current?.(horizontalOffset > 0 ? 1 : -1);
       }
       axis = null;
       if (!drag || !viewer) return;
       const { inward, down } = drag;
       drag = null;
-      closing = commit && isCloseSwipe(inward, down);
+      closing = commit && (center ? down >= 64 && down > Math.abs(horizontalOffset) * 2 : isCloseSwipe(inward, down));
       if (matchMedia("(prefers-reduced-motion: reduce)").matches || typeof viewer.animate !== "function") {
         settle();
         return;
       }
       transition = viewer.animate([
         { translate: styles.translate, scale: styles.scale },
-        closing ? { translate: `${-inward - 36}px ${down + viewer.clientHeight * 0.55}px`, scale: "0.7", opacity: 0 }
+        closing ? { translate: `${center ? 0 : -inward - 36}px ${down + viewer.clientHeight * 0.55}px`, scale: "0.7", opacity: 0 }
           : { translate: originalTranslate || "none", scale: originalScale || "none" },
       ], { duration: closing ? 180 : 200, easing: "ease-out", fill: "forwards" });
       transition.onfinish = settle;
@@ -101,14 +103,26 @@ export function ViewerSwipeHandle({ onClose, aboveNextArrow, onHorizontal }: {
     function touchStart(event: TouchEvent) {
       if (event.touches.length !== 1) return finish(false);
       const touch = event.touches[0];
-      begin(touch.identifier, touch.clientX, touch.clientY);
+      const center = event.target !== element;
+      if (center) {
+        if (!(event.target instanceof Element) || event.target.closest("a, input, select, textarea, video, [contenteditable]")) return;
+        const button = event.target.closest("button");
+        if (button && !button.matches('[aria-label^="Reproducir "]') && !button.querySelector("img")) return;
+        const bounds = viewer?.getBoundingClientRect();
+        if (!bounds) return;
+        const x = (touch.clientX - bounds.left) / bounds.width;
+        const y = (touch.clientY - bounds.top) / bounds.height;
+        if (x < 0.23 || x > 0.77 || y < 0.28 || y > 0.72) return;
+      }
+      begin(touch.identifier, touch.clientX, touch.clientY, center);
     }
     function touchMove(event: TouchEvent) {
       if (!start) return;
       if (event.touches.length !== 1) return finish(false);
-      if (event.cancelable) event.preventDefault();
       const touch = event.touches[0];
       move(touch.identifier, touch.clientX, touch.clientY);
+      const downward = touch.clientY - start.y > Math.abs(touch.clientX - start.x) * 2;
+      if (event.cancelable && (!start.center || axis === "vertical" || (!axis && downward))) event.preventDefault();
     }
     function touchEnd(event: TouchEvent) {
       const touch = Array.from(event.changedTouches).find(({ identifier }) => identifier === start?.id);
@@ -142,10 +156,10 @@ export function ViewerSwipeHandle({ onClose, aboveNextArrow, onHorizontal }: {
       if (event.pointerType === "pen" && start?.id === event.pointerId) cancel();
     }
 
-    element.addEventListener("touchstart", touchStart, { passive: true });
-    element.addEventListener("touchmove", touchMove, { passive: false });
-    element.addEventListener("touchend", touchEnd);
-    element.addEventListener("touchcancel", cancel);
+    viewer.addEventListener("touchstart", touchStart, { passive: true });
+    viewer.addEventListener("touchmove", touchMove, { passive: false });
+    viewer.addEventListener("touchend", touchEnd);
+    viewer.addEventListener("touchcancel", cancel);
     element.addEventListener("pointerdown", penStart);
     element.addEventListener("pointermove", penMove);
     element.addEventListener("pointerup", penEnd);
@@ -153,10 +167,10 @@ export function ViewerSwipeHandle({ onClose, aboveNextArrow, onHorizontal }: {
     element.addEventListener("lostpointercapture", penCancel);
     viewer.addEventListener("close", resetClosedDialog);
     return () => {
-      element.removeEventListener("touchstart", touchStart);
-      element.removeEventListener("touchmove", touchMove);
-      element.removeEventListener("touchend", touchEnd);
-      element.removeEventListener("touchcancel", cancel);
+      viewer.removeEventListener("touchstart", touchStart);
+      viewer.removeEventListener("touchmove", touchMove);
+      viewer.removeEventListener("touchend", touchEnd);
+      viewer.removeEventListener("touchcancel", cancel);
       element.removeEventListener("pointerdown", penStart);
       element.removeEventListener("pointermove", penMove);
       element.removeEventListener("pointerup", penEnd);

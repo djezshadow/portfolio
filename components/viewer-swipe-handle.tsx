@@ -81,8 +81,7 @@ export function ViewerSwipeHandle({ onClose, aboveNextArrow, onHorizontal }: {
       drag = null;
       closing = commit && isCloseSwipe(inward, down);
       if (matchMedia("(prefers-reduced-motion: reduce)").matches || typeof viewer.animate !== "function") {
-        reset();
-        if (closing) close.current();
+        settle();
         return;
       }
       transition = viewer.animate([
@@ -90,14 +89,13 @@ export function ViewerSwipeHandle({ onClose, aboveNextArrow, onHorizontal }: {
         closing ? { translate: `${-inward - 36}px ${down + viewer.clientHeight * 0.55}px`, scale: "0.7", opacity: 0 }
           : { translate: originalTranslate || "none", scale: originalScale || "none" },
       ], { duration: closing ? 180 : 200, easing: "ease-out", fill: "forwards" });
-      transition.onfinish = () => {
-        if (closing) close.current();
-        else {
-          reset();
-          transition?.cancel();
-          transition = null;
-        }
-      };
+      transition.onfinish = settle;
+    }
+
+    function settle() {
+      const shouldClose = closing;
+      resetClosedDialog();
+      if (shouldClose) close.current();
     }
 
     function touchStart(event: TouchEvent) {

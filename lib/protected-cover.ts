@@ -18,7 +18,9 @@ export async function protectedCover(source: string | null | undefined, owner?: 
       console.error("No se pudieron cargar las variantes de portada", error);
       return [];
     });
-    for (const key of [inheritedOwner, owner]) {
+    // Una portada adaptable propia debe verse en todos los dispositivos sin variante propia.
+    const usesOwnUniversal = rows.some((row) => row.owner === owner && row.variant === "universal");
+    for (const key of usesOwnUniversal ? [owner] : [inheritedOwner, owner]) {
       for (const row of rows) {
         if (row.owner === key && isCoverVariant(row.variant)) sources[row.variant] = row.url;
       }

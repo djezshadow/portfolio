@@ -88,7 +88,8 @@ export function CoverVariantsEditor({ owner, sizes, sources = [] }: {
       {(Object.keys(coverVariants) as CoverVariant[]).map((variant) => {
         const format = coverVariants[variant];
         const size = dimensions(variant);
-        const installed = saved.some((item) => item.variant === variant);
+        const installed = saved.find((item) => item.variant === variant);
+        const initialSource = installed?.url ?? cropSources[0]?.url;
         const framing = crop?.variant === variant && cropSources.some(({ url }) => url === crop.source) ? crop : null;
         return (
         <div key={variant} className="space-y-1" data-cover-slot>
@@ -97,13 +98,15 @@ export function CoverVariantsEditor({ owner, sizes, sources = [] }: {
               className="mt-1 block w-full min-w-0 text-xs" />
           </label>
           <p className="text-xs text-[var(--ink-muted)]">{installed ? "Portada personalizada guardada" : "Usa la portada de respaldo"}</p>
+          {installed && !framing && <img src={installed.url} alt={`Portada guardada para ${format.label}`}
+            className="block max-h-40 max-w-full rounded-lg object-contain" />}
           <div className="flex flex-wrap items-center gap-3 text-xs">
             <button type="button" className="min-h-9 underline" onClick={(event) =>
               void save(variant, event.currentTarget.closest("[data-cover-slot]")?.querySelector("input") ?? null)}>
               {installed ? "Reemplazar" : "Guardar"}
             </button>
-            {cropSources.length > 0 && <button type="button" className="min-h-9 text-accent underline"
-              onClick={() => setCrop(framing ? null : { variant, source: cropSources[0].url, ...defaultFraming })}>
+            {initialSource && <button type="button" className="min-h-9 text-accent underline"
+              onClick={() => setCrop(framing ? null : { variant, source: initialSource, ...defaultFraming })}>
               {framing ? "Cerrar encuadre" : "Adaptar imagen existente"}
             </button>}
             {installed && <button type="button" className="min-h-9 text-red-500 underline"

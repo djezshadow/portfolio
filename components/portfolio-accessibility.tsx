@@ -30,7 +30,7 @@ const filters = Object.entries(colorMatrices).flatMap(([name, values]) => [
 ]);
 const sizes = [100, 115, 130, 150, 200] as const;
 type Preferences = { palette: Palette; strong: boolean; size: typeof sizes[number] };
-const defaults: Preferences = { palette: "original", strong: false, size: 100 };
+const defaults: Preferences = { palette: "original", strong: true, size: 130 };
 const AccessibilityContext = createContext<{ preferences: Preferences; update: (next: Preferences) => void } | null>(null);
 
 function readPreferences(): Preferences {
@@ -39,7 +39,7 @@ function readPreferences(): Preferences {
     const value = saved?.palette;
     return {
       palette: value && Object.hasOwn(paletteNames, value) ? value : value && Object.hasOwn(legacyPalettes, value) ? legacyPalettes[value] ?? defaults.palette : defaults.palette,
-      strong: saved?.strong === true,
+      strong: typeof saved?.strong === "boolean" ? saved.strong : defaults.strong,
       size: saved?.size && sizes.includes(saved.size) ? saved.size : defaults.size,
     };
   } catch {
@@ -100,8 +100,8 @@ export function PortfolioAccessibility({ en }: { en: boolean }) {
         <path d="m7.5 10 4.5 1 4.5-1M12 11v3m0 0-2.5 3.5M12 14l2.5 3.5" />
       </svg>
     </button>
-    {open && <PortfolioDialog title={label} quiet closeLabel={en ? "Close" : "Cerrar"} onClose={() => setOpen(false)}>
-      <div className="space-y-4 text-left text-sm">
+    {open && <PortfolioDialog title={label} className="portfolio-accessibility-dialog" quiet closeLabel={en ? "Close" : "Cerrar"} onClose={() => setOpen(false)}>
+      <div className="space-y-4 text-left">
         <label className="block">{en ? "Color vision filter" : "Filtro para daltonismo"}
           <select className={field} value={preferences.palette} onChange={(event) =>
             update({ ...preferences, palette: event.target.value as Preferences["palette"] })}>

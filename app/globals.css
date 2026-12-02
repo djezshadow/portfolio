@@ -76,6 +76,32 @@ html[data-portfolio-text="130"] { font-size: 130%; }
 html[data-portfolio-text="150"] { font-size: 150%; }
 html[data-portfolio-text="200"] { font-size: 200%; }
 
+.portfolio-accessibility-dialog {
+  --ink-muted: var(--ink);
+  --glass-border: color-mix(in srgb, var(--ink) 65%, transparent);
+  font-size: max(1rem, 20px);
+  width: min(92vw, 25rem);
+}
+
+.portfolio-accessibility-dialog > .nav-surface {
+  background: var(--bg-elevated);
+  color: var(--ink);
+  border: 1px solid var(--glass-border);
+}
+
+.portfolio-accessibility-dialog h2 {
+  font-size: 1.2em;
+}
+
+.portfolio-accessibility-dialog :is(button, select) {
+  font-size: 1em;
+}
+
+.portfolio-accessibility-dialog :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
 * {
   border-color: var(--glass-border);
 }

@@ -110,6 +110,7 @@ export async function updateHeroSettings(formData: FormData) {
     heroTitle1: field("heroTitle1"),
     heroTitle1En: field("heroTitle1En"),
     heroTitle2: field("heroTitle2"),
+    heroTitle2Hidden: formData.has("heroTitle2Hidden"),
     heroTitle2En: field("heroTitle2En"),
     heroSubtitle: field("heroSubtitle"),
     heroSubtitleEn: field("heroSubtitleEn"),

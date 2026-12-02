@@ -18,6 +18,7 @@ type Props = {
     heroTitle1: string | null;
     heroTitle1En: string | null;
     heroTitle2: string | null;
+    heroTitle2Hidden: boolean;
     heroTitle2En: string | null;
     heroSubtitle: string | null;
     heroSubtitleEn: string | null;
@@ -48,7 +49,13 @@ const ALIGN_CLASS: Record<string, string> = {
 };
 
 export function HeroSettingsForm({ action, initial, placeholders, track }: Props) {
+  const [previewEnglish, setPreviewEnglish] = useState(false);
+  const [title1En, setTitle1En] = useState(initial.heroTitle1En ?? "");
+  const [title2En, setTitle2En] = useState(initial.heroTitle2En ?? "");
+  const [subtitleEn, setSubtitleEn] = useState(initial.heroSubtitleEn ?? "");
+  const [kickerEn, setKickerEn] = useState(initial.heroKickerEn ?? "");
   const [title1, setTitle1] = useState(initial.heroTitle1 ?? "");
+  const [title2Hidden, setTitle2Hidden] = useState(initial.heroTitle2Hidden);
   const [title2, setTitle2] = useState(initial.heroTitle2 ?? "");
   const [subtitle, setSubtitle] = useState(initial.heroSubtitle ?? "");
   const [kicker, setKicker] = useState(initial.heroKicker ?? "");
@@ -65,23 +72,26 @@ export function HeroSettingsForm({ action, initial, placeholders, track }: Props
   return (
     <form action={action} className="glass mb-10 space-y-4 rounded-2xl p-5">
       {track && <input type="hidden" name="recorrido" value={track} />}
+      <button type="button" className="glass rounded-full px-4 py-2 text-sm" onClick={() => setPreviewEnglish(!previewEnglish)}>{previewEnglish ? "Ver en español" : "Ver en inglés"}</button>
       {/* Previsualización en vivo (item #15) — así se ve el hero de la home
           con estos textos, antes de guardar nada. */}
-      <div className={`flex flex-col rounded-xl bg-black/20 px-5 py-8 ${ALIGN_CLASS[homeAlign] ?? ALIGN_CLASS.left}`}>
+      <div className={`flex min-h-48 flex-col break-words rounded-xl bg-black/20 px-5 py-8 ${ALIGN_CLASS[homeAlign] ?? ALIGN_CLASS.left}`}>
         <span className="font-mono text-xs text-accent">
-          {(kicker || "REEL").toUpperCase()}
+          {((previewEnglish && kickerEn) || kicker || "REEL").toUpperCase()}
           {showTimecode && " — 00:00:00:00"}
         </span>
         <h1 className="mt-2 font-display text-3xl leading-[1.05] sm:text-4xl">
-          {title1 || placeholders.title1}
-          <br />
-          {title2 || placeholders.title2}
+          {(previewEnglish && title1En) || title1 || placeholders.title1}
+          {!title2Hidden && <><br />{(previewEnglish && title2En) || title2 || placeholders.title2}</>}
         </h1>
         <p className="mt-2 max-w-md font-body text-sm text-[var(--ink-muted)]">
-          {subtitle || placeholders.subtitle}
+          {(previewEnglish && subtitleEn) || subtitle || placeholders.subtitle}
         </p>
       </div>
 
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" name="heroTitle2Hidden" checked={title2Hidden} onChange={(e) => setTitle2Hidden(e.target.checked)} /> Ocultar la segunda línea del título
+      </label>
       <div>
         <label className="mb-1 block font-mono text-[11px] text-[var(--ink-muted)]">
           Alineación de la home
@@ -120,7 +130,7 @@ export function HeroSettingsForm({ action, initial, placeholders, track }: Props
           </label>
           <input
             name="heroTitle1En"
-            defaultValue={initial.heroTitle1En ?? ""}
+            value={title1En} onChange={(e) => setTitle1En(e.target.value)}
             className="w-full rounded-lg border border-[var(--glass-border)] bg-transparent px-3 py-2"
           />
         </div>
@@ -145,7 +155,7 @@ export function HeroSettingsForm({ action, initial, placeholders, track }: Props
           </label>
           <input
             name="heroTitle2En"
-            defaultValue={initial.heroTitle2En ?? ""}
+            value={title2En} onChange={(e) => setTitle2En(e.target.value)}
             className="w-full rounded-lg border border-[var(--glass-border)] bg-transparent px-3 py-2"
           />
         </div>
@@ -168,7 +178,7 @@ export function HeroSettingsForm({ action, initial, placeholders, track }: Props
           <textarea
             name="heroSubtitleEn"
             rows={2}
-            defaultValue={initial.heroSubtitleEn ?? ""}
+            value={subtitleEn} onChange={(e) => setSubtitleEn(e.target.value)}
             className="w-full rounded-lg border border-[var(--glass-border)] bg-transparent px-3 py-2"
           />
         </div>
@@ -199,7 +209,7 @@ export function HeroSettingsForm({ action, initial, placeholders, track }: Props
             </label>
             <input
               name="heroKickerEn"
-              defaultValue={initial.heroKickerEn ?? ""}
+              value={kickerEn} onChange={(e) => setKickerEn(e.target.value)}
               className="w-full rounded-lg border border-[var(--glass-border)] bg-transparent px-3 py-2"
             />
           </div>

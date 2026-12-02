@@ -9,7 +9,7 @@ import { CvDownloadLink } from "./cv-download-link";
 
 type ComingSoonLink = {
   href: string;
-  tracks?: readonly PortfolioTrack[];
+  requireTrack?: boolean; tracks?: readonly PortfolioTrack[];
   label: string;
   isComingSoon?: boolean;
   hint?: string | null;
@@ -25,7 +25,7 @@ type ComingSoonLink = {
  */
 export function NavLinksDesktop({ links, locale }: { links: ComingSoonLink[]; locale: "es" | "en" }) {
   const track = portfolioTrack(useSearchParams().get("recorrido"));
-  const visibleLinks = links.filter((link) => !track || !link.tracks || link.tracks.includes(track));
+  const visibleLinks = links.filter((link) => track ? !link.tracks || link.tracks.includes(track) : !link.requireTrack);
   const [hintOpen, setHintOpen] = useState<{ label: string; hint: string | null } | null>(null);
 
   return (

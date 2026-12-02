@@ -40,7 +40,7 @@ import { getPublicUpdatesFeed } from "@/lib/updates-feed";
 export const dynamic = "force-dynamic";
 
 import { instagramInTrack, portfolioMediaType, portfolioTrack, type PortfolioTrack } from "@/lib/portfolio-track";
-import { visibleProjectMediaWhere } from "@/lib/public-projects";
+import { publicCollaboratorWhere } from "@/lib/collaborator-visibility";
 import NativeLink from "next/link";
 import { ProtectedCover } from "@/components/protected-cover";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -111,35 +111,50 @@ export default async function Home({ params, searchParams }: {
   const track = portfolioTrack(query.recorrido);
   if (settings?.splitPortfolioEnabled && !track) {
     const [{ items: covers }, roots] = await Promise.all([getFeaturedCategories(locale, admin), getTrackCategories().catch(() => null)]);
+    const saved = settings.portfolioEntranceDesign;
+    const design = saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
+    const privatePosition = design.privatePosition;
+    const privateLink = design.showPrivate === true && <NativeLink href={`/${locale}/privado`} className="glass glass-distort flex min-h-11 w-fit shrink-0 items-center self-center rounded-full px-5 text-sm">{locale === "en" ? "Private" : "Privado"}</NativeLink>;
     const choices = (["fotos", "videos"] as const).map((kind) => {
       const cover = covers.find((item) => item.id === roots?.[kind]?.id);
-      return { kind, cover, label: kind === "fotos" ? (locale === "en" ? "Photos" : "Fotos") : "Videos" };
+      const custom = design[kind === "fotos" ? "photoCover" : "videoCover"];
+      return { kind, cover, custom: typeof custom === "string" ? custom : null, label: kind === "fotos" ? (locale === "en" ? "Photos" : "Fotos") : "Videos" };
     });
     return <section data-portfolio-entrance className="portfolio-page mx-auto max-w-6xl px-5 py-8 sm:px-6">
       <div className="mb-5 flex items-center justify-end gap-3 sm:hidden">
         <NativeLink className="glass rounded-full px-4 py-2 text-sm" href={locale === "en" ? "/es" : "/en"}>{locale === "en" ? "ES" : "EN"}</NativeLink>
         <ThemeToggle />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        {choices.map(({ kind, cover, label }) => <NativeLink key={kind} href={`/${locale}?recorrido=${kind}`}
-          className="group glass glass-distort relative isolate flex min-h-[14rem] items-end overflow-hidden rounded-3xl bg-neutral-900 p-5 text-white sm:min-h-[min(60svh,42rem)] sm:p-8">
-          {cover?.coverToken && <ProtectedCover token={cover.coverToken} eager className="absolute inset-0 -z-20 h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105" />}
+      <div className={`flex flex-col gap-4 ${privatePosition === "left" || privatePosition === "right" ? "sm:flex-row" : ""}`}>
+      {(privatePosition === "left" || privatePosition === "top") && privateLink}
+      <div className={`grid flex-1 gap-4 ${design.layout === "stack" ? "" : "sm:grid-cols-2"}`}>
+        {choices.map(({ kind, cover, custom, label }) => <NativeLink key={kind} href={`/${locale}?recorrido=${kind}`}
+          className={`group glass glass-distort relative isolate flex overflow-hidden rounded-3xl bg-neutral-900 p-5 text-white sm:p-8 ${design.style === "minimal" ? "items-center justify-center" : "items-end"} ${design.size === "small" ? "min-h-40 sm:min-h-[30svh]" : design.size === "large" ? "min-h-72 sm:min-h-[70svh]" : "min-h-56 sm:min-h-[min(60svh,42rem)]"}`}>
+          {custom && <img src={custom} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover" />}
+          {!custom && cover?.coverToken && <ProtectedCover token={cover.coverToken} eager className="absolute inset-0 -z-20 h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105" />}
           <span aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
-          <span className="flex items-center gap-4 rounded-full border border-white/25 bg-black/25 px-5 py-2 font-display text-2xl backdrop-blur-md">{label}<span aria-hidden="true">↗</span></span>
+          <span className={`flex items-center gap-4 rounded-full px-5 py-2 font-display text-2xl ${design.style === "cinema" ? "bg-black/65" : design.style === "minimal" ? "bg-black/35" : "border border-white/25 bg-black/25 backdrop-blur-md"}`}>{label}<span aria-hidden="true">↗</span></span>
         </NativeLink>)}
+      </div>
+      {privatePosition !== "left" && privatePosition !== "top" && privateLink}
       </div>
       {admin && <div className="mt-4"><AdminEditLink href="/admin/recorridos" label="Editar recorridos" inline /></div>}
     </section>;
   }
   const categoryId = track ? await trackCategoryId(track) : undefined;
-  const { items, live } = track
+  const { items: allItems, live } = track
     ? await getTrackProjects(categoryId ?? "", track, locale, admin)
     : await getFeaturedCategories(locale, admin);
+  const entrance = settings?.portfolioEntranceDesign;
+  const design = entrance && typeof entrance === "object" && !Array.isArray(entrance) ? entrance : {};
+  const catalogSelection = track ? design[track === "fotos" ? "photoCatalogProjects" : "videoCatalogProjects"] : null;
+  const items = Array.isArray(catalogSelection) ? allItems.filter(({ id }) => catalogSelection.includes(id)) : allItems;
   const projectSectionTitle = track === "fotos" ? (locale === "en" ? "Albums" : "Álbumes")
     : track === "videos" ? (locale === "en" ? "Completed work" : "Trabajos realizados")
     : (locale === "en" ? "Categories" : "Categorías");
 
   let heroTitle1: string = dict.hero.title1;
+  let heroTitle2Hidden = false;
   let heroTitle2: string = dict.hero.title2;
   let heroSubtitle: string = dict.hero.subtitle;
   let heroKicker: string = dict.hero.reel;
@@ -173,6 +188,7 @@ export default async function Home({ params, searchParams }: {
     selectedWorkCueSize = readSelectedWorkCueSize(selection);
     selectedWorkFullscreen = readSelectedWorkFullscreen(selection);
     heroTitle1 = locOrNull(homeSettings.heroTitle1, homeSettings.heroTitle1En, locale) || dict.hero.title1;
+    heroTitle2Hidden = homeSettings.heroTitle2Hidden;
     heroTitle2 = locOrNull(homeSettings.heroTitle2, homeSettings.heroTitle2En, locale) || dict.hero.title2;
     heroSubtitle = locOrNull(homeSettings.heroSubtitle, homeSettings.heroSubtitleEn, locale) || dict.hero.subtitle;
     heroKicker = locOrNull(homeSettings.heroKicker, homeSettings.heroKickerEn, locale) || dict.hero.reel;
@@ -240,9 +256,10 @@ export default async function Home({ params, searchParams }: {
           const card = toWorkCard(project, locale, index === 0 ? "feature" : undefined);
           const target = project.media.find(({ id, videoVisibility }) => id === entry.mediaId && videoVisibility === "public");
           const coverPhoto = project.media.find(({ id, type, videoVisibility }) => id === entry.coverMediaId && type === "image" && videoVisibility === "public");
+          const photoHighlight = track === "fotos" ? coverPhoto ?? target : undefined;
           return [{
             ...card, title: selectedTitle || card.title,
-            mediaId: target?.id,
+            mediaId: (photoHighlight ?? target)?.id,
             workDate: entry.workDate,
             editCoverHref: `/admin/configuracion${track ? `?recorrido=${track}` : ""}#seleccion-${index + 1}`,
             video: target ? target.type === "video" : card.video,
@@ -326,7 +343,7 @@ export default async function Home({ params, searchParams }: {
     [collaborators, collaboratorTypes] = await Promise.all([
       prisma.collaborator.findMany({
         orderBy: { name: "asc" },
-        where: track ? { projects: { some: { ...publicProjectWhere(), categories: { some: { categoryId, category: { isComingSoon: false } } }, media: { some: { ...visibleProjectMediaWhere, type: portfolioMediaType(track), videoVisibility: { not: "hidden" } } } } } } : undefined,
+        where: publicCollaboratorWhere(track),
         select: {
           id: true,
           name: true,
@@ -377,8 +394,7 @@ export default async function Home({ params, searchParams }: {
       <Reveal delay={0.1}>
         <h1 className="font-display text-[clamp(2.25rem,10vw,3rem)] leading-[1.05] [overflow-wrap:anywhere] sm:text-7xl">
           {heroTitle1}
-          <br />
-          {heroTitle2}
+          {!heroTitle2Hidden && <><br />{heroTitle2}</>}
         </h1>
       </Reveal>
       <Reveal delay={0.2}>
@@ -413,6 +429,9 @@ export default async function Home({ params, searchParams }: {
         comingSoonLabel={locale === "en" ? "Coming soon" : "Próximamente"}
       />
 
+      {track && <div className="mt-5 flex justify-center">
+        <NativeLink href={`/${locale}/catalogo?recorrido=${track}`} className="glass rounded-full px-5 py-3 text-sm">{locale === "en" ? "See more" : "Ver más"}</NativeLink>
+      </div>}
       <div
         className={`mt-8 flex flex-wrap justify-center gap-3 ${
           homeAlign === "center" ? "" : homeAlign === "right" ? "sm:justify-end" : "sm:justify-start"
@@ -526,7 +545,7 @@ export default async function Home({ params, searchParams }: {
 
   return (
     <div className="portfolio-page mx-auto max-w-6xl px-6">
-      <div className={fullscreenOpening ? "home-selected-opening" : undefined}>
+      <div className={fullscreenOpening ? `home-selected-opening ${track === "fotos" ? "home-selected-photos" : ""}` : undefined}>
       {embeddedLogo && (embeddedLogo.noirUrl || embeddedLogo.neonUrl) && (
         <Reveal>
           {/* Logo "deslizable" (modo no-fijo): esquina superior izquierda

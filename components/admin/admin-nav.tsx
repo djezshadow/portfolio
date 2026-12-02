@@ -25,7 +25,7 @@ function AdminNavigation({ track, showSelector = false }: { track?: PortfolioTra
   const query = track ? `?recorrido=${track}` : "";
 
   return (
-    <nav className="glass sticky top-10 z-40 flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
+    <nav className="sticky top-10 z-40 flex border-b border-[var(--glass-border)] bg-[var(--bg)] items-center justify-between gap-3 px-4 py-3 sm:px-6">
       {showSelector && <select aria-label="Recorrido de Admin" value={track ?? ""}
         className="shrink-0 rounded-lg border border-[var(--glass-border)] bg-[var(--bg)] px-2 py-2 text-sm"
         onChange={(event) => {

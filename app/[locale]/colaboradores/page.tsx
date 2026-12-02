@@ -1,3 +1,5 @@
+import { publicCollaboratorWhere } from "@/lib/collaborator-visibility";
+import { portfolioTrack } from "@/lib/portfolio-track";
 import { isAdmin } from "@/lib/private-albums";
 import { AdminEditLink } from "@/components/admin-edit-link";
 import { prisma } from "@/lib/prisma";
@@ -28,12 +30,15 @@ type CollaboratorRow = {
 
 export default async function ColaboradoresPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<{ recorrido?: string }>;
 }) {
   const { locale: rawLocale } = await params;
   const locale: Locale = rawLocale === "en" ? "en" : "es";
   const dict = getDictionary(locale);
+  const track = portfolioTrack((await searchParams).recorrido);
   const admin = await isAdmin();
 
   let collaborators: CollaboratorRow[] = [];
@@ -41,6 +46,7 @@ export default async function ColaboradoresPage({
   try {
     [collaborators, types] = await Promise.all([
       prisma.collaborator.findMany({
+        where: publicCollaboratorWhere(track),
         orderBy: { name: "asc" },
         select: {
           id: true,

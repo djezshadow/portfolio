@@ -1,3 +1,4 @@
+import { isCollaboratorVisible } from "@/lib/collaborator-visibility";
 import { trackCategoryId } from "@/lib/portfolio-categories";
 import { portfolioTrack, portfolioMediaType } from "@/lib/portfolio-track";
 import { cookies } from "next/headers";
@@ -123,6 +124,7 @@ export default async function CategoryPage({
       ...entry,
       project: {
         ...project,
+        collaborator: isCollaboratorVisible(project.collaborator, track) ? project.collaborator : null,
         mediaGroups: project.mediaGroups.filter((group) => group.visibility !== "hidden" && (!track || group.visibility === "locked" && track === "fotos" || project.media.some((item) => item.groupId === group.id && item.type === portfolioMediaType(track) && item.videoVisibility !== "hidden" && !item.moderationHiddenAt))).map((group) =>
           group.visibility === "locked" ? { ...group, coverImageUrl: null } : group),
         media: !isAdmin && project.isComingSoon ? [] : publicProjectMedia(project.media, project.mediaGroups).filter((item) => !track || item.type === portfolioMediaType(track)).map((media) => ({

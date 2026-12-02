@@ -102,8 +102,8 @@ export function siteErrorResponse(settings: Settings | null, locale: "es" | "en"
     </article></main>
     <footer><div class="footer-row">
       <nav class="footer-links" aria-label="${en ? "Footer links" : "Enlaces del pie"}">
-        ${!maintenance || settings?.maintenanceAllowAbout ? `<a href="/${locale}/sobre-mi">${escape(nav.about)}</a>` : ""}
-        ${!maintenance || settings?.maintenanceAllowContact ? `<a href="/${locale}/contacto">${escape(nav.contact)}</a>` : ""}
+        ${!maintenance || settings?.maintenanceAllowAbout !== false ? `<a href="/${locale}/sobre-mi">${escape(nav.about)}</a>` : ""}
+        ${!maintenance || settings?.maintenanceAllowContact !== false ? `<a href="/${locale}/contacto">${escape(nav.contact)}</a>` : ""}
       </nav>
       ${socials.length ? `<nav class="footer-socials" aria-label="${en ? "Social media" : "Redes sociales"}">${socials.map(({ label, url, icon }) =>
         `<a href="${escape(url)}" target="_blank" rel="noopener noreferrer" aria-label="${label}">${icon}</a>`).join("")}</nav>` : ""}

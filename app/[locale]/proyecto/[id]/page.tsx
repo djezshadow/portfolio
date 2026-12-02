@@ -1,3 +1,4 @@
+import { isCollaboratorVisible } from "@/lib/collaborator-visibility";
 import { trackCategoryId } from "@/lib/portfolio-categories";
 import { portfolioTrack, portfolioMediaType } from "@/lib/portfolio-track";
 import type { Metadata } from "next";
@@ -24,7 +25,7 @@ export const dynamic = "force-dynamic";
 const findProject = cache((id: string) => prisma.project.findFirst({
   where: { id, ...publicProjectWhere() },
   include: {
-    collaborator: { select: { id: true, name: true } },
+    collaborator: { select: { id: true, name: true, portfolioVisibility: true } },
     categories: { where: { category: { isComingSoon: false } }, include: { category: true } },
     media: { orderBy: [{ order: "asc" }, { id: "asc" }] },
     mediaGroups: { orderBy: { order: "asc" } },
@@ -49,6 +50,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
   const [project, admin, { media: requested, album, editar, recorrido }] = await Promise.all([findProject(id), isAdmin(), searchParams]);
   if (!project) notFound();
   const track = portfolioTrack(recorrido);
+  const collaborator = isCollaboratorVisible(project.collaborator, track) ? project.collaborator : null;
   const categoryId = track ? await trackCategoryId(track) : undefined;
   if (track && !project.categories.some(({ category }) => category.id === categoryId)) notFound();
   const visibleMedia = publicProjectMedia(project.media, project.mediaGroups).filter((item) => !track || item.type === portfolioMediaType(track));
@@ -70,7 +72,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
   const groups = await Promise.all(project.mediaGroups.filter((group) => group.visibility !== "hidden" && (!track || track === "fotos" && group.visibility === "locked" || visibleMedia.some((item) => item.groupId === group.id))).map(async (group) => ({
     id: group.id, name: loc(group.name, group.nameEn, locale),
     locked: group.visibility === "locked",
-    coverToken: group.visibility === "public" ? await protectedCover(group.coverImageUrl, `group:${group.id}`) : null,
+    coverToken: group.visibility === "public" ? await protectedCover(group.coverImageUrl ?? projectPoster(visibleMedia.filter((item) => item.groupId === group.id)), `group:${group.id}`) : null,
     workDate: group.workDate?.toISOString().slice(0, 10),
     editHref: admin ? `/admin/proyectos/${id}#subcategoria-${group.id}` : undefined,
   })));
@@ -100,13 +102,13 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
           {formatWorkDate(project.workDate, locale)}
         </time>}
         {description && <p className="whitespace-pre-line text-[var(--ink-muted)]">{description}</p>}
-        {project.collaborator && <Link className="inline-flex min-h-11 items-center underline" href={`/${locale}/colaboradores/${project.collaborator.id}`}>
-          {en ? "With" : "Con"} {project.collaborator.name}
+        {collaborator && <Link className="inline-flex min-h-11 items-center underline" href={`/${locale}/colaboradores/${collaborator.id}`}>
+          {en ? "With" : "Con"} {collaborator.name}
         </Link>}
       </div>
     </header>
     <ProjectMedia key={JSON.stringify([requested, album, track])} en={en} directMediaId={direct?.id} directGroupId={albumId} project={{
-      title, role, description, collaboratorName: project.collaborator?.name,
+      title, role, description, collaboratorName: collaborator?.name,
       editHref: admin ? `/admin/proyectos/${id}#datos-proyecto` : undefined,
       dateLabel: project.workDate ? formatWorkDate(project.workDate, locale)
         : formatDateRange(project.dateStart, project.dateEnd, project.isOngoing, locale),

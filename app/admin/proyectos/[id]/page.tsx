@@ -61,7 +61,7 @@ export default async function EditProjectPage({ params, searchParams }: { params
       </div>
 
       <div className="mb-6 flex flex-wrap gap-3">
-        {project.workDate && <form action={duplicateProject.bind(null, project.id)}><SubmitButton>Duplicar ficha como borrador</SubmitButton></form>}
+        {project.workDate && <form action={duplicateProject.bind(null, project.id, null)}><SubmitButton>Duplicar ficha como borrador</SubmitButton></form>}
         {publishState === "now" && !project.isComingSoon &&
           categories.some((category) => !category.isComingSoon && project.categories.some((entry) => entry.categoryId === category.id)) && <>
             <Link href={`/es/proyecto/${project.id}${track ? `?recorrido=${track}` : ""}`} className="glass inline-flex items-center rounded-full px-4 py-2">Abrir ficha pública</Link>

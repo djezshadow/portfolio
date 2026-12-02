@@ -23,11 +23,12 @@ export default async function MaintenanceAdminPage() {
       <fieldset className="space-y-2">
         <legend className="mb-1 text-sm font-medium">Páginas disponibles durante el mantenimiento</legend>
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" name="maintenanceAllowAbout" defaultChecked={settings?.maintenanceAllowAbout} /> Sobre mí
+          <input type="checkbox" name="maintenanceAllowAbout" defaultChecked={settings?.maintenanceAllowAbout ?? true} /> Sobre mí
         </label>
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" name="maintenanceAllowContact" defaultChecked={settings?.maintenanceAllowContact} /> Contacto
+          <input type="checkbox" name="maintenanceAllowContact" defaultChecked={settings?.maintenanceAllowContact ?? true} /> Contacto
         </label>
+        <p className="text-xs text-[var(--ink-muted)]">Las páginas habilitadas aparecen también en el pie del 503.</p>
       </fieldset>
       <p className="text-xs text-[var(--ink-muted)]">Con tu sesión de Admin activa podés seguir viendo el portfolio. Las visitas sin sesión de Admin ven esta pantalla de mantenimiento.</p>
       {forced && <p className="text-xs text-accent">La variable PORTFOLIO_MAINTENANCE también está activada.</p>}

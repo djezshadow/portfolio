@@ -27,9 +27,9 @@ export async function middleware(req: NextRequest) {
     const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
     const canPreview = !/^\/moderator(?:\/|$)/.test(pathname) && token && await verifySessionToken(token);
     const sharedPath = pathname.replace(/^\/(?:es|en)(?=\/|$)/, "").replace(/\/$/, "");
-    const allowShared = (settings?.maintenanceAllowAbout && sharedPath === "/sobre-mi")
-      || (settings?.maintenanceAllowContact && (sharedPath === "/contacto" || sharedPath === "/contacto/confirmar"));
-    if (!canPreview && settings?.maintenanceAllowAbout && pathname === "/api/protected-cover" && req.method === "POST") {
+    const allowShared = (settings?.maintenanceAllowAbout !== false && sharedPath === "/sobre-mi")
+      || (settings?.maintenanceAllowContact !== false && (sharedPath === "/contacto" || sharedPath === "/contacto/confirmar"));
+    if (!canPreview && settings?.maintenanceAllowAbout !== false && pathname === "/api/protected-cover" && req.method === "POST") {
       const headers = new Headers(req.headers);
       headers.set("x-portfolio-cover-owner", "about");
       return NextResponse.next({ request: { headers } });

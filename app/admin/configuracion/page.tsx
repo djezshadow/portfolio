@@ -1,3 +1,4 @@
+import { getVideoThumbnail } from "@/lib/video-url";
 import { SelectedWorkForm } from "@/components/admin/selected-work-form";
 import Link from "next/link";
 import { readSelectedEntries, readSelectedWorkCueSize, readSelectedWorkFullscreen, readSelectedWorkLayout } from "@/lib/selected-entries";
@@ -43,6 +44,7 @@ export default async function ConfiguracionPage({ searchParams }: { searchParams
     heroSubtitleEn: null as string | null,
     showreelUrl: null as string | null,
     selectedWorkEntries: null as unknown,
+    heroTitle2Hidden: false,
     photoHomeSettings: null as Prisma.JsonValue, videoHomeSettings: null as Prisma.JsonValue,
     photoHomeOrder: null as string | null, videoHomeOrder: null as string | null,
     photoSelectedWork: null as unknown, videoSelectedWork: null as unknown,
@@ -190,6 +192,7 @@ export default async function ConfiguracionPage({ searchParams }: { searchParams
           heroTitle1: homeSettings.heroTitle1,
           heroTitle1En: homeSettings.heroTitle1En,
           heroTitle2: homeSettings.heroTitle2,
+          heroTitle2Hidden: homeSettings.heroTitle2Hidden,
           heroTitle2En: homeSettings.heroTitle2En,
           heroSubtitle: homeSettings.heroSubtitle,
           heroSubtitleEn: homeSettings.heroSubtitleEn,
@@ -305,12 +308,12 @@ export default async function ConfiguracionPage({ searchParams }: { searchParams
       </form>
 
       </>}
-      <h2 id="trabajos-seleccionados" className="mb-3 mt-10 scroll-mt-28 font-display text-xl">Trabajos seleccionados</h2>
-      <div className="mb-3 flex flex-wrap gap-4 text-sm underline">
+      <h2 id="trabajos-seleccionados" className="mb-3 mt-10 scroll-mt-28 font-display text-xl">{track === "fotos" ? "Destacados de Fotos" : track === "videos" ? "Destacados de Videos" : "Trabajos seleccionados"}</h2>
+      {!track && <div className="mb-3 flex flex-wrap gap-4 text-sm underline">
         <Link href="/admin/configuracion#trabajos-seleccionados">Selección general</Link>
         <Link href="/admin/configuracion?recorrido=fotos#trabajos-seleccionados">Destacados de Fotos</Link>
         <Link href="/admin/configuracion?recorrido=videos#trabajos-seleccionados">Destacados de Videos</Link>
-      </div>
+      </div>}
       <SelectedWorkForm key={track ?? "general"} track={track} entries={scopedEntries}
         layout={readSelectedWorkLayout(selection)}
         cueSize={readSelectedWorkCueSize(selection)}
@@ -326,9 +329,10 @@ export default async function ConfiguracionPage({ searchParams }: { searchParams
           ].filter(Boolean).join(" · "),
           poster: cover ? cover.bakedThumbUrl || `/api/media/${cover.id}?w=200` : null,
           media: project.media.flatMap((item, index) => {
+            if (track && item.type !== portfolioMediaType(track)) return [];
             if (item.type === "image" && !item.url || item.type === "video" && (!item.videoId || !item.videoProvider)) return [];
             const detail = item.type === "image" ? item.altText : `${item.videoProvider} · ${item.videoId}`;
-            return [{ id: item.id, photo: item.type === "image", label: [`${item.type === "image" ? "Foto" : "Video"} ${index + 1}`, item.group?.name, detail].filter(Boolean).join(" · ") }];
+            return [{ id: item.id, photo: item.type === "image", poster: item.type === "image" ? item.bakedThumbUrl || `/api/media/${item.id}?w=350` : item.videoProvider && item.videoId ? getVideoThumbnail(item.videoProvider, item.videoId) : null, label: [`${item.type === "image" ? "Foto" : "Video"} ${index + 1}`, item.group?.name, detail].filter(Boolean).join(" · ") }];
           }),
         }; })}
         instagram={instagram.filter((post) => !track || instagramInTrack(post, track)).map((post) => ({
@@ -336,6 +340,12 @@ export default async function ConfiguracionPage({ searchParams }: { searchParams
           poster: post.coverImageUrl, editUrl: `/admin/instagram#post-${post.id}`, originalUrl: post.url,
         }))} />
       <p className="mt-2 text-sm text-[var(--ink-muted)]">Podés cargar publicaciones y elegir su portada en <a href="/admin/instagram" className="underline">Admin → Instagram</a>.</p>
+
+      <section className="glass mt-10 space-y-3 rounded-2xl p-5">
+        <h2 className="font-display text-xl">Respaldo del portfolio</h2>
+        <p className="text-sm text-[var(--ink-muted)]">Descargá los datos, el diseño guardado y los archivos de Vercel Blob. El respaldo incluye contenido privado y debe quedar bajo tu control.</p>
+        <a href="/admin/exportar" download className="glass inline-flex min-h-11 items-center rounded-full px-4 text-sm">Exportar proyecto completo para Cloudflare</a>
+      </section>
 
       {/* --- Orden del home (arrastre) --- */}
       <h2 className="mb-1 mt-10 font-display text-xl">Orden del home</h2>

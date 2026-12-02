@@ -1,9 +1,10 @@
+import { EntranceCoverInput } from "@/components/admin/entrance-cover-input";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { trackCategoryId } from "@/lib/portfolio-categories";
 import { portfolioTrack } from "@/lib/portfolio-track";
 import { SubmitButton } from "@/components/admin/submit-button";
-import { assignTrack, saveEntrance } from "./actions";
+import { assignTrack, saveCatalogProjects, saveEntrance } from "./actions";
 
 const field = "rounded-lg border border-[var(--glass-border)] bg-[var(--bg)] px-3 py-2";
 
@@ -18,6 +19,9 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
     prisma.instagramPost.findMany({ orderBy: { order: "asc" }, select: { id: true, title: true, url: true, portfolioTrack: true } }),
     prisma.updateLogEntry.findMany({ orderBy: { date: "desc" }, select: { id: true, title: true, portfolioTrack: true } }),
   ]);
+  const saved = settings?.portfolioEntranceDesign;
+  const design = saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
+  const catalogProjects = design[track === "fotos" ? "photoCatalogProjects" : "videoCatalogProjects"];
   return <section className="mx-auto max-w-5xl space-y-8 px-5 py-10">
     <h1 className="font-display text-4xl">Fotos y Videos</h1>
     <form action={saveEntrance} className="glass space-y-4 rounded-2xl p-5">
@@ -31,6 +35,23 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
             {categories.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
           </select>
         </label>)}
+      <div className="grid gap-3 sm:grid-cols-2">
+        {([["photoCover", "Portada de Fotos"], ["videoCover", "Portada de Videos"]] as const).map(([key, label]) =>
+          <EntranceCoverInput key={key} name={key} label={label} saved={typeof design[key] === "string" ? design[key] : undefined} />)}
+        {([
+          ["layout", "Distribución", [["columns", "Lado a lado"], ["stack", "Una debajo de otra"]]],
+          ["size", "Tamaño", [["medium", "Mediano"], ["small", "Chico"], ["large", "Grande"]]],
+          ["style", "Diseño", [["glass", "Liquid glass"], ["cinema", "Cinematográfico"], ["minimal", "Minimalista"]]],
+          ["privatePosition", "Posición de Privado", [["bottom", "Abajo"], ["top", "Arriba"], ["left", "Izquierda"], ["right", "Derecha"]]],
+        ] as const).map(([key, label, options]) => <label key={key} className="grid gap-1">{label}
+          <select className={field} name={key} defaultValue={String(design[key] ?? options[0][0])}>
+            {options.map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+          </select>
+        </label>)}
+      </div>
+      <label className="flex gap-2"><input type="checkbox" name="showPrivate" defaultChecked={design.showPrivate === true} /> Mostrar acceso a Privado en el selector</label>
+      <label className="flex gap-2"><input type="checkbox" name="showPhotoCatalog" defaultChecked={design.showPhotoCatalog !== false} /> Mostrar Álbumes en el menú de Fotos</label>
+      <label className="flex gap-2"><input type="checkbox" name="showVideoCatalog" defaultChecked={design.showVideoCatalog !== false} /> Mostrar Trabajos realizados en el menú de Videos</label>
       <SubmitButton>Guardar entrada</SubmitButton>
     </form>
     <section className="space-y-3">
@@ -42,8 +63,14 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
         <Link href={`/admin/configuracion?recorrido=${track}#trabajos-seleccionados`}>Editar destacados</Link>
       </nav>
       <p className="text-sm">Se listan los proyectos de la categoría elegida. Si un proyecto pertenece a ambas categorías, cada recorrido muestra su tipo de contenido.</p>
-      <ul className="grid gap-2 sm:grid-cols-2">{projects.map(({ id, title }) =>
-        <li key={id}><Link className="glass block rounded-xl p-3 underline" href={`/admin/proyectos/${id}?recorrido=${track}`}>{title}</Link></li>)}</ul>
+      <form action={saveCatalogProjects.bind(null, track)} className="glass space-y-3 rounded-xl p-4">
+        <label className="flex gap-2"><input type="checkbox" name="customize" defaultChecked={Array.isArray(catalogProjects)} /> Elegir qué proyectos aparecen en el Inicio</label>
+        {projects.map(({ id, title }) => <div key={id} className="flex gap-3">
+          <label className="flex gap-2"><input type="checkbox" name="projects" value={id} defaultChecked={!Array.isArray(catalogProjects) || catalogProjects.includes(id)} />{title}</label>
+          <Link className="text-sm underline" href={`/admin/proyectos/${id}?recorrido=${track}`}>Editar proyecto</Link>
+        </div>)}
+        <SubmitButton>Guardar proyectos del Inicio</SubmitButton>
+      </form>
     </section>
     {([{ title: "Instagram", kind: "instagram", items: instagram }, { title: "Novedades manuales", kind: "update", items: updates }] as const).map(({ title, kind, items }) =>
       <section className="space-y-3" key={kind}><h2 className="font-display text-2xl">{title}</h2>

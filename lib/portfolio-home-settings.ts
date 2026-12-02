@@ -2,7 +2,7 @@ import type { SiteSettings } from "@prisma/client";
 import type { PortfolioTrack } from "@/lib/portfolio-track";
 
 const homeKeys = [
-  "showreelUrl", "heroTitle1", "heroTitle1En", "heroTitle2", "heroTitle2En", "heroSubtitle",
+  "showreelUrl", "heroTitle1", "heroTitle1En", "heroTitle2", "heroTitle2En", "heroTitle2Hidden", "heroSubtitle",
   "heroSubtitleEn", "heroKicker", "heroKickerEn", "heroKickerShowTimecode", "carouselPreset",
   "homeAlign", "carouselItemSize", "carouselGap", "carouselBackground", "carouselShadow",
   "carouselGlass", "carouselAlign",

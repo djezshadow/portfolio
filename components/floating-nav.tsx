@@ -32,6 +32,7 @@ export async function FloatingNav({ locale, admin = false }: { locale: Locale; a
     logoSizeMobile: 40,
   };
   let cvEnabled = false;
+  let entranceSettings: Awaited<ReturnType<typeof getSiteSettings>> | undefined;
   let navOrder: string[] = [];
   let navLabels: Record<string, { es?: string; en?: string }> = {};
   let colaboradoresInNav = true;
@@ -85,6 +86,7 @@ export async function FloatingNav({ locale, admin = false }: { locale: Locale; a
 
   try {
     const settings = await getSiteSettings();
+    entranceSettings = settings;
     logos = settings;
     colaboradoresInNav = settings.colaboradoresInNav;
     if (settings.navOrder) {
@@ -128,8 +130,16 @@ export async function FloatingNav({ locale, admin = false }: { locale: Locale; a
     const slug = roots?.[track]?.slug;
     return slug !== undefined && slugs.includes(slug);
   });
+  const rawDesign = entranceSettings?.portfolioEntranceDesign;
+  const design = rawDesign && typeof rawDesign === "object" && !Array.isArray(rawDesign) ? rawDesign : {};
+  const catalogLinks = (["fotos", "videos"] as const).flatMap((track) => {
+    if (!entranceSettings?.splitPortfolioEnabled || design[track === "fotos" ? "showPhotoCatalog" : "showVideoCatalog"] === false) return [];
+    const label = track === "fotos" ? (locale === "en" ? "Albums" : "Álbumes") : (locale === "en" ? "Completed work" : "Trabajos realizados");
+    return [{ key: `catalog:${track}`, tracks: [track], requireTrack: true, href: `/${locale}/catalogo?recorrido=${track}`, label }];
+  });
   const links = [
     { key: "home", href: `/${locale}`, label: labelFor("home", locale === "en" ? "Home" : "Inicio") },
+    ...catalogLinks,
     { key: "privado", href: `/${locale}/privado`, label: labelFor("privado", locale === "en" ? "Private" : "Privado") },
     ...categories.map((c) => ({
       key: `category:${c.slug}`,

@@ -205,6 +205,10 @@ html:lang(en) .djez-loading-en {
   min-height: calc(100dvh - var(--djez-top-offset));
 }
 
+.home-selected-opening.home-selected-photos {
+  min-height: calc(100svh - var(--djez-top-offset) - 4rem);
+}
+
 .home-selected-opening > .home-section-seleccion,
 .home-selected-opening .selected-work {
   display: flex;

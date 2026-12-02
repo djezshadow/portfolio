@@ -1,3 +1,4 @@
+import { collaboratorVisibility, collaboratorVisibilityLabels } from "@/lib/collaborator-visibility";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
@@ -66,6 +67,15 @@ export default async function EditCollaboratorPage({ params }: { params: Promise
             ))}
           </select>
         </div>
+
+        <label className="block">
+          <span className="mb-1 block font-mono text-[11px] text-[var(--ink-muted)]">Visibilidad en el portfolio</span>
+          <select name="portfolioVisibility" defaultValue={collaboratorVisibility(collaborator.portfolioVisibility)} className="w-full rounded-lg border border-[var(--glass-border)] bg-transparent px-3 py-2">
+            {Object.entries(collaboratorVisibilityLabels).map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
+          </select>
+        </label>
 
         <div>
           <label className="mb-1 block font-mono text-[11px] text-[var(--ink-muted)]">Instagram (URL)</label>

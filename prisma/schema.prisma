@@ -177,6 +177,7 @@ model CategoryStyle {
 }
 
 model Collaborator {
+  portfolioVisibility String @default("ambos")
   id        String           @id @default(cuid())
   name      String
   /// Slug del tipo de relación — antes era un enum fijo (client/creative),
@@ -371,6 +372,8 @@ model MediaGroup {
 
 /// Fila única de configuración global del sitio.
 model SiteSettings {
+  heroTitle2Hidden Boolean @default(false)
+  portfolioEntranceDesign Json?
   showreelUrl String?
   selectedWorkEntries Json?
   photoSelectedWork Json?
@@ -586,8 +589,8 @@ model SiteSettings {
   notFoundImageUrl    String?
   notFoundImageLayout Json?
   maintenanceEnabled  Boolean @default(false)
-  maintenanceAllowAbout Boolean @default(false)
-  maintenanceAllowContact Boolean @default(false)
+  maintenanceAllowAbout Boolean @default(true)
+  maintenanceAllowContact Boolean @default(true)
   maintenanceTitle    String?
   maintenanceTitleEn  String?
   maintenanceMessage  String? @db.Text

@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { put, del } from "@vercel/blob";
 import sharp from "sharp";
+import { collaboratorVisibility } from "@/lib/collaborator-visibility";
 import { prisma } from "@/lib/prisma";
 import { verifySessionToken, SESSION_COOKIE_NAME } from "@/lib/auth";
 
@@ -39,9 +40,10 @@ export async function createCollaborator(formData: FormData) {
   }
 
   await prisma.collaborator.create({
-    data: { name, type, instagram, website, logoUrl },
+    data: { name, type, instagram, website, logoUrl, portfolioVisibility: collaboratorVisibility(formData.get("portfolioVisibility")) },
   });
 
+  revalidatePath("/[locale]", "layout");
   revalidatePath("/admin/colaboradores");
   redirect("/admin/colaboradores");
 }
@@ -57,6 +59,7 @@ export async function updateCollaborator(collaboratorId: string, formData: FormD
   const website = (formData.get("website") as string) || null;
 
   const data: Record<string, unknown> = { name, type, instagram, website };
+  if (formData.has("portfolioVisibility")) data.portfolioVisibility = collaboratorVisibility(formData.get("portfolioVisibility"));
 
   const logo = formData.get("logo") as File | null;
   if (logo && logo.size > 0) {
@@ -71,6 +74,7 @@ export async function updateCollaborator(collaboratorId: string, formData: FormD
 
   await prisma.collaborator.update({ where: { id: collaboratorId }, data });
 
+  revalidatePath("/[locale]", "layout");
   revalidatePath("/admin/colaboradores");
   redirect("/admin/colaboradores");
 }
@@ -89,6 +93,7 @@ export async function deleteCollaborator(collaboratorId: string, _formData: Form
 
   await prisma.collaborator.delete({ where: { id: collaboratorId } });
 
+  revalidatePath("/[locale]", "layout");
   revalidatePath("/admin/colaboradores");
   redirect("/admin/colaboradores");
 }

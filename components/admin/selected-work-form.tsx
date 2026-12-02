@@ -10,7 +10,7 @@ import { compressImageForUpload } from "@/lib/compress-image";
 import { CoverVariantsEditor } from "./cover-variants-editor";
 import { selectedCoverSizes } from "@/lib/selected-cover-sizes";
 
-type Option = { id: string; label: string; detail: string; poster: string | null; editUrl?: string; originalUrl?: string; media?: { id: string; label: string; photo: boolean }[] };
+type Option = { id: string; label: string; detail: string; poster: string | null; editUrl?: string; originalUrl?: string; media?: { id: string; label: string; photo: boolean; poster?: string | null }[] };
 const field = "block w-full min-w-0 rounded-lg border border-[var(--glass-border)] bg-[var(--bg)] px-3 py-2 text-sm";
 
 export function SelectedWorkForm({ entries, layout, cueSize, fullscreen, projects, instagram, track }: {
@@ -24,7 +24,10 @@ export function SelectedWorkForm({ entries, layout, cueSize, fullscreen, project
   const [cue, setCue] = useState(cueSize);
   const [fillScreen, setFillScreen] = useState(fullscreen);
 
+  const [previewMedia, setPreviewMedia] = useState<Record<number, string>>({});
+
   function setValue(index: number, value: string) {
+    setPreviewMedia((current) => ({ ...current, [index]: "" }));
     setValues((current) => current.map((entry, position) => position === index ? value : entry));
   }
 
@@ -99,6 +102,7 @@ export function SelectedWorkForm({ entries, layout, cueSize, fullscreen, project
       const reference = kind ? getReference(kind, value) : undefined;
       const contentId = reference?.id ?? (kind === "youtube" ? "" : value);
       const saved = entries.find((entry) => entry.kind === kind && entry.value === contentId);
+      const previewPoster = reference?.media?.find(({ id }) => id === (previewMedia[index] ?? saved?.coverMediaId ?? saved?.mediaId))?.poster ?? saved?.coverUrl ?? reference?.poster;
       return <fieldset key={index} id={`seleccion-${index + 1}`} className="scroll-mt-28 space-y-2 rounded-lg border border-[var(--glass-border)] p-3">
       <legend className="px-2 text-sm">{`Trabajo ${index + 1}`}
         {saved?.internalName ? ` · ${saved.internalName}` : ""}</legend>
@@ -140,7 +144,7 @@ export function SelectedWorkForm({ entries, layout, cueSize, fullscreen, project
           </select>
         </label>}
         {reference && <div className="flex min-w-0 flex-wrap items-center gap-3 rounded-lg border border-[var(--glass-border)] p-3">
-          {(saved?.coverUrl || reference.poster) && <img src={saved?.coverUrl || reference.poster || undefined} alt="" loading="lazy" className="aspect-video w-24 shrink-0 rounded-md object-cover" />}
+          {previewPoster && <img src={previewPoster} alt="" loading="lazy" className="aspect-video w-24 shrink-0 rounded-md object-cover" />}
           <div className="min-w-0 flex-1">
             <p className="break-words font-medium">{reference.label}</p>
             {reference.detail && <p className="break-words text-xs text-[var(--ink-muted)]">{reference.detail}</p>}
@@ -156,11 +160,11 @@ export function SelectedWorkForm({ entries, layout, cueSize, fullscreen, project
         </div>}
         {kind === "project" && reference && <label key={reference.id} className="block text-sm">
           Qué se abre al tocar la portada
-          <select name={`media-${index}`} className={field} defaultValue={saved?.mediaId ?? ""}>
+          <select name={`media-${index}`} onChange={(event) => setPreviewMedia((current) => ({ ...current, [index]: event.target.value }))} className={field} defaultValue={saved?.mediaId ?? ""}>
             <option value="">Ficha completa del proyecto</option>
             {reference.media?.filter((item) => !track || item.photo === (track === "fotos")).map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
           </select>
-          <span className="mt-1 block text-xs text-[var(--ink-muted)]">Elegí una foto o un video para abrirlo directamente en el visor.</span>
+          <span className="mt-1 block text-xs text-[var(--ink-muted)]">{track === "fotos" ? "La foto seleccionada abre su álbum y aparece primera en el visor." : "Elegí una foto o un video para abrirlo directamente en el visor."}</span>
         </label>}
         <div key={contentId} className="grid gap-3 sm:grid-cols-2">
           <label className="block text-sm">Nombre clave (solo en Admin)
@@ -179,7 +183,7 @@ export function SelectedWorkForm({ entries, layout, cueSize, fullscreen, project
         <div key={`cover:${contentId}`} className="space-y-2 rounded-lg border border-[var(--glass-border)] p-3">
           {kind === "project" && reference?.media?.some((item) => item.photo) && <label className="block text-sm">
             Usar una foto del proyecto como portada
-            <select name={`coverMedia-${index}`} className={field} defaultValue={saved?.coverMediaId ?? ""}>
+            <select name={`coverMedia-${index}`} onChange={(event) => setPreviewMedia((current) => ({ ...current, [index]: event.target.value }))} className={field} defaultValue={saved?.coverMediaId ?? ""}>
               <option value="">Mantener la portada personalizada o automática</option>
               {reference.media.filter((item) => item.photo).map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
             </select>

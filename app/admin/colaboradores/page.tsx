@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { collaboratorVisibility, collaboratorVisibilityLabels } from "@/lib/collaborator-visibility";
 import Image from "next/image";
 import { prisma } from "@/lib/prisma";
 import { createCollaborator } from "./actions";
@@ -31,7 +32,7 @@ export default async function ColaboradoresPage() {
             <div>
               <p>{c.name}</p>
               <p className="font-mono text-[11px] text-[var(--ink-muted)]">
-                {c.typeOption?.name ?? c.type}
+                {c.typeOption?.name ?? c.type} · {collaboratorVisibilityLabels[collaboratorVisibility(c.portfolioVisibility)]}
               </p>
             </div>
           </Link>
@@ -73,6 +74,15 @@ export default async function ColaboradoresPage() {
             .
           </p>
         </div>
+
+        <label className="block">
+          <span className="mb-1 block font-mono text-[11px] text-[var(--ink-muted)]">Visibilidad en el portfolio</span>
+          <select name="portfolioVisibility" defaultValue={"ambos"} className="w-full rounded-lg border border-[var(--glass-border)] bg-transparent px-3 py-2">
+            {Object.entries(collaboratorVisibilityLabels).map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
+          </select>
+        </label>
 
         <div>
           <label className="mb-1 block font-mono text-[11px] text-[var(--ink-muted)]">Instagram (URL)</label>

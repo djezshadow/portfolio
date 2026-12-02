@@ -4,6 +4,7 @@ import { getTrackCategories } from "@/lib/portfolio-categories";
 import { portfolioTrack, type PortfolioTrack } from "@/lib/portfolio-track";
 import { BackLink } from "@/components/back-link";
 import { CollaboratorWorkScroll } from "@/components/collaborator-work-scroll";
+import { publicCollaboratorWhere } from "@/lib/collaborator-visibility";
 import { notFound } from "next/navigation";
 import { WorkTile, type WorkCard } from "@/components/selected-work";
 import { prisma } from "@/lib/prisma";
@@ -21,8 +22,8 @@ export default async function CollaboratorWork({ params, searchParams }: { param
   const admin = await isAdmin();
   const roots = await getTrackCategories();
   const rootIds = [roots.fotos?.id, roots.videos?.id].filter((value): value is string => Boolean(value));
-  const collaborator = await prisma.collaborator.findUnique({
-    where: { id },
+  const collaborator = await prisma.collaborator.findFirst({
+    where: { id, ...publicCollaboratorWhere(track) },
     select: {
       name: true,
       projects: {
@@ -115,7 +116,7 @@ export default async function CollaboratorWork({ params, searchParams }: { param
           {date ? <time dateTime={date}>{formatWorkDate(date, locale)}</time> : (en ? "Undated" : "Sin fecha")}
         </h3>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {byDate.get(date)?.map(({ key, card }) => <WorkTile key={key} work={{ ...card, workDate: undefined }} locale={locale} admin={admin} />)}
+          {byDate.get(date)?.map(({ key, card }) => <WorkTile key={key} work={{ ...card, workDate: undefined }} locale={locale} admin={admin} sizing={card.videoPlayback?.vertical ? "aspect-[9/16] max-w-72 self-start" : undefined} />)}
         </div>
       </div>)}
     </section>) : <p>{en ? "No published projects with this collaborator yet." : "Todavía no hay trabajos publicados con este colaborador."}</p>}

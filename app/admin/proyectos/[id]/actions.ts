@@ -500,23 +500,27 @@ export async function deleteProject(projectId: string, _formData: FormData) {
   redirect("/admin");
 }
 
-export async function duplicateProject(projectId: string) {
+export async function duplicateProject(projectId: string, yearGroupId: string | null) {
   await assertAdmin();
   const source = await prisma.project.findUniqueOrThrow({
     where: { id: projectId }, include: { categories: true, tags: true, mediaGroups: true },
   });
   if (!source.workDate) throw new Error("Completá la fecha del proyecto en Archivo antes de duplicarlo.");
+  const groupDate = yearGroupId ? source.mediaGroups.find(({ id }) => id === yearGroupId)?.workDate : undefined;
+  if (yearGroupId && (!groupDate || groupDate.getUTCFullYear() <= source.workDate.getUTCFullYear())) {
+    throw new Error("El subálbum debe tener una fecha de un año posterior a la del proyecto.");
+  }
   const draft = await prisma.project.create({
     data: {
-      title: `${source.title} (copia)`, titleEn: source.titleEn ? `${source.titleEn} (copy)` : null,
+      title: `${source.title} (${groupDate?.getUTCFullYear() ?? "copia"})`, titleEn: source.titleEn ? `${source.titleEn} (${groupDate?.getUTCFullYear() ?? "copy"})` : null,
       description: source.description, descriptionEn: source.descriptionEn,
       role: source.role, roleEn: source.roleEn,
       behindScenes: source.behindScenes, behindScenesEn: source.behindScenesEn,
-      dateStart: source.dateStart, dateEnd: source.dateEnd, isOngoing: source.isOngoing, workDate: source.workDate,
+      dateStart: source.dateStart, dateEnd: source.dateEnd, isOngoing: source.isOngoing, workDate: groupDate ?? source.workDate,
       collaboratorId: source.collaboratorId,
       categories: { create: source.categories.map(({ categoryId }) => ({ categoryId })) },
       tags: { create: source.tags.map(({ tagId }) => ({ tagId })) },
-      mediaGroups: { create: source.mediaGroups.map(({ name, nameEn, order, workDate, visibility }) => ({ name, nameEn, order, workDate, visibility })) },
+      mediaGroups: { create: source.mediaGroups.filter(({ id }) => !yearGroupId || id === yearGroupId).map(({ name, nameEn, order, workDate, visibility }) => ({ name, nameEn, order, workDate, visibility })) },
     },
   });
   revalidatePath("/admin");

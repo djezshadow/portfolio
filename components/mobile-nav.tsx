@@ -9,7 +9,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { ThemeToggle } from "./theme-toggle";
 import { CvDownloadLink } from "./cv-download-link";
 
-type NavLink = { tracks?: readonly PortfolioTrack[]; href: string; label: string; emphasis?: boolean; isComingSoon?: boolean; hint?: string | null; isCv?: boolean };
+type NavLink = { requireTrack?: boolean; tracks?: readonly PortfolioTrack[]; href: string; label: string; emphasis?: boolean; isComingSoon?: boolean; hint?: string | null; isCv?: boolean };
 
 /**
  * Menú de celular (item de rediseño de navbar): 3 rayitas arriba a la
@@ -28,7 +28,7 @@ export function MobileNav({
 }) {
   const [open, setOpen] = useState(false);
   const track = portfolioTrack(useSearchParams().get("recorrido"));
-  const visibleLinks = links.filter((link) => !track || !link.tracks || link.tracks.includes(track));
+  const visibleLinks = links.filter((link) => track ? !link.tracks || link.tracks.includes(track) : !link.requireTrack);
   const [hintOpen, setHintOpen] = useState<{ label: string; hint: string | null } | null>(null);
 
   return (

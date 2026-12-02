@@ -63,7 +63,15 @@ export async function saveCatalogProjects(track: "fotos" | "videos", data: FormD
   const existing = await prisma.siteSettings.findUnique({ where: { id: "default" }, select: { portfolioEntranceDesign: true } });
   const saved = existing?.portfolioEntranceDesign;
   const design = saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
-  const portfolioEntranceDesign = { ...design, [field]: data.has("customize") ? data.getAll("projects").map(String) : null };
+  const limit = Number(data.get("limit"));
+  const customize = data.has("customize");
+  const portfolioEntranceDesign = {
+    ...design,
+    [field]: customize ? data.getAll("projects").map(String) : null,
+    [track === "fotos" ? "photoCarouselLimit" : "videoCarouselLimit"]:
+      Number.isInteger(limit) && limit >= 1 && limit <= 5 ? limit : 5,
+    ...(track === "fotos" ? { photoCarouselGroups: customize ? data.getAll("groups").map(String) : [] } : {}),
+  };
   await prisma.siteSettings.upsert({ where: { id: "default" }, create: { portfolioEntranceDesign }, update: { portfolioEntranceDesign } });
   revalidatePath("/", "layout");
 }

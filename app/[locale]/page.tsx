@@ -73,25 +73,51 @@ async function getFeaturedCategories(locale: Locale, admin: boolean): Promise<{ 
   }
 }
 
-async function getTrackProjects(categoryId: string, track: PortfolioTrack, locale: Locale, admin: boolean) {
+async function getTrackProjects(categoryId: string, track: PortfolioTrack, locale: Locale, admin: boolean, options: {
+  selection: unknown; groups: unknown; limit: unknown;
+}) {
+  const selectedProjects = Array.isArray(options.selection) ? new Set(options.selection) : null;
+  const selectedGroups = track === "fotos" && selectedProjects && Array.isArray(options.groups) ? options.groups : [];
+  const limit = typeof options.limit === "number" && Number.isInteger(options.limit) && options.limit >= 1 && options.limit <= 5
+    ? options.limit : 5;
   try {
     const rows = await prisma.projectCategory.findMany({
       where: { categoryId, category: { isComingSoon: false }, project: publicProjectWhere() },
       orderBy: categoryProjectOrder,
       select: { project: { select: {
         ...workCardSelect, media: { ...workCardSelect.media,
-          where: { ...workCardSelect.media.where, type: portfolioMediaType(track) } },
+          where: { ...workCardSelect.media.where, type: portfolioMediaType(track) },
+          select: { ...workCardSelect.media.select, groupId: true } },
+        mediaGroups: {
+          where: { id: { in: selectedGroups }, visibility: "public" },
+          select: { id: true, name: true, nameEn: true, coverImageUrl: true },
+          orderBy: [{ order: "asc" }, { id: "asc" }],
+        },
       } } },
     });
-    const projects = rows.map(({ project }) => project).filter(({ media }) => media.length > 0);
-    const items: CarouselItem[] = await Promise.all(projects.map(async (project, index) => ({
-      id: project.id,
-      code: String(index + 1).padStart(2, "0"),
-      title: loc(project.title, project.titleEn, locale),
-      subtitle: locOrNull(project.role, project.roleEn, locale) ?? undefined,
-      coverToken: await protectedCover(projectPoster(project.media), `project:${project.id}`),
-      href: `/${locale}/proyecto/${project.id}?recorrido=${track}`,
-      editHref: admin ? `/admin/proyectos/${project.id}?recorrido=${track}#portada-proyecto` : undefined,
+    const cards = rows.flatMap(({ project }) => {
+      const href = `/${locale}/proyecto/${project.id}?recorrido=${track}`;
+      const editor = `/admin/proyectos/${project.id}?recorrido=${track}`;
+      const subtitle = locOrNull(project.role, project.roleEn, locale) ?? undefined;
+      const albums = project.mediaGroups.flatMap((group) => {
+        const photo = projectPoster(project.media.filter((item) => item.groupId === group.id));
+        if (!photo) return [];
+        return [{
+          id: group.id, title: loc(group.name, group.nameEn, locale), subtitle: loc(project.title, project.titleEn, locale),
+          poster: group.coverImageUrl ?? photo, owner: `group:${group.id}`, href: `${href}&album=${encodeURIComponent(group.id)}`,
+          editHref: admin ? `${editor}#subcategoria-${group.id}` : undefined,
+        }];
+      });
+      if (!project.media.length || (selectedProjects && !selectedProjects.has(project.id))) return albums;
+      return [{
+        id: project.id, title: loc(project.title, project.titleEn, locale), subtitle, href,
+        poster: projectPoster(project.media), owner: `project:${project.id}`,
+        editHref: admin ? `${editor}#portada-proyecto` : undefined,
+      }, ...albums];
+    });
+    const items: CarouselItem[] = await Promise.all(cards.slice(0, limit).map(async ({ poster, owner, ...card }, index) => ({
+      ...card, code: String(index + 1).padStart(2, "0"),
+      coverToken: await protectedCover(poster, owner),
     })));
     return { items, live: items.length > 0 };
   } catch (error) {
@@ -142,13 +168,15 @@ export default async function Home({ params, searchParams }: {
     </section>;
   }
   const categoryId = track ? await trackCategoryId(track) : undefined;
-  const { items: allItems, live } = track
-    ? await getTrackProjects(categoryId ?? "", track, locale, admin)
-    : await getFeaturedCategories(locale, admin);
   const entrance = settings?.portfolioEntranceDesign;
   const design = entrance && typeof entrance === "object" && !Array.isArray(entrance) ? entrance : {};
-  const catalogSelection = track ? design[track === "fotos" ? "photoCatalogProjects" : "videoCatalogProjects"] : null;
-  const items = Array.isArray(catalogSelection) ? allItems.filter(({ id }) => catalogSelection.includes(id)) : allItems;
+  const { items, live } = track
+    ? await getTrackProjects(categoryId ?? "", track, locale, admin, {
+        selection: design[track === "fotos" ? "photoCatalogProjects" : "videoCatalogProjects"],
+        groups: design.photoCarouselGroups,
+        limit: design[track === "fotos" ? "photoCarouselLimit" : "videoCarouselLimit"],
+      })
+    : await getFeaturedCategories(locale, admin);
   const projectSectionTitle = track === "fotos" ? (locale === "en" ? "Albums" : "Álbumes")
     : track === "videos" ? (locale === "en" ? "Completed work" : "Trabajos realizados")
     : (locale === "en" ? "Categories" : "Categorías");
@@ -420,6 +448,7 @@ export default async function Home({ params, searchParams }: {
       </Reveal>
 
       {admin && <div className="mb-3 flex justify-center sm:justify-start">
+        {track && <AdminEditLink href={`/admin/recorridos?recorrido=${track}#carrusel`} label="Elegir tarjetas" inline />}
         <AdminEditLink href={`/admin/configuracion${track ? `?recorrido=${track}` : ""}#alineacion-categorias`} label="Editar carrusel" inline />
       </div>}
       <Carousel

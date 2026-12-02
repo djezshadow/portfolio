@@ -2,6 +2,7 @@ import { EntranceCoverInput } from "@/components/admin/entrance-cover-input";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { trackCategoryId } from "@/lib/portfolio-categories";
+import { categoryProjectOrder } from "@/lib/public-projects";
 import { portfolioTrack } from "@/lib/portfolio-track";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { assignTrack, saveCatalogProjects, saveEntrance } from "./actions";
@@ -11,17 +12,23 @@ const field = "rounded-lg border border-[var(--glass-border)] bg-[var(--bg)] px-
 export default async function TracksPage({ searchParams }: { searchParams: Promise<{ recorrido?: string }> }) {
   const track = portfolioTrack((await searchParams).recorrido) ?? "fotos";
   const categoryId = await trackCategoryId(track);
-  const [settings, categories, projects, instagram, updates] = await Promise.all([
+  const [settings, categories, projectRows, instagram, updates] = await Promise.all([
     prisma.siteSettings.findUnique({ where: { id: "default" } }),
     prisma.category.findMany({ orderBy: { order: "asc" }, select: { id: true, name: true } }),
-    prisma.project.findMany({ where: { categories: { some: { categoryId } } },
-      orderBy: { title: "asc" }, select: { id: true, title: true } }),
+    prisma.projectCategory.findMany({ where: { categoryId },
+      orderBy: categoryProjectOrder, select: { project: { select: { id: true, title: true, mediaGroups: {
+        where: { visibility: "public", media: { some: { type: "image", videoVisibility: "public", moderationHiddenAt: null } } },
+        select: { id: true, name: true }, orderBy: [{ order: "asc" }, { id: "asc" }],
+      } } } } }),
     prisma.instagramPost.findMany({ orderBy: { order: "asc" }, select: { id: true, title: true, url: true, portfolioTrack: true } }),
     prisma.updateLogEntry.findMany({ orderBy: { date: "desc" }, select: { id: true, title: true, portfolioTrack: true } }),
   ]);
+  const projects = projectRows.map(({ project }) => project);
   const saved = settings?.portfolioEntranceDesign;
   const design = saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
   const catalogProjects = design[track === "fotos" ? "photoCatalogProjects" : "videoCatalogProjects"];
+  const catalogGroups = Array.isArray(design.photoCarouselGroups) ? design.photoCarouselGroups : [];
+  const limit = design[track === "fotos" ? "photoCarouselLimit" : "videoCarouselLimit"] ?? 5;
   return <section className="mx-auto max-w-5xl space-y-8 px-5 py-10">
     <h1 className="font-display text-4xl">Fotos y Videos</h1>
     <form key={JSON.stringify([settings?.splitPortfolioEnabled, settings?.photoEntranceCategory, settings?.videoEntranceCategory,
@@ -57,8 +64,8 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
       <label className="flex gap-2"><input type="checkbox" name="showVideoCatalog" defaultChecked={design.showVideoCatalog !== false} /> Mostrar Trabajos realizados en el menú de Videos</label>
       <SubmitButton>Guardar entrada</SubmitButton>
     </form>
-    <section className="space-y-3">
-      <h2 className="font-display text-2xl">Contenido del recorrido</h2>
+    <section id="carrusel" className="scroll-mt-28 space-y-3">
+      <h2 className="font-display text-2xl">Carrusel de Inicio</h2>
       <nav className="flex flex-wrap gap-4 text-sm underline">
         <Link href="?recorrido=fotos" aria-current={track === "fotos" ? "page" : undefined}>Fotos</Link>
         <Link href="?recorrido=videos" aria-current={track === "videos" ? "page" : undefined}>Videos</Link>
@@ -66,13 +73,25 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
         <Link href={`/admin/configuracion?recorrido=${track}#trabajos-seleccionados`}>Editar destacados</Link>
       </nav>
       <p className="text-sm">Se listan los proyectos de la categoría elegida. Si un proyecto pertenece a ambas categorías, cada recorrido muestra su tipo de contenido.</p>
-      <form action={saveCatalogProjects.bind(null, track)} className="glass space-y-3 rounded-xl p-4">
-        <label className="flex gap-2"><input type="checkbox" name="customize" defaultChecked={Array.isArray(catalogProjects)} /> Elegir qué proyectos aparecen en el Inicio</label>
-        {projects.map(({ id, title }) => <div key={id} className="flex gap-3">
-          <label className="flex gap-2"><input type="checkbox" name="projects" value={id} defaultChecked={!Array.isArray(catalogProjects) || catalogProjects.includes(id)} />{title}</label>
-          <Link className="text-sm underline" href={`/admin/proyectos/${id}?recorrido=${track}`}>Editar proyecto</Link>
-        </div>)}
-        <SubmitButton>Guardar proyectos del Inicio</SubmitButton>
+      <form key={JSON.stringify([track, limit, catalogProjects, catalogGroups])}
+        action={saveCatalogProjects.bind(null, track)} className="glass space-y-3 rounded-xl p-4">
+        <label className="flex items-center gap-3">Cantidad máxima de tarjetas
+          <select name="limit" className={field} defaultValue={String(limit)}>
+            {[1, 2, 3, 4, 5].map((count) => <option key={count} value={count}>{count}</option>)}
+          </select>
+        </label>
+        <label className="flex gap-2"><input type="checkbox" name="customize" defaultChecked={Array.isArray(catalogProjects)} /> Elegir las tarjetas manualmente</label>
+        <p className="text-sm text-[var(--ink-muted)]">Se respeta el orden de los proyectos y sus subálbumes. Si marcás más tarjetas que el máximo, se muestran las primeras.</p>
+        {projects.map(({ id, title, mediaGroups }) => <fieldset key={id} className="space-y-2 rounded-lg border border-[var(--glass-border)] p-3">
+          <div className="flex flex-wrap gap-3">
+            <label className="flex gap-2"><input type="checkbox" name="projects" value={id} defaultChecked={!Array.isArray(catalogProjects) || catalogProjects.includes(id)} />{title}</label>
+            <Link className="text-sm underline" href={`/admin/proyectos/${id}?recorrido=${track}`}>Editar proyecto</Link>
+          </div>
+          {track === "fotos" && mediaGroups.map(({ id: groupId, name }) => <label key={groupId} className="ml-5 flex gap-2 text-sm">
+            <input type="checkbox" name="groups" value={groupId} defaultChecked={catalogGroups.includes(groupId)} />{name}
+          </label>)}
+        </fieldset>)}
+        <SubmitButton>Guardar carrusel</SubmitButton>
       </form>
     </section>
     {([{ title: "Instagram", kind: "instagram", items: instagram }, { title: "Novedades manuales", kind: "update", items: updates }] as const).map(({ title, kind, items }) =>

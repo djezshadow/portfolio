@@ -186,7 +186,7 @@ export default async function ConfiguracionPage({ searchParams }: { searchParams
       </p>
       <div id="inicio" className="scroll-mt-28" />
       <HeroSettingsForm
-        key={track ?? "general"} track={track}
+        key={`hero-${track ?? "general"}`} track={track}
         action={updateHeroSettings}
         initial={{
           heroTitle1: homeSettings.heroTitle1,
@@ -314,7 +314,7 @@ export default async function ConfiguracionPage({ searchParams }: { searchParams
         <Link href="/admin/configuracion?recorrido=fotos#trabajos-seleccionados">Destacados de Fotos</Link>
         <Link href="/admin/configuracion?recorrido=videos#trabajos-seleccionados">Destacados de Videos</Link>
       </div>}
-      <SelectedWorkForm key={track ?? "general"} track={track} entries={scopedEntries}
+      <SelectedWorkForm key={`selected-work-${track ?? "general"}`} track={track} entries={scopedEntries}
         layout={readSelectedWorkLayout(selection)}
         cueSize={readSelectedWorkCueSize(selection)}
         fullscreen={readSelectedWorkFullscreen(selection)}
@@ -390,7 +390,7 @@ export default async function ConfiguracionPage({ searchParams }: { searchParams
         EXIF cargado en las fotos + este mensaje opcional. Si dejás todo vacío y no cargaste
         ningún EXIF, igual se puede abrir — solo que no muestra nada específico.
       </p>
-      <form key={track ?? "general"} action={updateSecretSpecs} className="glass space-y-4 rounded-2xl p-5">
+      <form key={`secret-specs-${track ?? "general"}`} action={updateSecretSpecs} className="glass space-y-4 rounded-2xl p-5">
         {photoEgg && <>
           <input type="hidden" name="recorrido" value="fotos" />
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="konamiEnabled" defaultChecked={settings.photoKonamiEnabled} /> Activar Konami en Fotos</label>

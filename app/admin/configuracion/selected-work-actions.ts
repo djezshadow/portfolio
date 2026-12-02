@@ -118,7 +118,7 @@ export async function saveSelectedEntries(data: FormData) {
     return { error: "No se pudo guardar la selección. Revisá que las portadas sean imágenes válidas." };
   }
   await deleteUnusedCovers(previous.flatMap(({ coverUrl }) => coverUrl ? [coverUrl] : []));
-  revalidatePath("/admin/configuracion");
+  revalidatePath("/admin/destacados");
   revalidatePath("/", "layout");
   return { error: null };
 }

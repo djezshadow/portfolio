@@ -1,14 +1,13 @@
 import { isCollaboratorVisible } from "@/lib/collaborator-visibility";
 import { getTrackCategories } from "@/lib/portfolio-categories";
 import { portfolioTrack, portfolioMediaType, trackCategoryPageEnabled, trackCategoryFallback } from "@/lib/portfolio-track";
-import { cookies } from "next/headers";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import { CategoryView } from "@/components/category-view";
 import { ComingSoon } from "@/components/coming-soon";
 import { notFound, redirect } from "next/navigation";
-import { verifySessionToken, SESSION_COOKIE_NAME } from "@/lib/auth";
+import { isPublicAdmin } from "@/lib/public-admin";
 import { getDictionary, type Locale } from "@/lib/i18n/dictionaries";
 import { loc, locOrNull } from "@/lib/i18n/content";
 import { getVideoThumbnail } from "@/lib/video-url";
@@ -93,9 +92,7 @@ export default async function CategoryPage({
   if (categoryTrack && !trackCategoryPageEnabled(design, categoryTrack)) {
     redirect(trackCategoryFallback(locale, categoryTrack, design).href);
   }
-  const cookieStore = await cookies();
-  const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  const isAdmin = token ? await verifySessionToken(token) : false;
+  const isAdmin = await isPublicAdmin();
 
   const category = await prisma.category.findUnique({
     where: { slug },

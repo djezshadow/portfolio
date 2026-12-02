@@ -21,10 +21,12 @@ export async function Footer({ locale, admin = false }: { locale: Locale; admin?
   const socials = footerSocials(settings);
 
   return (
-    <footer className="mt-24 border-t border-[var(--glass-border)] py-10">
-      <div className="portfolio-page mx-auto flex max-w-6xl flex-col items-center gap-4 px-6 sm:flex-row sm:justify-between">
-        {admin && <AdminEditLink href="/admin/configuracion#redes" label="Editar pie y redes" inline />}
-        <div className="flex items-center gap-4 font-mono text-xs text-[var(--ink-muted)]">
+    <footer className="mt-8 shrink-0 border-t border-[var(--glass-border)] py-5 sm:mt-10 sm:py-6">
+      {admin && <div className="mx-auto mb-3 flex max-w-6xl justify-center px-6">
+        <AdminEditLink href="/admin/configuracion#redes" label="Editar pie y redes" inline />
+      </div>}
+      <div className="portfolio-page mx-auto grid max-w-6xl justify-items-center gap-3 px-6 md:grid-cols-[1fr_auto_1fr] md:items-center">
+        <div className="flex flex-wrap items-center justify-center gap-4 font-mono text-xs text-[var(--ink-muted)]">
             <Link href={`/${locale}/sobre-mi`} data-cursor="magnetic" className="hover:text-accent">
               {dict.nav.about}
             </Link>
@@ -33,7 +35,7 @@ export async function Footer({ locale, admin = false }: { locale: Locale; admin?
           </Link>
         </div>
 
-        {socials.length > 0 && (
+        {socials.length > 0 ? (
           <div className="flex flex-wrap items-center justify-center gap-3">
             {socials.map((s) => (
               <a
@@ -49,7 +51,7 @@ export async function Footer({ locale, admin = false }: { locale: Locale; admin?
               </a>
             ))}
           </div>
-        )}
+        ) : <span className="hidden md:block" />}
 
         <p className="text-center font-mono text-[10px] text-[var(--ink-muted)]">
           {footerCopyright(locale)}

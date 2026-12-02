@@ -81,7 +81,7 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
         <Link href="?recorrido=fotos" aria-current={track === "fotos" ? "page" : undefined}>Fotos</Link>
         <Link href="?recorrido=videos" aria-current={track === "videos" ? "page" : undefined}>Videos</Link>
         <Link href={`/es?recorrido=${track}`}>Ver recorrido</Link>
-        <Link href={`/admin/configuracion?recorrido=${track}#trabajos-seleccionados`}>Editar destacados</Link>
+        <Link href={`/admin/destacados?recorrido=${track}`}>Editar destacados</Link>
       </nav>
       <p className="text-sm">Se listan los proyectos de la categoría elegida. Si un proyecto pertenece a ambas categorías, cada recorrido muestra su tipo de contenido.</p>
       <form key={JSON.stringify([track, limit, catalogProjects, catalogGroups])}

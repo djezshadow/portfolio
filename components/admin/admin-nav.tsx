@@ -38,7 +38,7 @@ function AdminNavigation({ track, showSelector = false }: { track?: PortfolioTra
       </select>}
       <div className="flex items-center gap-4 overflow-x-auto whitespace-nowrap font-mono text-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <Link href={`/admin${query}`} data-cursor="magnetic">Admin</Link>
-        {track && <Link href={`/admin/configuracion${query}#trabajos-seleccionados`}>Destacados</Link>}
+        <Link href={`/admin/destacados${query}`}>Destacados</Link>
         <Link href={`/admin/archivo${query}`} data-cursor="magnetic">Archivo</Link>
         <Link href={`/admin/privado${query}`} data-cursor="magnetic">Álbumes privados</Link>
         <Link href={`/admin/recorridos${query}`}>Fotos y Videos</Link>

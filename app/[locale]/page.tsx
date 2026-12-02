@@ -1,6 +1,6 @@
 import { portfolioHomeSettings } from "@/lib/portfolio-home-settings";
 import { getTrackCategories, trackCategoryId } from "@/lib/portfolio-categories";
-import { isAdmin } from "@/lib/private-albums";
+import { isPublicAdmin } from "@/lib/public-admin";
 import { protectedCover } from "@/lib/protected-cover";
 import { AdminEditLink } from "@/components/admin-edit-link";
 import { readSelectedEntries, readSelectedWorkCueSize, readSelectedWorkFullscreen, readSelectedWorkLayout, type SelectedEntry, type SelectedWorkCueSize, type SelectedWorkLayout } from "@/lib/selected-entries";
@@ -133,7 +133,7 @@ export default async function Home({ params, searchParams }: {
   const { locale: rawLocale } = await params;
   const locale: Locale = rawLocale === "en" ? "en" : "es";
   const dict = getDictionary(locale);
-  const admin = await isAdmin();
+  const admin = await isPublicAdmin();
   const [query, settings] = await Promise.all([searchParams, getSiteSettings().catch(() => null)]);
   const track = portfolioTrack(query.recorrido);
   if (settings?.splitPortfolioEnabled && !track) {
@@ -291,7 +291,7 @@ export default async function Home({ params, searchParams }: {
             ...card, title: selectedTitle || card.title,
             mediaId: (photoHighlight ?? target)?.id,
             workDate: entry.workDate,
-            editCoverHref: `/admin/configuracion${track ? `?recorrido=${track}` : ""}#seleccion-${index + 1}`,
+            editCoverHref: `/admin/destacados${track ? `?recorrido=${track}` : ""}#seleccion-${index + 1}`,
             video: target ? target.type === "video" : card.video,
             poster: entry.coverUrl ?? (coverPhoto && projectPoster([coverPhoto], index === 0 ? "feature" : "card"))
               ?? (target && projectPoster([target], index === 0 ? "feature" : "card")) ?? card.poster,
@@ -303,7 +303,7 @@ export default async function Home({ params, searchParams }: {
           const post = instagram.find(({ id }) => id === entry.value);
           if (!post || track && !instagramInTrack(post, track)) return [];
           return [{ id: `instagram:${post.id}`, workDate: entry.workDate, title: selectedTitle || (locale === "en" ? "Instagram post" : "Publicación de Instagram"),
-            editCoverHref: `/admin/configuracion${track ? `?recorrido=${track}` : ""}#seleccion-${index + 1}`, role: "Instagram", poster: entry.coverUrl ?? post.coverImageUrl,
+            editCoverHref: `/admin/destacados${track ? `?recorrido=${track}` : ""}#seleccion-${index + 1}`, role: "Instagram", poster: entry.coverUrl ?? post.coverImageUrl,
             coverOwner: `selected${track ? `-${track}` : ""}:instagram:${entry.value}`, inheritedCoverOwner: entry.coverUrl ? undefined : `instagram:${post.id}`,
             video: false, source: { kind: "instagram", url: post.url } }];
         }
@@ -311,7 +311,7 @@ export default async function Home({ params, searchParams }: {
         const video = parseVideoUrl(entry.value);
         if (video?.provider !== "youtube") return [];
         return [{ id: `youtube:${video.videoId}`, workDate: entry.workDate, title: selectedTitle || (locale === "en" ? "Selected video" : "Video seleccionado"),
-          editCoverHref: `/admin/configuracion${track ? `?recorrido=${track}` : ""}#seleccion-${index + 1}`, role: "YouTube", video: true, poster: entry.coverUrl ?? `https://img.youtube.com/vi/${video.videoId}/hqdefault.jpg`,
+          editCoverHref: `/admin/destacados${track ? `?recorrido=${track}` : ""}#seleccion-${index + 1}`, role: "YouTube", video: true, poster: entry.coverUrl ?? `https://img.youtube.com/vi/${video.videoId}/hqdefault.jpg`,
           coverOwner: `selected${track ? `-${track}` : ""}:youtube:${video.videoId}`,
           source: { kind: "youtube", videoId: video.videoId } }];
       });

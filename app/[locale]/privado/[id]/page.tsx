@@ -1,7 +1,7 @@
 import { AdminEditLink } from "@/components/admin-edit-link";
 import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
-import { isAdmin } from "@/lib/private-albums";
+import { isPublicAdmin } from "@/lib/public-admin";
 import { prisma } from "@/lib/prisma";
 import { AlbumAccess } from "./album-access";
 import { PrivateGallery } from "@/components/private-gallery";
@@ -15,7 +15,7 @@ export default async function AlbumPage({ params }: {
 }) {
   const { locale, id } = await params;
   const en = locale === "en";
-  const admin = await isAdmin();
+  const admin = await isPublicAdmin();
   const album = await prisma.privateAlbum.findUnique({
     where: { id }, select: { name: true, ...(admin ? privateAlbumGallerySelect : {}) },
   });

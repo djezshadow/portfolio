@@ -137,7 +137,7 @@ export async function SelectedWork({ work, locale, reel, layout, nextSection, cu
             </>)}
             {lead && <WorkAction work={lead} locale={locale} />}
           </div>
-          {admin && <AdminEditLink href={lead?.editCoverHref ?? "/admin/configuracion#trabajos-seleccionados"} label="Editar portada seleccionada" />}
+          {admin && <AdminEditLink href={lead?.editCoverHref ?? "/admin/destacados"} label="Editar portada seleccionada" />}
           <WorkDate date={lead?.workDate} locale={locale} />
         </article>
         {!!supporting.length && <div className={`grid min-w-0 gap-3 md:min-h-0 md:self-stretch ${supporting.length > 1

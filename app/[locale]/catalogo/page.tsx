@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { AdminEditLink } from "@/components/admin-edit-link";
-import { isAdmin } from "@/lib/private-albums";
+import { isPublicAdmin } from "@/lib/public-admin";
 import { BackLink } from "@/components/back-link";
 import { WorkTile, type WorkCard } from "@/components/selected-work";
 import { trackCategoryId } from "@/lib/portfolio-categories";
@@ -41,7 +41,7 @@ export default async function Catalog({ params, searchParams }: {
     },
   }),
     track === "fotos" ? prisma.siteSettings.findUnique({ where: { id: "default" }, select: { photoCurrentAlbums: true } }) : null,
-    track === "fotos" ? isAdmin() : false,
+    track === "fotos" ? isPublicAdmin() : false,
   ]);
   const entries = projects.flatMap((project) => {
     if (!project.isComingSoon && !project.media.length && !(track === "fotos" && project.mediaGroups.length)) return [];

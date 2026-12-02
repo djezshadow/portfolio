@@ -1,4 +1,4 @@
-import { isAdmin } from "@/lib/private-albums";
+import { isPublicAdmin } from "@/lib/public-admin";
 import { AdminEditLink } from "@/components/admin-edit-link";
 import { getTrackCategories } from "@/lib/portfolio-categories";
 import { portfolioTrack, type PortfolioTrack } from "@/lib/portfolio-track";
@@ -19,7 +19,7 @@ export default async function CollaboratorWork({ params, searchParams }: { param
   const locale = language === "en" ? "en" : "es";
   const en = locale === "en";
   const track = portfolioTrack((await searchParams).recorrido);
-  const admin = await isAdmin();
+  const admin = await isPublicAdmin();
   const roots = await getTrackCategories();
   const rootIds = [roots.fotos?.id, roots.videos?.id].filter((value): value is string => Boolean(value));
   const collaborator = await prisma.collaborator.findFirst({

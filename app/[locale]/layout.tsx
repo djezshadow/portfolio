@@ -7,7 +7,7 @@ import { RandomExifCapsule } from "@/components/random-exif-capsule";
 import { Suspense } from "react";
 import { PortfolioEasterEggs } from "@/components/portfolio-easter-eggs";
 import { MobileViewportWidth } from "@/components/mobile-viewport-width";
-import { isAdmin } from "@/lib/private-albums";
+import { isPublicAdmin } from "@/lib/public-admin";
 import { prisma } from "@/lib/prisma";
 import { SectionBackLink } from "@/components/section-back-link";
 import { isMaintenanceForced } from "@/lib/site-status";
@@ -26,7 +26,7 @@ export default async function LocaleLayout({
   const { locale: rawLocale } = await params;
   const locale: Locale = rawLocale === "en" ? "en" : "es";
   const [admin, easterEggSettings] = await Promise.all([
-    isAdmin(),
+    isPublicAdmin(),
     prisma.siteSettings.findUnique({
       where: { id: "default" },
       select: { konamiSoundUrl: true, photoKonamiSoundUrl: true, photoKonamiEnabled: true, randomCapsuleEnabled: true, maintenanceEnabled: true },
@@ -34,7 +34,7 @@ export default async function LocaleLayout({
   ]);
   return (
     <PortfolioAccessibilityProvider>
-    <div className="djez-public-layout djez-content-offset flex min-h-screen w-full min-w-0 flex-col">
+    <div className="djez-public-layout djez-content-offset flex min-h-[calc(100svh-3.5rem)] w-full min-w-0 flex-col">
       <MobileViewportWidth />
       <SetHtmlLang locale={locale} />
       <FloatingNav locale={locale} admin={admin} />

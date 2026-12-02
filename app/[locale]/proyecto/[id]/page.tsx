@@ -12,7 +12,7 @@ import { formatWorkDate } from "@/lib/work-date";
 import { loc, locOrNull } from "@/lib/i18n/content";
 import { prisma } from "@/lib/prisma";
 import { projectPoster, publicProjectWhere } from "@/lib/public-projects";
-import { isAdmin } from "@/lib/private-albums";
+import { isPublicAdmin } from "@/lib/public-admin";
 import { ProjectQuickEdit } from "@/components/project-quick-edit";
 import { protectedCover } from "@/lib/protected-cover";
 import { publicProjectMedia } from "@/lib/project-video-visibility";
@@ -47,7 +47,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
   const { id, locale: language } = await params;
   const locale = language === "en" ? "en" : "es";
   const en = locale === "en";
-  const [project, admin, { media: requested, album, editar, recorrido }] = await Promise.all([findProject(id), isAdmin(), searchParams]);
+  const [project, admin, { media: requested, album, editar, recorrido }] = await Promise.all([findProject(id), isPublicAdmin(), searchParams]);
   if (!project) notFound();
   const track = portfolioTrack(recorrido);
   const collaborator = isCollaboratorVisible(project.collaborator, track) ? project.collaborator : null;

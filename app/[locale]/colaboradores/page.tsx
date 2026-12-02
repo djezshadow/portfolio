@@ -1,6 +1,6 @@
 import { publicCollaboratorWhere } from "@/lib/collaborator-visibility";
 import { portfolioTrack } from "@/lib/portfolio-track";
-import { isAdmin } from "@/lib/private-albums";
+import { isPublicAdmin } from "@/lib/public-admin";
 import { AdminEditLink } from "@/components/admin-edit-link";
 import { prisma } from "@/lib/prisma";
 import { getDictionary, type Locale } from "@/lib/i18n/dictionaries";
@@ -39,7 +39,7 @@ export default async function ColaboradoresPage({
   const locale: Locale = rawLocale === "en" ? "en" : "es";
   const dict = getDictionary(locale);
   const track = portfolioTrack((await searchParams).recorrido);
-  const admin = await isAdmin();
+  const admin = await isPublicAdmin();
 
   let collaborators: CollaboratorRow[] = [];
   let types: Awaited<ReturnType<typeof getCollaboratorTypes>> = [];

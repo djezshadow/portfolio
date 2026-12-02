@@ -1,4 +1,4 @@
-import { isAdmin } from "@/lib/private-albums";
+import { isPublicAdmin } from "@/lib/public-admin";
 import { AdminEditLink } from "@/components/admin-edit-link";
 import { ProtectedCover } from "@/components/protected-cover";
 import { protectedCover } from "@/lib/protected-cover";
@@ -20,7 +20,7 @@ export default async function AboutMePage({
   const { locale: rawLocale } = await params;
   const locale: Locale = rawLocale === "en" ? "en" : "es";
 
-  const [settings, admin] = await Promise.all([getSiteSettings(), isAdmin()]);
+  const [settings, admin] = await Promise.all([getSiteSettings(), isPublicAdmin()]);
 
   const profile = await getProfile();
 

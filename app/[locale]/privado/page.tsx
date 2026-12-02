@@ -1,4 +1,4 @@
-import { isAdmin } from "@/lib/private-albums";
+import { isPublicAdmin } from "@/lib/public-admin";
 import { AdminEditLink } from "@/components/admin-edit-link";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -11,7 +11,7 @@ export default async function PrivateAlbums({ params }: { params: Promise<{ loca
   await connection();
   const { locale } = await params;
   const albums = await prisma.privateAlbum.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } });
-  const admin = await isAdmin();
+  const admin = await isPublicAdmin();
   return <main className="portfolio-page mx-auto max-w-5xl px-6 py-12">
     {admin && <AdminEditLink href="/admin/privado" label="Editar álbumes privados" inline />}
     <h1 className="text-center font-display text-4xl [overflow-wrap:anywhere] sm:text-left">{locale === "en" ? "Private albums" : "Álbumes privados"}</h1>

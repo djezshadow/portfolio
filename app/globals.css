@@ -247,6 +247,10 @@ html:lang(en) .djez-loading-en {
   display: none;
 }
 
+.djez-public-layout:has([data-portfolio-entrance]) > .djez-public-content {
+  flex: none;
+}
+
 /* Los destinos de anclas pueden recibir foco al recargar con un fragmento. */
 .djez-public-layout :where(div, section, article, main, header, footer, h1, h2, h3):not([role]):is(:target, [tabindex="-1"]:focus) {
   outline: none;

@@ -3,7 +3,7 @@
 import { ViewerSwipeHandle } from "./viewer-swipe-handle";
 import { useEffect, useRef } from "react";
 
-export function PortfolioDialog({ title, children, onClose, closeLabel = "Cerrar", wide = false, quiet = false, className = "", swipeToClose = false, focusHeading = false }: {
+export function PortfolioDialog({ title, children, onClose, closeLabel = "Cerrar", wide = false, quiet = false, className = "", swipeToClose = false, focusHeading = false, onConfirm }: {
   title: string;
   children: React.ReactNode;
   onClose: () => void;
@@ -13,6 +13,7 @@ export function PortfolioDialog({ title, children, onClose, closeLabel = "Cerrar
   className?: string;
   swipeToClose?: boolean;
   focusHeading?: boolean;
+  onConfirm?: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -31,7 +32,7 @@ export function PortfolioDialog({ title, children, onClose, closeLabel = "Cerrar
         {swipeToClose && <ViewerSwipeHandle onClose={onClose} />}
         <h2 ref={heading} tabIndex={focusHeading ? -1 : undefined} className="mb-3 font-display text-xl">{title}</h2>
         {children}
-        <button type="button" autoFocus={!focusHeading} onClick={onClose}
+        <button type="button" autoFocus={!focusHeading} onClick={onConfirm ?? onClose}
           className={`mt-4 min-h-10 rounded-full px-4 py-2 text-sm ${quiet ? "border border-[var(--glass-border)] text-[var(--ink)] hover:bg-[var(--glass-border)]" : "bg-[var(--accent)] text-[var(--bg)]"}`}>
           {closeLabel}
         </button>

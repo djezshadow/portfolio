@@ -83,7 +83,7 @@ export function PortfolioAccessibilityProvider({ children }: { children: React.R
 }
 
 export function PortfolioAccessibility({ en }: { en: boolean }) {
-  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState<Preferences | null>(null);
   const context = useContext(AccessibilityContext);
   if (!context) return null;
   const { preferences, update } = context;
@@ -91,37 +91,53 @@ export function PortfolioAccessibility({ en }: { en: boolean }) {
   const field = "mt-1 block w-full max-w-full rounded-lg border border-[var(--glass-border)] bg-[var(--bg)] px-2 py-2";
 
   return <>
-    <button type="button" aria-label={label} title={label} aria-haspopup="dialog" aria-expanded={open}
+    <button type="button" aria-label={label} title={label} aria-haspopup="dialog" aria-expanded={draft !== null}
       className="nav-surface inline-grid size-11 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-      onClick={() => setOpen(true)}>
+      onClick={() => setDraft(preferences)}>
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="size-5">
         <circle cx="12" cy="12" r="10" />
         <circle cx="12" cy="7" r="1.25" fill="currentColor" stroke="none" />
         <path d="m7.5 10 4.5 1 4.5-1M12 11v3m0 0-2.5 3.5M12 14l2.5 3.5" />
       </svg>
     </button>
-    {open && <PortfolioDialog title={label} focusHeading className="portfolio-accessibility-dialog" quiet closeLabel={en ? "Close" : "Cerrar"} onClose={() => setOpen(false)}>
+    {draft && <PortfolioDialog title={label} focusHeading className="portfolio-accessibility-dialog" quiet
+      closeLabel={en ? "Apply" : "Aplicar"} onClose={() => setDraft(null)} onConfirm={() => {
+        update(draft);
+        setDraft(null);
+      }}>
       <div className="space-y-4 text-left">
+        <figure className="space-y-2">
+          <figcaption className="font-medium">{en ? "Live preview" : "Vista previa"}</figcaption>
+          <div data-portfolio-palette={draft.palette} data-preview-contrast={draft.strong ? "strong" : undefined}
+            className="portfolio-accessibility-preview space-y-2 rounded-xl border p-3"
+            style={{ fontSize: `${draft.size / preferences.size}rem` }}>
+            <div aria-hidden="true" className="grid h-7 grid-cols-6 overflow-hidden rounded-md">
+              {["#de3947", "#eca633", "#f5df48", "#36a456", "#307bd8", "#9c57cc"].map((color) =>
+                <span key={color} style={{ backgroundColor: color }} />)}
+            </div>
+            <p>{en ? "Example text" : "Texto de ejemplo"}</p>
+          </div>
+        </figure>
         <label className="block">{en ? "Color vision filter" : "Filtro para daltonismo"}
-          <select className={field} value={preferences.palette} onChange={(event) =>
-            update({ ...preferences, palette: event.target.value as Preferences["palette"] })}>
+          <select className={field} value={draft.palette} onChange={(event) =>
+            setDraft({ ...draft, palette: event.target.value as Preferences["palette"] })}>
             {Object.entries(paletteNames).map(([palette, names]) => <option key={palette} value={palette}>{names[en ? 1 : 0]}</option>)}
           </select>
         </label>
         <label className="block">{en ? "Contrast level" : "Nivel de contraste"}
-          <select className={field} value={preferences.strong ? "strong" : "normal"} onChange={(event) =>
-            update({ ...preferences, strong: event.target.value === "strong" })}>
+          <select className={field} value={draft.strong ? "strong" : "normal"} onChange={(event) =>
+            setDraft({ ...draft, strong: event.target.value === "strong" })}>
             <option value="normal">{en ? "Standard" : "Normal"}</option>
             <option value="strong">{en ? "Enhanced" : "Reforzado"}</option>
           </select>
         </label>
         <label className="block">{en ? "Text size" : "Tamaño del texto"}
-          <select className={field} value={preferences.size} onChange={(event) =>
-            update({ ...preferences, size: Number(event.target.value) as Preferences["size"] })}>
+          <select className={field} value={draft.size} onChange={(event) =>
+            setDraft({ ...draft, size: Number(event.target.value) as Preferences["size"] })}>
             {sizes.map((size) => <option key={size} value={size}>{size}%</option>)}
           </select>
         </label>
-        <button type="button" className="min-h-11 underline underline-offset-4" onClick={() => update(defaults)}>
+        <button type="button" className="min-h-11 underline underline-offset-4" onClick={() => setDraft(defaults)}>
           {en ? "Reset preferences" : "Restablecer ajustes"}
         </button>
       </div>

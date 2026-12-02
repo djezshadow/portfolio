@@ -45,13 +45,13 @@
   --glass-highlight: rgba(124, 92, 255, 0.25);
 }
 
-html[data-portfolio-palette="protanomaly"] { --portfolio-color-filter: url("#portfolio-protanomaly"); }
-html[data-portfolio-palette="protanopia"] { --portfolio-color-filter: url("#portfolio-protanopia"); }
-html[data-portfolio-palette="deuteranomaly"] { --portfolio-color-filter: url("#portfolio-deuteranomaly"); }
-html[data-portfolio-palette="deuteranopia"] { --portfolio-color-filter: url("#portfolio-deuteranopia"); }
-html[data-portfolio-palette="tritanomaly"] { --portfolio-color-filter: url("#portfolio-tritanomaly"); }
-html[data-portfolio-palette="tritanopia"] { --portfolio-color-filter: url("#portfolio-tritanopia"); }
-html[data-portfolio-palette="achromatopsia"] { --portfolio-color-filter: grayscale(1); }
+[data-portfolio-palette="protanomaly"] { --portfolio-color-filter: url("#portfolio-protanomaly"); }
+[data-portfolio-palette="protanopia"] { --portfolio-color-filter: url("#portfolio-protanopia"); }
+[data-portfolio-palette="deuteranomaly"] { --portfolio-color-filter: url("#portfolio-deuteranomaly"); }
+[data-portfolio-palette="deuteranopia"] { --portfolio-color-filter: url("#portfolio-deuteranopia"); }
+[data-portfolio-palette="tritanomaly"] { --portfolio-color-filter: url("#portfolio-tritanomaly"); }
+[data-portfolio-palette="tritanopia"] { --portfolio-color-filter: url("#portfolio-tritanopia"); }
+[data-portfolio-palette="achromatopsia"] { --portfolio-color-filter: grayscale(1); }
 
 /* The root keeps fixed navigation tied to the viewport. Top-layer
    dialogs and fullscreen embeds are painted separately from the root. */
@@ -75,6 +75,24 @@ html[data-portfolio-text="115"] { font-size: 115%; }
 html[data-portfolio-text="130"] { font-size: 130%; }
 html[data-portfolio-text="150"] { font-size: 150%; }
 html[data-portfolio-text="200"] { font-size: 200%; }
+
+html .portfolio-accessibility-dialog:modal {
+  filter: none;
+}
+
+:where(.portfolio-accessibility-preview) {
+  --portfolio-color-filter: none;
+  filter: var(--portfolio-color-filter);
+  background: var(--bg);
+  border-color: color-mix(in srgb, var(--ink) 25%, transparent);
+  color: color-mix(in srgb, var(--ink) 75%, var(--bg));
+  overflow-wrap: anywhere;
+}
+
+.portfolio-accessibility-preview[data-preview-contrast="strong"] {
+  border-color: var(--ink);
+  color: var(--ink);
+}
 
 .portfolio-accessibility-dialog {
   --ink-muted: var(--ink);

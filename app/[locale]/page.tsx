@@ -6,7 +6,7 @@ import { AdminEditLink } from "@/components/admin-edit-link";
 import { readSelectedEntries, readSelectedWorkCueSize, readSelectedWorkFullscreen, readSelectedWorkLayout, type SelectedEntry, type SelectedWorkCueSize, type SelectedWorkLayout } from "@/lib/selected-entries";
 import { SelectedWork, type WorkCard } from "@/components/selected-work";
 import { ReelTrigger } from "@/components/reel-trigger";
-import { projectPoster, publicProjectWhere, toWorkCard, workCardSelect } from "@/lib/public-projects";
+import { categoryProjectOrder, projectPoster, publicProjectWhere, toWorkCard, workCardSelect } from "@/lib/public-projects";
 import { parseVideoUrl, type ParsedVideo } from "@/lib/video-url";
 import type { ReactNode } from "react";
 import { Carousel, type CarouselItem, type CarouselPreset, type CarouselStyleConfig } from "@/components/carousel";
@@ -45,18 +45,15 @@ import NativeLink from "next/link";
 import { ProtectedCover } from "@/components/protected-cover";
 import { ThemeToggle } from "@/components/theme-toggle";
 
-async function getFeaturedCategories(locale: Locale, admin: boolean, track?: PortfolioTrack): Promise<{ items: CarouselItem[]; slugs: Record<string, string>; live: boolean }> {
+async function getFeaturedCategories(locale: Locale, admin: boolean): Promise<{ items: CarouselItem[]; live: boolean }> {
   try {
     const categories = await prisma.category.findMany({
       orderBy: { order: "asc" },
-      where: track ? { id: await trackCategoryId(track) } : undefined,
       include: { _count: { select: { projects: { where: { project: { publishedAt: { lte: new Date() }, isComingSoon: false } } } } } },
     });
-    if (categories.length === 0) return { items: [], slugs: {}, live: false };
+    if (categories.length === 0) return { items: [], live: false };
 
-    const slugs: Record<string, string> = {};
     const items = await Promise.all(categories.map(async (c, i) => {
-      slugs[c.id] = c.slug;
       return {
         id: c.id,
         code: `SC-${String(i + 1).padStart(2, "0")}`,
@@ -70,9 +67,36 @@ async function getFeaturedCategories(locale: Locale, admin: boolean, track?: Por
         hint: locOrNull(c.comingSoonHint, c.comingSoonHintEn, locale),
       };
     }));
-    return { items, slugs, live: true };
+    return { items, live: true };
   } catch {
-    return { items: [], slugs: {}, live: false };
+    return { items: [], live: false };
+  }
+}
+
+async function getTrackProjects(categoryId: string, track: PortfolioTrack, locale: Locale, admin: boolean) {
+  try {
+    const rows = await prisma.projectCategory.findMany({
+      where: { categoryId, category: { isComingSoon: false }, project: publicProjectWhere() },
+      orderBy: categoryProjectOrder,
+      select: { project: { select: {
+        ...workCardSelect, media: { ...workCardSelect.media,
+          where: { ...workCardSelect.media.where, type: portfolioMediaType(track) } },
+      } } },
+    });
+    const projects = rows.map(({ project }) => project).filter(({ media }) => media.length > 0);
+    const items: CarouselItem[] = await Promise.all(projects.map(async (project, index) => ({
+      id: project.id,
+      code: String(index + 1).padStart(2, "0"),
+      title: loc(project.title, project.titleEn, locale),
+      subtitle: locOrNull(project.role, project.roleEn, locale) ?? undefined,
+      coverToken: await protectedCover(projectPoster(project.media), `project:${project.id}`),
+      href: `/${locale}/proyecto/${project.id}?recorrido=${track}`,
+      editHref: admin ? `/admin/proyectos/${project.id}?recorrido=${track}#portada-proyecto` : undefined,
+    })));
+    return { items, live: items.length > 0 };
+  } catch (error) {
+    console.error("No se pudieron cargar los proyectos del recorrido", track, error);
+    return { items: [], live: false };
   }
 }
 
@@ -108,7 +132,12 @@ export default async function Home({ params, searchParams }: {
     </section>;
   }
   const categoryId = track ? await trackCategoryId(track) : undefined;
-  const { items, live } = await getFeaturedCategories(locale, admin, track);
+  const { items, live } = track
+    ? await getTrackProjects(categoryId ?? "", track, locale, admin)
+    : await getFeaturedCategories(locale, admin);
+  const projectSectionTitle = track === "fotos" ? (locale === "en" ? "Albums" : "Álbumes")
+    : track === "videos" ? (locale === "en" ? "Completed work" : "Trabajos realizados")
+    : (locale === "en" ? "Categories" : "Categorías");
 
   let heroTitle1: string = dict.hero.title1;
   let heroTitle2: string = dict.hero.title2;
@@ -364,10 +393,12 @@ export default async function Home({ params, searchParams }: {
       <Reveal>
         <div className="mb-5 flex flex-col items-center gap-2 text-center">
           <h2 id="categories-heading" className="font-mono text-xs font-medium uppercase tracking-widest">
-            {locale === "en" ? "Categories" : "Categorías"}
+            {projectSectionTitle}
           </h2>
           {!live && (
-            <span className="font-mono text-[10px] text-[var(--ink-muted)]">{(locale === "en" ? "No categories available." : "No hay categorías disponibles.")}</span>
+            <span className="font-mono text-[10px] text-[var(--ink-muted)]">{track
+              ? (locale === "en" ? "No published work yet." : "Todavía no hay trabajos publicados.")
+              : (locale === "en" ? "No categories available." : "No hay categorías disponibles.")}</span>
           )}
         </div>
       </Reveal>
@@ -465,7 +496,7 @@ export default async function Home({ params, searchParams }: {
     instagram: instagramSection,
   };
   const sectionLabels: Partial<Record<string, string>> = {
-    categorias: locale === "en" ? "Categories" : "Categorías",
+    categorias: projectSectionTitle,
     novedades: updatesFeedTitle,
     colaboradores: locale === "en" ? "Who I've worked with" : "Con quién trabajé",
     instagram: instagramTitle,

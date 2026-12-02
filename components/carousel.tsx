@@ -123,7 +123,7 @@ function ItemWrapper({
   }
   return editHref ? <div className="relative shrink-0 snap-start">
     {renderItem()}
-    <AdminEditLink href={editHref} label="Editar portada de categoría" />
+    <AdminEditLink href={editHref} label="Editar portada" />
   </div> : renderItem();
 }
 

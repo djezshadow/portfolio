@@ -1,4 +1,5 @@
 import Link from "@/components/portfolio-link";
+import { portfolioHref, type PortfolioTrack } from "@/lib/portfolio-track";
 import { ReelTrigger } from "./reel-trigger";
 import type { ParsedVideo } from "@/lib/video-url";
 import { InstagramWorkTrigger } from "./instagram-work-trigger";
@@ -56,6 +57,7 @@ export type WorkCard = {
   coverOwner?: string;
   inheritedCoverOwner?: string;
   workDate?: string;
+  track?: PortfolioTrack;
   source?: { kind: "youtube"; videoId: string } | { kind: "instagram"; url: string };
 };
 
@@ -69,8 +71,9 @@ function WorkDate({ date, locale }: { date?: string; locale: string }) {
 
 function projectHref(work: WorkCard, locale: string) {
   const path = `/${locale}/proyecto/${work.id}`;
-  if (work.mediaId) return `${path}?media=${encodeURIComponent(work.mediaId)}`;
-  return work.groupId ? `${path}?album=${encodeURIComponent(work.groupId)}` : path;
+  const href = work.mediaId ? `${path}?media=${encodeURIComponent(work.mediaId)}`
+    : work.groupId ? `${path}?album=${encodeURIComponent(work.groupId)}` : path;
+  return portfolioHref(href, work.track);
 }
 
 function WorkAction({ work, locale }: { work: WorkCard; locale: string }) {

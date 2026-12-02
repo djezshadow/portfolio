@@ -4,17 +4,41 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { PortfolioDialog } from "./portfolio-dialog";
 
 const storageKey = "djz-portfolio-accessibility";
-const palettes = ["original", "red-green", "blue-yellow", "neutral"] as const;
+const paletteNames = {
+  original: ["Original", "Original"],
+  protanomaly: ["Protanomalía", "Protanomaly"],
+  protanopia: ["Protanopía", "Protanopia"],
+  deuteranomaly: ["Deuteranomalía", "Deuteranomaly"],
+  deuteranopia: ["Deuteranopía", "Deuteranopia"],
+  tritanomaly: ["Tritanomalía", "Tritanomaly"],
+  tritanopia: ["Tritanopía", "Tritanopia"],
+  achromatopsia: ["Acromatopsia · Escala de grises", "Achromatopsia · Grayscale"],
+} as const;
+type Palette = keyof typeof paletteNames;
+const legacyPalettes: Partial<Record<string, Palette>> = {
+  "red-green": "deuteranomaly", "blue-yellow": "tritanomaly", neutral: "achromatopsia",
+};
+const colorMatrices = {
+  protanopia: [1, 0, 0, 0, 0, 0.25, 0.75, 0, 0, 0, 0.46, -0.46, 1, 0, 0],
+  deuteranopia: [1, 0, 0, 0, 0, 0.15, 0.85, 0, 0, 0, 0.42, -0.42, 1, 0, 0],
+  tritanopia: [0.8, -0.2, 0.4, 0, 0, 0.1, 1.1, -0.2, 0, 0, 0, 0, 1, 0, 0],
+};
+const identity = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0];
+const filters = Object.entries(colorMatrices).flatMap(([name, values]) => [
+  { id: name, matrix: [...values, 0, 0, 0, 1, 0].join(" ") },
+  { id: name.replace("anopia", "anomaly"), matrix: [...values.map((value, index) => (value + identity[index]) / 2), 0, 0, 0, 1, 0].join(" ") },
+]);
 const sizes = [100, 115, 130, 150, 200] as const;
-type Preferences = { palette: typeof palettes[number]; strong: boolean; size: typeof sizes[number] };
+type Preferences = { palette: Palette; strong: boolean; size: typeof sizes[number] };
 const defaults: Preferences = { palette: "original", strong: false, size: 100 };
 const AccessibilityContext = createContext<{ preferences: Preferences; update: (next: Preferences) => void } | null>(null);
 
 function readPreferences(): Preferences {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) ?? "null") as Partial<Preferences> | null;
+    const value = saved?.palette;
     return {
-      palette: saved?.palette && palettes.includes(saved.palette) ? saved.palette : defaults.palette,
+      palette: value && Object.hasOwn(paletteNames, value) ? value : value && Object.hasOwn(legacyPalettes, value) ? legacyPalettes[value] ?? defaults.palette : defaults.palette,
       strong: saved?.strong === true,
       size: saved?.size && sizes.includes(saved.size) ? saved.size : defaults.size,
     };
@@ -46,7 +70,16 @@ export function PortfolioAccessibilityProvider({ children }: { children: React.R
     try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch { /* preference still applies */ }
   }
 
-  return <AccessibilityContext.Provider value={{ preferences, update }}>{children}</AccessibilityContext.Provider>;
+  return <AccessibilityContext.Provider value={{ preferences, update }}>
+    <svg aria-hidden="true" focusable="false" className="pointer-events-none absolute size-0" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        {filters.map(({ id, matrix }) => <filter key={id} id={`portfolio-${id}`} colorInterpolationFilters="sRGB">
+          <feColorMatrix type="matrix" values={matrix} />
+        </filter>)}
+      </defs>
+    </svg>
+    {children}
+  </AccessibilityContext.Provider>;
 }
 
 export function PortfolioAccessibility({ en }: { en: boolean }) {
@@ -56,7 +89,6 @@ export function PortfolioAccessibility({ en }: { en: boolean }) {
   const { preferences, update } = context;
   const label = en ? "Accessibility" : "Accesibilidad";
   const field = "mt-1 block w-full max-w-full rounded-lg border border-[var(--glass-border)] bg-[var(--bg)] px-2 py-2";
-  const names = en ? ["Original", "Red–green", "Blue–yellow", "Neutral"] : ["Original", "Rojo–verde", "Azul–amarillo", "Neutra"];
 
   return <>
     <button type="button" aria-label={label} title={label} aria-haspopup="dialog" aria-expanded={open}
@@ -70,10 +102,10 @@ export function PortfolioAccessibility({ en }: { en: boolean }) {
     </button>
     {open && <PortfolioDialog title={label} quiet closeLabel={en ? "Close" : "Cerrar"} onClose={() => setOpen(false)}>
       <div className="space-y-4 text-left text-sm">
-        <label className="block">{en ? "Color vision palette" : "Paleta para daltonismo"}
+        <label className="block">{en ? "Color vision filter" : "Filtro para daltonismo"}
           <select className={field} value={preferences.palette} onChange={(event) =>
             update({ ...preferences, palette: event.target.value as Preferences["palette"] })}>
-            {palettes.map((palette, index) => <option key={palette} value={palette}>{names[index]}</option>)}
+            {Object.entries(paletteNames).map(([palette, names]) => <option key={palette} value={palette}>{names[en ? 1 : 0]}</option>)}
           </select>
         </label>
         <label className="block">{en ? "Contrast level" : "Nivel de contraste"}

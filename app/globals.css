@@ -45,39 +45,19 @@
   --glass-highlight: rgba(124, 92, 255, 0.25);
 }
 
-html[data-portfolio-palette="red-green"] {
-  --accent: #005486;
-  --accent-strong: #003e66;
-  --accent-contrast: #7a3800;
-  --glass-highlight: rgb(0 84 134 / 24%);
-}
+html[data-portfolio-palette="protanomaly"] { --portfolio-color-filter: url("#portfolio-protanomaly"); }
+html[data-portfolio-palette="protanopia"] { --portfolio-color-filter: url("#portfolio-protanopia"); }
+html[data-portfolio-palette="deuteranomaly"] { --portfolio-color-filter: url("#portfolio-deuteranomaly"); }
+html[data-portfolio-palette="deuteranopia"] { --portfolio-color-filter: url("#portfolio-deuteranopia"); }
+html[data-portfolio-palette="tritanomaly"] { --portfolio-color-filter: url("#portfolio-tritanomaly"); }
+html[data-portfolio-palette="tritanopia"] { --portfolio-color-filter: url("#portfolio-tritanopia"); }
+html[data-portfolio-palette="achromatopsia"] { --portfolio-color-filter: grayscale(1); }
 
-html[data-theme="neon"][data-portfolio-palette="red-green"] {
-  --accent: #90d4ff;
-  --accent-strong: #bce5ff;
-  --accent-contrast: #ffc48a;
-  --glass-highlight: rgb(144 212 255 / 26%);
-}
-
-html[data-portfolio-palette="blue-yellow"] {
-  --accent: #8b2450;
-  --accent-strong: #67143a;
-  --accent-contrast: #14392d;
-  --glass-highlight: rgb(139 36 80 / 24%);
-}
-
-html[data-theme="neon"][data-portfolio-palette="blue-yellow"] {
-  --accent: #ffaacf;
-  --accent-strong: #ffd2e7;
-  --accent-contrast: #a4e3c8;
-  --glass-highlight: rgb(255 170 207 / 26%);
-}
-
-html[data-portfolio-palette="neutral"] {
-  --accent: var(--ink);
-  --accent-strong: var(--ink);
-  --accent-contrast: var(--ink);
-  --glass-highlight: rgb(128 128 128 / 28%);
+/* The root keeps fixed navigation tied to the viewport. Top-layer
+   dialogs and fullscreen embeds are painted separately from the root. */
+html[data-portfolio-palette],
+html[data-portfolio-palette] :is(dialog:modal, iframe:fullscreen, video:fullscreen) {
+  filter: var(--portfolio-color-filter, none);
 }
 
 html[data-portfolio-contrast="strong"] {

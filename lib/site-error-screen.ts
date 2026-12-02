@@ -1,8 +1,9 @@
 import { getMaintenanceCopy, getNotFoundCopy, notFoundImageFormats, readNotFoundImageLayout, type NotFoundCopySettings } from "@/lib/not-found-design";
+import { footerCopyright, footerSocials, type FooterSocialSettings } from "@/lib/footer-socials";
+import { getDictionary } from "@/lib/i18n/dictionaries";
 
-type Settings = NotFoundCopySettings & {
-  footerInstagramUrl?: string | null; footerTiktokUrl?: string | null;
-  footerLinkedinUrl?: string | null; footerYoutubeUrl?: string | null;
+type Settings = NotFoundCopySettings & FooterSocialSettings & {
+  aboutEnabled?: boolean;
   notFoundImageUrl?: string | null; notFoundImageLayout?: unknown;
   maintenanceTitle?: string | null; maintenanceTitleEn?: string | null;
   maintenanceMessage?: string | null; maintenanceMessageEn?: string | null;
@@ -46,25 +47,28 @@ export function siteErrorResponse(settings: Settings | null, locale: "es" | "en"
     "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' https:; base-uri 'none'; frame-ancestors 'none'",
   };
   if (maintenance) headers["Retry-After"] = "300";
-  const socials = [
-    ["Instagram", settings?.footerInstagramUrl], ["TikTok", settings?.footerTiktokUrl],
-    ["LinkedIn", settings?.footerLinkedinUrl], ["YouTube", settings?.footerYoutubeUrl],
-  ].flatMap(([label, url]) => {
-    const href = url && /^https:/i.test(url) ? imageSource(url) : null;
-    return href ? [`<a href="${escape(href)}" target="_blank" rel="noopener noreferrer">${label}</a>`] : [];
-  });
+  const socials = footerSocials(settings);
+  const { nav } = getDictionary(locale);
   const body = `<!doctype html><html lang="${locale}" data-theme="${theme}"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>${escape(title)} · DJEZSHADOW</title>
     <style>
       *{box-sizing:border-box}
-      :root{--bg:#e9e4dc;--ink:#17140f;--accent:#80581e;--border:#17140f30}
-      html[data-theme=oscuro]{color-scheme:dark;--bg:#101012;--ink:#f1ece4;--accent:#d5a75d;--border:#f1ece438}
-      @media(prefers-color-scheme:dark){html[data-theme=auto]{color-scheme:dark;--bg:#101012;--ink:#f1ece4;--accent:#d5a75d;--border:#f1ece438}}
+      :root{--bg:#e9e4dc;--ink:#17140f;--accent:#80581e;--border:#17140f30;--footer-ink:#4a453c;--footer-border:rgba(23,20,15,.10)}
+      html[data-theme=oscuro]{color-scheme:dark;--bg:#07070a;--ink:#f3f1ff;--accent:#9a80ff;--border:#f1ece438;--footer-ink:#a9a6c2;--footer-border:rgba(255,255,255,.08)}
+      @media(prefers-color-scheme:dark){html[data-theme=auto]{color-scheme:dark;--bg:#07070a;--ink:#f3f1ff;--accent:#9a80ff;--border:#f1ece438;--footer-ink:#a9a6c2;--footer-border:rgba(255,255,255,.08)}}
       body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
       body{display:flex;flex-direction:column;min-height:100svh}
-      footer{border-top:1px solid var(--border);padding:1rem 1.5rem;text-align:center;font-size:.8rem}
-      footer nav{flex-wrap:wrap}
+      footer{border-top:1px solid var(--footer-border);padding:2.5rem 0;color:var(--footer-ink)}
+      .footer-row{max-width:72rem;margin-inline:auto;display:flex;flex-direction:column;align-items:center;gap:1rem;padding-inline:1.5rem}
+      .footer-links,.footer-socials{display:flex;flex-wrap:wrap;justify-content:center;align-items:center}
+      .footer-links{gap:1rem;font:12px/1.4 ui-monospace,monospace}
+      .footer-socials{gap:.75rem}
+      .footer-links a,.footer-socials a{margin:0;padding:0;color:inherit;border:0}
+      .footer-socials a{display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--footer-border);border-radius:50%}
+      footer a:hover{color:var(--accent)}
+      footer p{margin:0;text-align:center;font:10px/1.4 ui-monospace,monospace}
+      @media(min-width:640px){.footer-row{flex-direction:row;justify-content:space-between}}
       main{display:grid;flex:1;place-items:center;padding:2rem 1.5rem;text-align:center}
       article{width:100%;max-width:42rem;overflow-wrap:anywhere}
       .mark{font:12px monospace;letter-spacing:.1em;color:var(--accent)}
@@ -89,6 +93,15 @@ export function siteErrorResponse(settings: Settings | null, locale: "es" | "en"
       <a class="set-dark" href="/${locale}?tema=oscuro">${en ? "Dark mode" : "Nocturno"}</a>
       <a class="set-light" href="/${locale}?tema=claro">${en ? "Light mode" : "Claro"}</a>
       </nav>` : `<a href="/${locale}">${en ? "Back home" : "Volver al inicio"}</a>`}
-    </article></main><footer>${socials.length ? `<nav aria-label="${en ? "Social media" : "Redes sociales"}">${socials.join("")}</nav>` : ""}<p>© ${new Date().getFullYear()} DJEZSHADOW®</p></footer></body></html>`;
+    </article></main>
+    <footer><div class="footer-row">
+      <nav class="footer-links" aria-label="${en ? "Footer links" : "Enlaces del pie"}">
+        ${settings?.aboutEnabled ? `<a href="/${locale}/sobre-mi">${escape(nav.about)}</a>` : ""}
+        <a href="/${locale}/contacto">${escape(nav.contact)}</a>
+      </nav>
+      ${socials.length ? `<nav class="footer-socials" aria-label="${en ? "Social media" : "Redes sociales"}">${socials.map(({ label, url, icon }) =>
+        `<a href="${escape(url)}" target="_blank" rel="noopener noreferrer" aria-label="${label}">${icon}</a>`).join("")}</nav>` : ""}
+      <p>${escape(footerCopyright(locale))}</p>
+    </div></footer></body></html>`;
   return new Response(head ? null : body, { status, headers });
 }

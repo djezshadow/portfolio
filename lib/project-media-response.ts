@@ -35,10 +35,16 @@ export async function projectMediaResponse(req: NextRequest, id: string, moderat
 
   const media = await prisma.media.findUnique({
     where: { id, ...(moderatorPreview ? moderatablePhoto() : {}) },
-    include: { group: { select: { visibility: true } }, project: { select: {
-      publishedAt: true, isComingSoon: true,
-      categories: { select: { category: { select: { isComingSoon: true } } } },
-    } } },
+    select: {
+      type: true, url: true, bakedFullUrl: true, moderationHiddenAt: true, videoVisibility: true,
+      watermarkEnabled: true, watermarkOpacityOverride: true, watermarkPositionOverride: true,
+      watermarkX: true, watermarkY: true,
+      group: { select: { visibility: true } },
+      project: { select: {
+        publishedAt: true, isComingSoon: true,
+        categories: { select: { category: { select: { isComingSoon: true } } } },
+      } },
+    },
   });
   if (!media || media.type !== "image" || !media.url) {
     return new Response("Not found", { status: 404 });

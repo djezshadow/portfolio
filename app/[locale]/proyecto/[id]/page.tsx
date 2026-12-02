@@ -11,7 +11,7 @@ import { formatDateRange } from "@/lib/date-range";
 import { formatWorkDate } from "@/lib/work-date";
 import { loc, locOrNull } from "@/lib/i18n/content";
 import { prisma } from "@/lib/prisma";
-import { projectPoster, publicProjectWhere } from "@/lib/public-projects";
+import { projectCoverSelect, projectPoster, publicProjectWhere } from "@/lib/public-projects";
 import { isPublicAdmin } from "@/lib/public-admin";
 import { ProjectQuickEdit } from "@/components/project-quick-edit";
 import { protectedCover } from "@/lib/protected-cover";
@@ -27,7 +27,16 @@ const findProject = cache((id: string) => prisma.project.findFirst({
   include: {
     collaborator: { select: { id: true, name: true, portfolioVisibility: true } },
     categories: { where: { category: { isComingSoon: false } }, include: { category: true } },
-    media: { orderBy: [{ order: "asc" }, { id: "asc" }] },
+    media: {
+      orderBy: [{ order: "asc" }, { id: "asc" }],
+      select: {
+        ...projectCoverSelect,
+        url: true, groupId: true, isThumbnail: true, bakedThumbUrl: true, bakedFullUrl: true,
+        altText: true, altTextEn: true, photoTitle: true, photoTitleEn: true,
+        videoVertical: true, videoTitle: true, videoTitleEn: true, workDate: true,
+        exifCamera: true, exifAperture: true, exifShutterSpeed: true, exifIso: true, exifFps: true,
+      },
+    },
     mediaGroups: { orderBy: { order: "asc" } },
   },
 }));

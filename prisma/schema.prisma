@@ -349,6 +349,8 @@ model Media {
   /// pedido: "poder añadirles la descripción de accesibilidad a cada
   /// foto". Si queda vacía, se usa un alt genérico con el título del
   /// proyecto (nunca queda alt="" en las fotos de proyectos).
+  photoTitle String?
+  photoTitleEn String?
   altText   String?
   altTextEn String?
 

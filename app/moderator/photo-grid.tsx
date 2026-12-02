@@ -1,12 +1,14 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { VideoEmbed } from "@/components/video-embed";
 import { getVideoThumbnail } from "@/lib/video-url";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { setPhotoHidden } from "./actions";
+import { useWatermarkPreviewCache, watermarkNeighbors } from "@/components/admin/watermark-preview-cache";
 
 type Photo = { id: string; label: string; hidden: boolean; canUndo: boolean; videoProvider: "youtube" | "vimeo" | null; videoId: string | null; vertical: boolean | null };
+const largePhoto = ({ id }: Photo) => `/moderator/foto/${id}?size=large`;
 
 function PhotoVisibility({ photo, projectId, video }: { photo: Photo; projectId: string; video: boolean }) {
   return <form action={setPhotoHidden.bind(null, projectId, photo.id, !photo.hidden, video)}
@@ -23,6 +25,19 @@ export function ModeratorPhotoGrid({ photos, projectId, offset, total, video }: 
   const [index, setIndex] = useState<number | null>(null);
   const [failedId, setFailedId] = useState<string | null>(null);
   const active = index === null ? null : photos[index];
+  const source = !video && active ? largePhoto(active) : undefined;
+  const cache = useWatermarkPreviewCache(source, source && index !== null ? watermarkNeighbors(photos, index).map(largePhoto) : []);
+  const [preview, setPreview] = useState<{ source: string; url: string } | null>(null);
+  useEffect(() => {
+    if (!source) return;
+    let canceled = false;
+    cache.load(source).then((url) => {
+      if (!canceled) setPreview({ source, url });
+    }, () => {
+      if (!canceled) setFailedId(active?.id ?? null);
+    });
+    return () => { canceled = true; };
+  }, [source, cache, active?.id]);
   const buttonClass = "min-h-11 rounded-full border border-white/25 px-3 text-sm disabled:opacity-40";
 
   useLayoutEffect(() => {
@@ -51,7 +66,7 @@ export function ModeratorPhotoGrid({ photos, projectId, offset, total, video }: 
         <div className="p-2 sm:p-3"><PhotoVisibility photo={photo} projectId={projectId} video={video} /></div>
       </li>; })}
     </ul>
-    <dialog ref={dialog} aria-label={video ? "Visor de videos" : "Visor de fotos"} onClose={() => setIndex(null)}
+    <dialog ref={dialog} aria-label={video ? "Visor de videos" : "Visor de fotos"} onClose={() => { setIndex(null); setPreview(null); }}
       className="fixed inset-0 m-auto h-[95dvh] max-h-none w-[min(96vw,76rem)] max-w-none overflow-hidden rounded-2xl border border-white/20 bg-neutral-950 text-white backdrop:bg-black/75"
       onKeyDown={(event) => {
         if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
@@ -67,8 +82,8 @@ export function ModeratorPhotoGrid({ photos, projectId, offset, total, video }: 
           {video ? (active.videoProvider && active.videoId ? <div className="flex h-full w-full items-center justify-center [container-type:size]">
             <VideoEmbed key={active.id} provider={active.videoProvider} videoId={active.videoId} vertical={active.vertical} fitViewer />
           </div> : <p>Video no disponible.</p>) : failedId === active.id ? <p role="alert" className="px-4 text-center">No se pudo cargar esta foto.</p> :
-            <img key={active.id} src={`/moderator/foto/${active.id}?size=large`} alt={active.label}
-              onError={() => setFailedId(active.id)} className="absolute inset-0 h-full w-full object-contain" />}
+            preview?.source === source && preview ? <img key={active.id} src={preview.url} alt={active.label}
+              onError={() => setFailedId(active.id)} className="absolute inset-0 h-full w-full object-contain" /> : <p role="status">Cargando foto…</p>}
         </div>
         <footer className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
           <div className="flex gap-2">

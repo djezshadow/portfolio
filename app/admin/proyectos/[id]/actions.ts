@@ -435,6 +435,19 @@ export async function updateMediaExif(mediaId: string, formData: FormData) {
   revalidatePath("/", "layout");
 }
 
+export async function updateMediaTitle(id: string, formData: FormData) {
+  await assertAdmin();
+  const item = await prisma.media.findUnique({ where: { id }, select: { type: true, projectId: true } });
+  if (!item) throw new Error("El archivo ya no está disponible.");
+  const title = String(formData.get("title") ?? "").trim().slice(0, 120) || null;
+  const titleEn = String(formData.get("titleEn") ?? "").trim().slice(0, 120) || null;
+  await prisma.media.update({ where: { id }, data: item.type === "video"
+    ? { videoTitle: title, videoTitleEn: titleEn }
+    : { photoTitle: title, photoTitleEn: titleEn } });
+  revalidatePath(`/admin/proyectos/${item.projectId}`);
+  revalidatePath("/", "layout");
+}
+
 export async function updateMediaAlt(mediaId: string, formData: FormData) {
   await assertAdmin();
 

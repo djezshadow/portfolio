@@ -6,6 +6,7 @@ import { getVideoThumbnail } from "@/lib/video-url";
 import { ProjectLightbox } from "./project-lightbox";
 import { VideoEmbed } from "./video-embed";
 import { ProtectedCover } from "./protected-cover";
+import { MediaTitleEdit } from "./media-title-edit";
 import { ProjectVideoSpotlightEdit } from "./project-video-spotlight-edit";
 import { LockedProjectVideo } from "./locked-project-video";
 
@@ -80,7 +81,10 @@ export function ProjectMedia({ project, en, directMediaId, directGroupId, spotli
             </div>
             <div className="min-w-0 flex-1 space-y-2">
               {item.workDate && <time className="font-mono text-xs text-[var(--ink-muted)]" dateTime={dateKey(item.workDate)}>{new Intl.DateTimeFormat(en ? "en-US" : "es-AR", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(dateKey(item.workDate) + "T00:00:00Z"))}</time>}
-              <p className="break-words">{[item.groupId && groupNames.get(item.groupId), (en ? item.videoTitleEn || item.videoTitle : item.videoTitle) || `Video ${index + 1}`].filter(Boolean).join(" · ")}</p>
+              <div className="flex flex-wrap items-center gap-x-2">
+                <p className="break-words">{[item.groupId && groupNames.get(item.groupId), (en ? item.videoTitleEn || item.videoTitle : item.videoTitle) || `Video ${index + 1}`].filter(Boolean).join(" · ")}</p>
+                {project.editHref && <MediaTitleEdit id={item.id} type="video" title={item.videoTitle} titleEn={item.videoTitleEn} />}
+              </div>
               {locked ? <span className="inline-flex min-h-11 items-center text-sm text-[var(--ink-muted)]">{en ? "Coming soon" : "Próximamente"}</span> : <button type="button" className="glass min-h-11 rounded-full px-4 text-sm" onClick={() => {
                 setSelectedVideoId(item.id);
                 setSelectedGroupId(undefined);

@@ -6,6 +6,7 @@ import Image from "next/image";
 import { VideoEmbed } from "./video-embed";
 import { LockedProjectVideo } from "./locked-project-video";
 import { AdminEditLink } from "./admin-edit-link";
+import { MediaTitleEdit } from "./media-title-edit";
 import { LightboxPhotoActions } from "./admin/lightbox-photo-actions";
 import { formatWorkDate } from "@/lib/work-date";
 import { getVideoThumbnail } from "@/lib/video-url";
@@ -43,6 +44,10 @@ type MediaItem = {
   /// que es quien sabe el locale) — pedido: "descripción de
   /// accesibilidad a cada foto".
   alt?: string;
+  photoTitle?: string | null;
+  photoTitleEn?: string | null;
+  videoTitle?: string | null;
+  videoTitleEn?: string | null;
 };
 
 type MediaGroupInfo = { id: string; name: string; coverToken?: string | null; workDate?: string; editHref?: string; locked?: boolean };
@@ -236,6 +241,7 @@ export function ProjectLightbox({
   useEffect(() => {
     if (!isPresent) return;
     function onKey(e: KeyboardEvent) {
+      if (e.target instanceof Element && e.target.closest("dialog[open]")) return;
       if (e.key === "Escape") {
         e.preventDefault();
         closeStep();
@@ -262,16 +268,20 @@ export function ProjectLightbox({
   }, [isPresent, index, media.length, groups.length, onClose, showingPicker, zoomed]);
 
   useEffect(() => {
-    if (touchSwipe || showingPicker || media.length < 2) return;
-    const indexes = new Set([(index + 1) % media.length, (index - 1 + media.length) % media.length]);
+    if (showingPicker || media.length < 2) return;
+    const indexes = new Set<number>();
+    for (let distance = 1; distance <= Math.min(5, media.length - 1); distance++) {
+      indexes.add((index + distance) % media.length);
+      indexes.add((index - distance + media.length) % media.length);
+    }
     for (const nearby of indexes) {
       const item = media[nearby];
-      if (item?.type !== "image") continue;
+      if (item?.type !== "image" || item.videoVisibility === "locked") continue;
       const image = new window.Image();
       image.fetchPriority = "low";
       image.src = item.bakedFullUrl || `/api/media/${item.id}?w=${LIGHTBOX_WIDTH}`;
     }
-  }, [media, index, showingPicker, touchSwipe]);
+  }, [media, index, showingPicker]);
 
   useEffect(() => {
     if (!zoomed && !showingPicker) {
@@ -359,6 +369,9 @@ export function ProjectLightbox({
                 if (media.length === 1) setZoomed(false);
               }} />
             )}
+            {!zoomed && !showingPicker && current && project.editHref && <MediaTitleEdit key={`title-${current.id}`} id={current.id}
+              type={current.type} title={current.type === "image" ? current.photoTitle : current.videoTitle}
+              titleEn={current.type === "image" ? current.photoTitleEn : current.videoTitleEn} />}
             <button
               ref={closeRef}
               onClick={closeStep}
@@ -564,6 +577,8 @@ export function ProjectLightbox({
                 <h2 className="font-display text-xl">{project.title}</h2>
                 {!showingPicker && project.editHref && <AdminEditLink href={project.editHref} label="Editar proyecto" inline />}
               </div>
+              {!showingPicker && current?.type === "image" && (en ? current.photoTitleEn || current.photoTitle : current.photoTitle) &&
+                <p className="break-words text-sm">{en ? current.photoTitleEn || current.photoTitle : current.photoTitle}</p>}
               {activeAlbum && <div className="flex flex-wrap items-center gap-2 text-sm">
                 {activeAlbum.name !== project.title && <span>{activeAlbum.name}</span>}
                 {activeAlbum.workDate && <time dateTime={activeAlbum.workDate} className="font-mono text-xs text-[var(--ink-muted)]">

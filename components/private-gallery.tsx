@@ -30,7 +30,7 @@ export function PrivateGallery({ photos: allPhotos, groups, en, token }: Private
   useEffect(() => {
     if (!active) return;
     const neighbors: string[] = [];
-    for (let distance = 1; distance <= Math.floor(photos.length / 2); distance++) {
+    for (let distance = 1; distance <= Math.min(5, Math.floor(photos.length / 2)); distance++) {
       neighbors.push(photos[(index + distance) % photos.length].id);
       const previous = photos[(index + photos.length - distance) % photos.length].id;
       if (previous !== neighbors.at(-1)) neighbors.push(previous);

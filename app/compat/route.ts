@@ -17,6 +17,7 @@ a{color:#d3c3ff}a:focus{outline:3px solid #f2d6ff;outline-offset:3px}
 .card{display:inline-block;vertical-align:top;width:30%;margin:8px 1% 12px 0;border:1px solid #4e3d6a;border-radius:12px;overflow:hidden;background:#211a32;background:linear-gradient(#34254f,#211a32)}
 .card a{display:block;color:#fff;text-decoration:none}.card strong{display:block;padding:13px;background:#31234d}
 .card img{display:block;width:100%;height:auto;border:0;background:#181522}.entrance .card{width:46%}
+.entrance-cover{display:block;height:0;padding-top:65%;background-color:#181522;background-position:center center;background-repeat:no-repeat;background-size:cover}
 .note{color:#cbc2dc}.description{white-space:pre-wrap}
 @media(max-width:640px){h1{font-size:30px}.card{width:46%}}
 @media(max-width:390px){.card,.entrance .card{width:98%}}
@@ -32,8 +33,11 @@ function link(href: string, label: string, className = "") {
   return `<a href="${escape(href)}" class="${className}">${escape(label)}</a>`;
 }
 
-function card(href: string, label: string, image?: string) {
-  return `<div class="card"><a href="${escape(href)}">${image ? `<img src="${escape(image)}" alt="">` : ""}<strong>${escape(label)}</strong></a></div>`;
+function card(href: string, label: string, image?: string, entrance = false) {
+  const cover = entrance
+    ? `<span class="entrance-cover" aria-hidden="true"${image ? ` style="background-image:url('${escape(image)}')"` : ""}></span>`
+    : image ? `<img src="${escape(image)}" alt="">` : "";
+  return `<div class="card"><a href="${escape(href)}">${cover}<strong>${escape(label)}</strong></a></div>`;
 }
 
 function photoUrl(id: string, width = 560) {
@@ -156,7 +160,7 @@ export async function GET(request: Request) {
         body = `<div class="entrance">${(["fotos", "videos"] as const).map((kind, index) => {
           const cover = covers[index];
           return card(href({ recorrido: kind }), titles[kind], cover?.type === "image" ? photoUrl(cover.id) :
-            videoImage(cover?.videoProvider ?? null, cover?.videoId ?? null));
+            videoImage(cover?.videoProvider ?? null, cover?.videoId ?? null), true);
         }).join("")}</div>`;
       }
     }

@@ -40,6 +40,8 @@ export async function saveEntrance(data: FormData) {
     style: choice("style", ["glass", "cinema", "minimal"], "glass"),
     privatePosition: choice("privatePosition", ["top", "bottom", "left", "right"], "bottom"),
     showPrivate: data.has("showPrivate"),
+    photoCategoryPageEnabled: data.has("photoCategoryPageEnabled"),
+    videoCategoryPageEnabled: data.has("videoCategoryPageEnabled"),
     showPhotoCatalog: data.has("showPhotoCatalog"),
     showVideoCatalog: data.has("showVideoCatalog"),
   };

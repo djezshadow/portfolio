@@ -38,7 +38,7 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
     <h1 className="font-display text-4xl">Fotos y Videos</h1>
     <form key={JSON.stringify([settings?.splitPortfolioEnabled, settings?.photoEntranceCategory, settings?.videoEntranceCategory,
       design.photoCover, design.videoCover, design.layout, design.size, design.style, design.privatePosition,
-      design.showPrivate, design.showPhotoCatalog, design.showVideoCatalog])}
+      design.showPrivate, design.showPhotoCatalog, design.showVideoCatalog, design.photoCategoryPageEnabled, design.videoCategoryPageEnabled])}
       action={saveEntrance} className="glass space-y-4 rounded-2xl p-5">
       <label className="flex items-center gap-2">
         <input type="checkbox" name="enabled" defaultChecked={settings?.splitPortfolioEnabled} /> Activar selector en Inicio
@@ -67,6 +67,12 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
       <label className="flex gap-2"><input type="checkbox" name="showPrivate" defaultChecked={design.showPrivate === true} /> Mostrar acceso a Privado en el selector</label>
       <label className="flex gap-2"><input type="checkbox" name="showPhotoCatalog" defaultChecked={design.showPhotoCatalog !== false} /> Mostrar Álbumes en el menú de Fotos</label>
       <label className="flex gap-2"><input type="checkbox" name="showVideoCatalog" defaultChecked={design.showVideoCatalog !== false} /> Mostrar Trabajos realizados en el menú de Videos</label>
+      <fieldset className="space-y-2">
+        <legend className="font-medium">Páginas de categoría</legend>
+        <label className="flex gap-2"><input type="checkbox" name="photoCategoryPageEnabled" defaultChecked={design.photoCategoryPageEnabled !== false} /> Habilitar página de categoría Fotos</label>
+        <label className="flex gap-2"><input type="checkbox" name="videoCategoryPageEnabled" defaultChecked={design.videoCategoryPageEnabled !== false} /> Habilitar página de categoría Videos</label>
+        <p className="text-sm text-[var(--ink-muted)]">Si desactivás una, los enlaces y el botón Volver llevan al catálogo del recorrido o a su Inicio.</p>
+      </fieldset>
       <SubmitButton>Guardar entrada</SubmitButton>
     </form>
     <section id="carrusel" className="scroll-mt-28 space-y-3">

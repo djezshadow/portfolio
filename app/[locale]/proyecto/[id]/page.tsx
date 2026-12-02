@@ -1,6 +1,6 @@
 import { isCollaboratorVisible } from "@/lib/collaborator-visibility";
-import { trackCategoryId } from "@/lib/portfolio-categories";
-import { portfolioTrack, portfolioMediaType } from "@/lib/portfolio-track";
+import { getTrackCategories } from "@/lib/portfolio-categories";
+import { portfolioTrack, portfolioMediaType, trackCategoryPageEnabled, trackCategoryFallback } from "@/lib/portfolio-track";
 import type { Metadata } from "next";
 import Link from "@/components/portfolio-link";
 import { BackLink } from "@/components/back-link";
@@ -51,7 +51,11 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
   if (!project) notFound();
   const track = portfolioTrack(recorrido);
   const collaborator = isCollaboratorVisible(project.collaborator, track) ? project.collaborator : null;
-  const categoryId = track ? await trackCategoryId(track) : undefined;
+  const [roots, settings] = await Promise.all([
+    getTrackCategories(),
+    prisma.siteSettings.findUnique({ where: { id: "default" }, select: { portfolioEntranceDesign: true } }),
+  ]);
+  const categoryId = track ? roots[track]?.id : undefined;
   if (track && !project.categories.some(({ category }) => category.id === categoryId)) notFound();
   const visibleMedia = publicProjectMedia(project.media, project.mediaGroups).filter((item) => !track || item.type === portfolioMediaType(track));
   const requestedGroup = project.mediaGroups.find((group) => group.id === album);
@@ -67,6 +71,14 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
   const description = locOrNull(project.description, project.descriptionEn, locale);
   const behindScenes = locOrNull(project.behindScenes, project.behindScenesEn, locale);
   const category = track ? project.categories.find(({ category }) => category.id === categoryId)?.category : project.categories[0]?.category;
+  const categoryTrack = track ?? (category && (["fotos", "videos"] as const).find((key) => roots[key]?.id === category.id));
+  const design = settings?.portfolioEntranceDesign;
+  const fallback = categoryTrack && !trackCategoryPageEnabled(design, categoryTrack)
+    ? trackCategoryFallback(locale, categoryTrack, design) : undefined;
+  const backHref = fallback?.href ?? (category ? `/${locale}/categoria/${category.slug}` : `/${locale}`);
+  const backLabel = fallback?.catalog
+    ? categoryTrack === "fotos" ? (en ? "Albums" : "Álbumes") : (en ? "Completed work" : "Trabajos realizados")
+    : !fallback && category ? loc(category.name, category.nameEn, locale) : (en ? "Home" : "Inicio");
   const poster = projectPoster([...visibleMedia].sort((a, b) => Number(b.isThumbnail) - Number(a.isThumbnail)), "feature");
   const cover = await protectedCover(poster, `project:${id}`);
   const groups = await Promise.all(project.mediaGroups.filter((group) => group.visibility !== "hidden" && (!track || track === "fotos" && group.visibility === "locked" || visibleMedia.some((item) => item.groupId === group.id))).map(async (group) => ({
@@ -86,9 +98,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
     behindScenes: project.behindScenes, behindScenesEn: project.behindScenesEn,
   };
   return <article className="portfolio-page mx-auto max-w-6xl space-y-8 px-6 py-10 sm:space-y-12">
-    <BackLink href={category ? `/${locale}/categoria/${category.slug}` : `/${locale}`}>
-      {category ? loc(category.name, category.nameEn, locale) : (en ? "Home" : "Inicio")}
-    </BackLink>
+    <BackLink href={backHref}>{backLabel}</BackLink>
     <header className="grid items-center gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
       {cover && <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-neutral-900">
         <ProtectedCover token={cover} eager className="absolute inset-0 h-full w-full object-cover" />

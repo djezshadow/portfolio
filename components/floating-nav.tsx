@@ -1,3 +1,4 @@
+import { trackCategoryPageEnabled } from "@/lib/portfolio-track";
 import { getTrackCategories } from "@/lib/portfolio-categories";
 import { TrackChoice } from "@/components/track-choice";
 import { Suspense } from "react";
@@ -143,7 +144,7 @@ export async function FloatingNav({ locale, admin = false }: { locale: Locale; a
     { key: "home", href: `/${locale}`, label: labelFor("home", locale === "en" ? "Home" : "Inicio") },
     ...catalogLinks,
     { key: "privado", href: `/${locale}/privado`, label: labelFor("privado", locale === "en" ? "Private" : "Privado") },
-    ...categories.map((c) => ({
+    ...categories.filter((c) => tracksFor([c.slug]).every((track) => trackCategoryPageEnabled(design, track))).map((c) => ({
       key: `category:${c.slug}`,
       tracks: tracksFor([c.slug]),
       href: `/${locale}/categoria/${c.slug}`,

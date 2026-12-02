@@ -1,13 +1,13 @@
 import { isCollaboratorVisible } from "@/lib/collaborator-visibility";
-import { trackCategoryId } from "@/lib/portfolio-categories";
-import { portfolioTrack, portfolioMediaType } from "@/lib/portfolio-track";
+import { getTrackCategories } from "@/lib/portfolio-categories";
+import { portfolioTrack, portfolioMediaType, trackCategoryPageEnabled, trackCategoryFallback } from "@/lib/portfolio-track";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import { CategoryView } from "@/components/category-view";
 import { ComingSoon } from "@/components/coming-soon";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { verifySessionToken, SESSION_COOKIE_NAME } from "@/lib/auth";
 import { getDictionary, type Locale } from "@/lib/i18n/dictionaries";
 import { loc, locOrNull } from "@/lib/i18n/content";
@@ -83,6 +83,16 @@ export default async function CategoryPage({
   const dict = getDictionary(locale);
 
   const track = portfolioTrack((await searchParams).recorrido);
+  const [roots, settings] = await Promise.all([
+    getTrackCategories(),
+    prisma.siteSettings.findUnique({ where: { id: "default" }, select: { portfolioEntranceDesign: true } }),
+  ]);
+  if (track && roots[track]?.slug !== slug) notFound();
+  const categoryTrack = track ?? (["fotos", "videos"] as const).find((key) => roots[key]?.slug === slug);
+  const design = settings?.portfolioEntranceDesign;
+  if (categoryTrack && !trackCategoryPageEnabled(design, categoryTrack)) {
+    redirect(trackCategoryFallback(locale, categoryTrack, design).href);
+  }
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   const isAdmin = token ? await verifySessionToken(token) : false;
@@ -109,7 +119,7 @@ export default async function CategoryPage({
     },
   });
 
-  if (!category || track && category.id !== await trackCategoryId(track)) notFound();
+  if (!category) notFound();
 
   // Item #47: categoría "incógnita" — muestra un coming soon con pistas en vez
   // de los proyectos, salvo que seas vos mismo logueado como admin (preview).

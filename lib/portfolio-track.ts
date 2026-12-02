@@ -23,3 +23,15 @@ export function portfolioHref(href: string, track?: PortfolioTrack) {
   if (!url.searchParams.has("recorrido")) url.searchParams.set("recorrido", track);
   return url.pathname + url.search + url.hash;
 }
+
+export function trackCategoryPageEnabled(design: unknown, track: PortfolioTrack) {
+  const key = track === "fotos" ? "photoCategoryPageEnabled" : "videoCategoryPageEnabled";
+  return !design || typeof design !== "object" || !Object.hasOwn(design, key)
+    || (design as Record<string, unknown>)[key] !== false;
+}
+
+export function trackCategoryFallback(locale: string, track: PortfolioTrack, design: unknown) {
+  const key = track === "fotos" ? "showPhotoCatalog" : "showVideoCatalog";
+  const catalog = !design || typeof design !== "object" || (design as Record<string, unknown>)[key] !== false;
+  return { href: portfolioHref(`/${locale}${catalog ? "/catalogo" : ""}`, track), catalog };
+}

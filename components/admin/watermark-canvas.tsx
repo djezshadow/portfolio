@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { WatermarkPoint } from "@/lib/watermark-point";
-import type { WatermarkPreviewCache } from "./watermark-preview-cache";
+import { WatermarkPreviewCache } from "./watermark-preview-cache";
 
 export function WatermarkCanvas({ src, point, marker, disabled, onChange, cache }: {
   src: string; point: WatermarkPoint; marker?: WatermarkPoint | null; disabled?: boolean;
@@ -12,19 +12,22 @@ export function WatermarkCanvas({ src, point, marker, disabled, onChange, cache 
   const [retry, setRetry] = useState<{ src: string; attempt: number }>();
   const attempt = retry?.src === src ? retry.attempt : 0;
   const key = `${src}:${attempt}`;
-  const activeCache = attempt === 0 ? cache : undefined;
-  const [preview, setPreview] = useState<{ key: string; url?: string; status: "loading" | "loaded" | "error" }>();
-  const { url: imageSrc, status } = preview?.key === key ? preview : { url: activeCache ? undefined : src, status: "loading" };
+  const [localCache] = useState(() => new WatermarkPreviewCache());
+  const activeCache = (attempt === 0 ? cache : undefined) ?? localCache;
+  const [preview, setPreview] = useState<{ key: string; url?: string; status: "loading" | "loaded" | "error"; message?: string }>();
+  const { url: imageSrc, status, message } = preview?.key === key ? preview : { status: "loading" };
   useEffect(() => {
-    if (!activeCache) return;
     let active = true;
     activeCache.load(src).then((url) => {
       if (active) setPreview({ key, url, status: "loading" });
-    }, () => {
-      if (active) setPreview({ key, url: src, status: "loading" });
+    }, (error: unknown) => {
+      if (active) setPreview({ key, status: "error", message: error instanceof Error ? error.message : undefined });
     });
-    return () => { active = false; };
-  }, [activeCache, key, src]);
+    return () => {
+      active = false;
+      if (activeCache === localCache) localCache.retain([]);
+    };
+  }, [activeCache, localCache, key, src]);
   function move(event: React.PointerEvent<HTMLDivElement>) {
     const box = event.currentTarget.getBoundingClientRect();
     if (!box.width || !box.height) return;
@@ -56,7 +59,7 @@ export function WatermarkCanvas({ src, point, marker, disabled, onChange, cache 
         Cargando vista previa…
       </div>}
       {status === "error" && <div className="text-center text-sm">
-        <p role="alert">No se pudo cargar la vista previa.</p>
+        <p role="alert">{message ?? "No se pudo cargar la vista previa."}</p>
         <button type="button" className="min-h-11 underline" onClick={() => setRetry({ src, attempt: attempt + 1 })}>Reintentar</button>
       </div>}
     </div>

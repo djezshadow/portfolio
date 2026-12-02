@@ -4,7 +4,6 @@ import { unstable_cache } from "next/cache";
 import sharp from "sharp";
 import { prisma } from "@/lib/prisma";
 import { applyWatermark } from "@/lib/watermark";
-import { getSiteSettings } from "@/lib/site-settings";
 import { verifySessionToken, SESSION_COOKIE_NAME } from "@/lib/auth";
 import { isWatermarkPermanent } from "@/lib/watermark-source";
 import { readWatermarkPoint, watermarkPoint } from "@/lib/watermark-point";
@@ -19,10 +18,16 @@ import { isManagedBlob } from "@/lib/managed-blob";
 // notarse en las fotos públicas — a cambio, navegar el sitio es mucho
 // más rápido porque no hace esa consulta por cada imagen.
 const getCachedSiteSettings = unstable_cache(
-  async () => getSiteSettings(),
-  ["media-route-site-settings"],
+  () => prisma.siteSettings.findUnique({ where: { id: "default" }, select: {
+    watermarkOpacity: true, watermarkPosition: true, watermarkScale: true, watermarkUrl: true,
+  } }),
+  ["media-route-watermark-settings"],
   { revalidate: 60 }
 );
+
+function previewError(error: string, status: number) {
+  return Response.json({ error }, { status, headers: { "Cache-Control": "private, no-store" } });
+}
 
 export async function projectMediaResponse(req: NextRequest, id: string, moderatorPreview = false) {
   const wantsOriginal = req.nextUrl.searchParams.get("original") === "1";
@@ -47,7 +52,7 @@ export async function projectMediaResponse(req: NextRequest, id: string, moderat
     },
   });
   if (!media || media.type !== "image" || !media.url) {
-    return new Response("Not found", { status: 404 });
+    return preview ? previewError("photo-unavailable", 404) : new Response("Not found", { status: 404 });
   }
 
   const { project } = media;
@@ -62,13 +67,16 @@ export async function projectMediaResponse(req: NextRequest, id: string, moderat
   if (!moderatorPreview && (wantsOriginal || preview || !isPublic)) {
     const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
     if (!token || !(await verifySessionToken(token))) {
-      return new Response(null, { status: 404, headers: { "Cache-Control": "private, no-store" } });
+      return preview ? previewError("session-required", 403) : new Response(null, { status: 404, headers: { "Cache-Control": "private, no-store" } });
     }
   }
 
-  const sourceRes = await fetch(media.url, moderatorPreview ? { redirect: "error", cache: "no-store" } : undefined);
-  if (!sourceRes.ok) return new Response("Not found", { status: 404 });
-  let sourceBuffer: Buffer = Buffer.from(await sourceRes.arrayBuffer());
+  const sourceRes = await fetch(media.url, preview ? { cache: "no-store", ...(moderatorPreview ? { redirect: "error" } : {}) } : undefined)
+    .catch((error) => { if (!preview) throw error; return null; });
+  if (!sourceRes?.ok) return preview ? previewError("original-unavailable", 502) : new Response("Not found", { status: 404 });
+  const bytes = await sourceRes.arrayBuffer().catch((error) => { if (!preview) throw error; return null; });
+  if (!bytes) return previewError("original-unavailable", 502);
+  let sourceBuffer: Buffer = Buffer.from(bytes);
 
   // La imagen original SIN watermark solo se sirve si sos admin logueado y
   // la pedís explícitamente (?original=1) — nunca se linkea desde el sitio
@@ -86,14 +94,20 @@ export async function projectMediaResponse(req: NextRequest, id: string, moderat
     const resized = sharp(sourceBuffer).rotate().resize({
       width: targetWidth, ...(preview ? { height: targetWidth, fit: "inside" } : {}), withoutEnlargement: true,
     });
-    sourceBuffer = await (preview ? resized.png() : resized).toBuffer();
+    try {
+      sourceBuffer = await (preview ? resized.png() : resized).toBuffer();
+    } catch (error) {
+      if (!preview) throw error;
+      console.error("No se pudo leer la foto original para la vista previa", id, error);
+      return previewError("image-processing", 422);
+    }
   }
 
   let outputBuffer: Buffer = sourceBuffer;
 
   if ((preview ? req.nextUrl.searchParams.get("enabled") !== "0" : media.watermarkEnabled) && !permanent) {
     try {
-      const settings = await getCachedSiteSettings();
+      const settings = await getCachedSiteSettings() ?? { watermarkOpacity: 40, watermarkPosition: "bottom-right", watermarkScale: 9, watermarkUrl: null };
       const params = req.nextUrl.searchParams;
       const previewOpacity = params.get("opacity");
       const opacity = previewOpacity?.trim() && Number.isFinite(Number(previewOpacity))
@@ -121,7 +135,10 @@ export async function projectMediaResponse(req: NextRequest, id: string, moderat
         outputBuffer = await applyWatermark(sourceBuffer, options);
       }
     } catch (err) {
-      if (preview) return new Response(null, { status: 502, headers: { "Cache-Control": "private, no-store" } });
+      if (preview) {
+        console.error("No se pudo renderizar la vista previa de marca de agua", id, err);
+        return previewError("image-processing", 502);
+      }
       console.error("No se pudo aplicar el watermark, se sirve la imagen sin marca:", err);
     }
   }

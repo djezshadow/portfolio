@@ -34,7 +34,19 @@ export class WatermarkPreviewCache {
 
   private async fetch(src: string, signal: AbortSignal) {
     const response = await fetch(src, { signal, cache: "no-store" });
-    if (!response.ok || !response.headers.get("content-type")?.startsWith("image/")) throw new Error("No se pudo cargar la foto.");
+    if (!response.ok || !response.headers.get("content-type")?.startsWith("image/")) {
+      const detail = await response.json().catch(() => null);
+      const messages: Record<string, string> = {
+        "session-required": "Volvé a iniciar sesión para cargar la vista previa.",
+        "original-unavailable": "No se pudo leer la foto original del almacenamiento.",
+        "photo-unavailable": "La foto ya no está disponible para editar.",
+        "image-processing": "El servidor no pudo procesar esta imagen.",
+        maintenance: "El sitio está en mantenimiento.",
+      };
+      const code = detail?.error;
+      throw new Error((typeof code === "string" && Object.hasOwn(messages, code) ? messages[code] : undefined)
+        ?? `No se pudo cargar la vista previa (HTTP ${response.status}).`);
+    }
     const image = await response.blob();
     if (!image.size) throw new Error("La vista previa está vacía.");
     return URL.createObjectURL(image);

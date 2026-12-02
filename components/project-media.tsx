@@ -63,17 +63,17 @@ export function ProjectMedia({ project, en, directMediaId, directGroupId, spotli
         {ordered.map((item, index) => {
           const locked = item.videoVisibility === "locked";
           const thumbnail = !locked && item.videoProvider && item.videoId ? getVideoThumbnail(item.videoProvider, item.videoId) : null;
-          return <li key={item.id} className={`glass rounded-xl p-4 ${locked ? "space-y-2" : "flex items-start gap-3 sm:gap-4"}`}>
-            {!locked && <div aria-hidden="true" className="relative grid aspect-video w-28 shrink-0 place-items-center overflow-hidden rounded-lg bg-black/25 sm:w-36">
-              <svg viewBox="0 0 24 24" fill="currentColor" className="size-5 text-[var(--ink-muted)]"><path d="M8 5v14l11-7z" /></svg>
+          return <li key={item.id} className="glass flex items-start gap-3 rounded-xl p-4 sm:gap-4">
+            <div aria-hidden="true" className={`relative grid aspect-video w-28 shrink-0 place-items-center overflow-hidden rounded-lg sm:w-36 ${locked ? "bg-[radial-gradient(ellipse_at_top,var(--glass-border),transparent)] bg-black/40" : "bg-black/25"}`}>
+              {locked ? <span className="text-xl">🔒</span> : <svg viewBox="0 0 24 24" fill="currentColor" className="size-5 text-[var(--ink-muted)]"><path d="M8 5v14l11-7z" /></svg>}
               {thumbnail && <img src={thumbnail} alt="" loading="lazy" decoding="async"
                 className="absolute inset-0 h-full w-full object-contain"
                 onError={(event) => { event.currentTarget.style.visibility = "hidden"; }} />}
-            </div>}
+            </div>
             <div className="min-w-0 flex-1 space-y-2">
               {item.workDate && <time className="font-mono text-xs text-[var(--ink-muted)]" dateTime={dateKey(item.workDate)}>{new Intl.DateTimeFormat(en ? "en-US" : "es-AR", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(dateKey(item.workDate) + "T00:00:00Z"))}</time>}
               <p className="break-words">{[item.groupId && groupNames.get(item.groupId), (en ? item.videoTitleEn || item.videoTitle : item.videoTitle) || `Video ${index + 1}`].filter(Boolean).join(" · ")}</p>
-              {locked ? <LockedProjectVideo en={en} /> : <button type="button" className="glass min-h-11 rounded-full px-4 text-sm" onClick={() => {
+              {locked ? <span className="inline-flex min-h-11 items-center text-sm text-[var(--ink-muted)]">{en ? "Coming soon" : "Próximamente"}</span> : <button type="button" className="glass min-h-11 rounded-full px-4 text-sm" onClick={() => {
                 setSelectedVideoId(item.id);
                 setSelectedGroupId(undefined);
                 setViewer("direct");

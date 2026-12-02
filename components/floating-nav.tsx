@@ -1,4 +1,5 @@
 import { TrackChoice } from "@/components/track-choice";
+import { Suspense } from "react";
 import { LocaleLink } from "@/components/locale-link";
 import { AdminEditLink } from "./admin-edit-link";
 import { prisma } from "@/lib/prisma";
@@ -173,7 +174,7 @@ export async function FloatingNav({ locale, admin = false }: { locale: Locale; a
 
   return (
     <div data-floating-nav>
-      <TrackChoice locale={locale} />
+      <Suspense fallback={null}><TrackChoice locale={locale} /></Suspense>
       {/* Logo de todas las páginas: en flujo en celular y fijo en escritorio. */}
       {logos.logoFloating && (
         <>

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 
 export function NavigationBadge({ pending = false }: { pending?: boolean }) {
+  const en = /^\/en(?:\/|$)/.test(usePathname() ?? "");
   return <div role="status" aria-live="polite"
     className={`${pending ? "djez-route-pending " : ""}pointer-events-none fixed inset-0 z-[360] grid place-items-center p-4`}>
     <div className="flex min-w-40 flex-col items-center gap-3 rounded-2xl border border-[var(--glass-border)] bg-[var(--bg-elevated)] px-7 py-5 text-[var(--ink)] shadow-2xl">
@@ -11,8 +12,7 @@ export function NavigationBadge({ pending = false }: { pending?: boolean }) {
         <span /><span /><span />
       </div>
       <p className="font-mono text-sm font-medium tracking-wide">
-        <span className="djez-loading-es">Cargando…</span>
-        <span className="djez-loading-en">Loading…</span>
+        {en ? "Loading…" : "Cargando…"}
       </p>
     </div>
   </div>;

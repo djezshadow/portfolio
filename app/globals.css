@@ -136,14 +136,8 @@ body {
   transition: background-color 0.5s ease, color 0.5s ease;
 }
 
-.djez-loading-en,
-html:lang(en) .djez-loading-es,
 body:has([data-route-fallback]) .djez-route-pending {
   display: none;
-}
-
-html:lang(en) .djez-loading-en {
-  display: inline;
 }
 
 .djez-loading-frames > span {

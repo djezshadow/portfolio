@@ -48,6 +48,22 @@ export async function middleware(req: NextRequest) {
 
   if (pathname === "/moderator" || pathname.startsWith("/moderator/")) return NextResponse.next();
 
+  const userAgent = req.headers.get("user-agent") ?? "";
+  const firefox = userAgent.match(/\bFirefox\/(\d+)/i);
+  const oldBrowser = (firefox && Number(firefox[1]) < 128)
+    || /SmartTV|Smart-TV|HbbTV|NetCast|Viera|BRAVIA|Tizen|webOS|TV Safari|MSIE|Trident/i.test(userAgent);
+  const legacyPath = pathname.match(/^\/(es|en)(?:\/(catalogo|categoria|proyecto|sobre-mi|contacto)(?:\/([^/]+))?)?\/?$/);
+  if (oldBrowser && (legacyPath || pathname === "/") && req.nextUrl.searchParams.get("moderno") !== "1") {
+    const url = req.nextUrl.clone();
+    url.pathname = "/compat";
+    url.searchParams.set("lang", legacyPath?.[1] ?? defaultLocale);
+    const section = legacyPath?.[2];
+    const id = legacyPath?.[3];
+    if (id && (section === "proyecto" || section === "categoria")) url.searchParams.set(section, id);
+    if (section === "sobre-mi" || section === "contacto") url.searchParams.set("seccion", section);
+    return NextResponse.redirect(url, { headers: { "Cache-Control": "private, no-store", Vary: "User-Agent" } });
+  }
+
   // --- Sitio público: fuerza prefijo /es o /en ---
   const locale = locales.find(
     (l) => pathname === `/${l}` || pathname.startsWith(`/${l}/`)

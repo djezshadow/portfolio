@@ -44,6 +44,7 @@ export async function saveEntrance(data: FormData) {
   };
   const settings = { photoEntranceCategory, videoEntranceCategory, portfolioEntranceDesign, splitPortfolioEnabled: data.get("enabled") === "on" };
   await prisma.siteSettings.upsert({ where: { id: "default" }, create: settings, update: settings });
+  revalidatePath("/admin/recorridos");
   revalidatePath("/", "layout");
 }
 

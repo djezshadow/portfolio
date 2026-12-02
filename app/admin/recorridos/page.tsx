@@ -24,7 +24,10 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
   const catalogProjects = design[track === "fotos" ? "photoCatalogProjects" : "videoCatalogProjects"];
   return <section className="mx-auto max-w-5xl space-y-8 px-5 py-10">
     <h1 className="font-display text-4xl">Fotos y Videos</h1>
-    <form action={saveEntrance} className="glass space-y-4 rounded-2xl p-5">
+    <form key={JSON.stringify([settings?.splitPortfolioEnabled, settings?.photoEntranceCategory, settings?.videoEntranceCategory,
+      design.photoCover, design.videoCover, design.layout, design.size, design.style, design.privatePosition,
+      design.showPrivate, design.showPhotoCatalog, design.showVideoCatalog])}
+      action={saveEntrance} className="glass space-y-4 rounded-2xl p-5">
       <label className="flex items-center gap-2">
         <input type="checkbox" name="enabled" defaultChecked={settings?.splitPortfolioEnabled} /> Activar selector en Inicio
       </label>

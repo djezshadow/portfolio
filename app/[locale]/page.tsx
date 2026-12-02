@@ -129,7 +129,7 @@ export default async function Home({ params, searchParams }: {
       {(privatePosition === "left" || privatePosition === "top") && privateLink}
       <div className={`grid flex-1 gap-4 ${design.layout === "stack" ? "" : "sm:grid-cols-2"}`}>
         {choices.map(({ kind, cover, custom, label }) => <NativeLink key={kind} href={`/${locale}?recorrido=${kind}`}
-          className={`group glass glass-distort relative isolate flex overflow-hidden rounded-3xl bg-neutral-900 p-5 text-white sm:p-8 ${design.style === "minimal" ? "items-center justify-center" : "items-end"} ${design.size === "small" ? "min-h-40 sm:min-h-[30svh]" : design.size === "large" ? "min-h-72 sm:min-h-[70svh]" : "min-h-56 sm:min-h-[min(60svh,42rem)]"}`}>
+          className={`group relative isolate flex overflow-hidden rounded-3xl bg-neutral-900 p-5 text-white sm:p-8 ${design.style === "minimal" ? "items-center justify-center" : design.style === "cinema" ? "items-end" : "glass glass-distort items-end"} ${design.size === "small" ? "min-h-40 sm:min-h-[30svh]" : design.size === "large" ? "min-h-72 sm:min-h-[70svh]" : "min-h-56 sm:min-h-[min(60svh,42rem)]"}`}>
           {custom && <img src={custom} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover" />}
           {!custom && cover?.coverToken && <ProtectedCover token={cover.coverToken} eager className="absolute inset-0 -z-20 h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105" />}
           <span aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />

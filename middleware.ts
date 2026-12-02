@@ -24,16 +24,17 @@ export async function middleware(req: NextRequest) {
 
   const settings = await readSiteStatus();
   if (isMaintenanceForced() || settings?.maintenanceEnabled) {
-    if (pathname === "/api" || pathname.startsWith("/api/")) {
-      // Admin sigue pudiendo previsualizar y subir material mientras el sitio está cerrado.
-      const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
-      if (token && await verifySessionToken(token)) return NextResponse.next();
-      return NextResponse.json({ error: "maintenance" }, {
-        status: 503, headers: { "Cache-Control": "no-store", "Retry-After": "300" },
-      });
+    const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
+    const canPreview = !/^\/moderator(?:\/|$)/.test(pathname) && token && await verifySessionToken(token);
+    if (!canPreview) {
+      if (pathname === "/api" || pathname.startsWith("/api/")) {
+        return NextResponse.json({ error: "maintenance" }, {
+          status: 503, headers: { "Cache-Control": "no-store", "Retry-After": "300" },
+        });
+      }
+      const locale = pathname === "/en" || pathname.startsWith("/en/") ? "en" : defaultLocale;
+      return siteErrorResponse(settings, locale, 503, req.method === "HEAD", req.nextUrl.searchParams.get("tema"));
     }
-    const locale = pathname === "/en" || pathname.startsWith("/en/") ? "en" : defaultLocale;
-    return siteErrorResponse(settings, locale, 503, req.method === "HEAD", req.nextUrl.searchParams.get("tema"));
   }
   if (pathname === "/api" || pathname.startsWith("/api/") || pathname === "/sitemap.xml") return NextResponse.next();
 

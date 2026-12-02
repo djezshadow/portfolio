@@ -20,9 +20,10 @@ export default async function MaintenanceAdminPage() {
           {settings?.maintenanceEnabled || forced ? "Activo" : "Desactivado"}
         </span>
       </label>
-      <p className="text-xs text-[var(--ink-muted)]">Podés seguir iniciando sesión en Admin y reabrir el portfolio desde acá.</p>
+      <p className="text-xs text-[var(--ink-muted)]">Con tu sesión de Admin activa podés seguir viendo el portfolio. Las visitas sin sesión de Admin ven esta pantalla de mantenimiento.</p>
       {forced && <p className="text-xs text-accent">La variable PORTFOLIO_MAINTENANCE también está activada.</p>}
       <SubmitButton>Guardar modo mantenimiento</SubmitButton>
+      <a href="/es" className="inline-flex min-h-11 items-center text-sm text-accent underline underline-offset-4">Ver portfolio como Admin</a>
     </form>
     <NotFoundForm action={updateMaintenancePage} code="503" initial={{
       notFoundTitle: settings?.maintenanceTitle ?? null,

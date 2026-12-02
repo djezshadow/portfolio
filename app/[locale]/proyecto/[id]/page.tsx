@@ -1,5 +1,6 @@
+import { portfolioTrack, portfolioMediaType } from "@/lib/portfolio-track";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/portfolio-link";
 import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
@@ -16,7 +17,7 @@ import { publicProjectMedia } from "@/lib/project-video-visibility";
 import { ProtectedCover } from "@/components/protected-cover";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
-type PageProps = Props & { searchParams: Promise<{ media?: string | string[]; album?: string | string[]; editar?: string }> };
+type PageProps = Props & { searchParams: Promise<{ media?: string | string[]; album?: string | string[]; editar?: string; recorrido?: string }> };
 export const dynamic = "force-dynamic";
 
 const findProject = cache((id: string) => prisma.project.findFirst({
@@ -44,11 +45,12 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
   const { id, locale: language } = await params;
   const locale = language === "en" ? "en" : "es";
   const en = locale === "en";
-  const [project, admin, { media: requested, album, editar }] = await Promise.all([findProject(id), isAdmin(), searchParams]);
+  const [project, admin, { media: requested, album, editar, recorrido }] = await Promise.all([findProject(id), isAdmin(), searchParams]);
   if (!project) notFound();
-  const visibleMedia = publicProjectMedia(project.media, project.mediaGroups);
+  const track = portfolioTrack(recorrido);
+  const visibleMedia = publicProjectMedia(project.media, project.mediaGroups).filter((item) => !track || item.type === portfolioMediaType(track));
   const requestedGroup = project.mediaGroups.find((group) => group.id === album);
-  const lockedAlbum = requestedGroup?.visibility === "locked";
+  const lockedAlbum = track !== "videos" && requestedGroup?.visibility === "locked";
   const albumId = typeof album === "string" && (
     lockedAlbum || (album === "ungrouped" || requestedGroup?.visibility === "public") &&
       visibleMedia.some((item) => item.groupId === (album === "ungrouped" ? null : album) && item.type === "image")
@@ -62,7 +64,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
   const category = project.categories[0]?.category;
   const poster = projectPoster([...visibleMedia].sort((a, b) => Number(b.isThumbnail) - Number(a.isThumbnail)), "feature");
   const cover = await protectedCover(poster, `project:${id}`);
-  const groups = await Promise.all(project.mediaGroups.filter((group) => group.visibility !== "hidden").map(async (group) => ({
+  const groups = await Promise.all(project.mediaGroups.filter((group) => group.visibility !== "hidden" && (!track || track === "fotos" && group.visibility === "locked" || visibleMedia.some((item) => item.groupId === group.id))).map(async (group) => ({
     id: group.id, name: loc(group.name, group.nameEn, locale),
     locked: group.visibility === "locked",
     coverToken: group.visibility === "public" ? await protectedCover(group.coverImageUrl, `group:${group.id}`) : null,
@@ -100,7 +102,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
         </Link>}
       </div>
     </header>
-    <ProjectMedia key={JSON.stringify([requested, album])} en={en} directMediaId={direct?.id} directGroupId={albumId} project={{
+    <ProjectMedia key={JSON.stringify([requested, album, track])} en={en} directMediaId={direct?.id} directGroupId={albumId} project={{
       title, role, description, collaboratorName: project.collaborator?.name,
       editHref: admin ? `/admin/proyectos/${id}#datos-proyecto` : undefined,
       dateLabel: project.workDate ? formatWorkDate(project.workDate, locale)

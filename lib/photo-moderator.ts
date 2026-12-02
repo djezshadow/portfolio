@@ -36,7 +36,7 @@ export async function getPhotoModerator() {
   return session?.moderator ?? null;
 }
 
-export function moderatablePhoto() {
-  return { type: "image" as const, videoVisibility: "public", project: publicProjectWhere(),
+export function moderatablePhoto(type: "image" | "video" = "image") {
+  return { type, videoVisibility: "public", project: publicProjectWhere(),
     OR: [{ groupId: null }, { group: { visibility: "public" } }] };
 }

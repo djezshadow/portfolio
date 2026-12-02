@@ -1,3 +1,4 @@
+import { portfolioTrack, portfolioMediaType } from "@/lib/portfolio-track";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
 import type { Metadata } from "next";
@@ -25,9 +26,10 @@ function normalizeLocale(raw: string): Locale {
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
-  params,
+  params, searchParams,
 }: {
   params: Promise<{ slug: string; locale: string }>;
+  searchParams: Promise<{ recorrido?: string }>;
 }): Promise<Metadata> {
   const { slug, locale: rawLocale } = await params;
   const locale = normalizeLocale(rawLocale);
@@ -69,14 +71,16 @@ export async function generateMetadata({
 }
 
 export default async function CategoryPage({
-  params,
+  params, searchParams,
 }: {
   params: Promise<{ slug: string; locale: string }>;
+  searchParams: Promise<{ recorrido?: string }>;
 }) {
   const { slug, locale: rawLocale } = await params;
   const locale = normalizeLocale(rawLocale);
   const dict = getDictionary(locale);
 
+  const track = portfolioTrack((await searchParams).recorrido);
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   const isAdmin = token ? await verifySessionToken(token) : false;
@@ -114,13 +118,13 @@ export default async function CategoryPage({
 
   const publicMediaCategory = {
     ...category,
-    projects: category.projects.map(({ project, ...entry }) => ({
+    projects: category.projects.filter(({ project }) => !track || publicProjectMedia(project.media, project.mediaGroups).some((item) => item.type === portfolioMediaType(track)) || track === "fotos" && project.mediaGroups.some((group) => group.visibility === "locked")).map(({ project, ...entry }) => ({
       ...entry,
       project: {
         ...project,
-        mediaGroups: project.mediaGroups.filter((group) => group.visibility !== "hidden").map((group) =>
+        mediaGroups: project.mediaGroups.filter((group) => group.visibility !== "hidden" && (!track || group.visibility === "locked" && track === "fotos" || project.media.some((item) => item.groupId === group.id && item.type === portfolioMediaType(track) && item.videoVisibility !== "hidden" && !item.moderationHiddenAt))).map((group) =>
           group.visibility === "locked" ? { ...group, coverImageUrl: null } : group),
-        media: !isAdmin && project.isComingSoon ? [] : publicProjectMedia(project.media, project.mediaGroups).map((media) => ({
+        media: !isAdmin && project.isComingSoon ? [] : publicProjectMedia(project.media, project.mediaGroups).filter((item) => !track || item.type === portfolioMediaType(track)).map((media) => ({
           ...media,
           url: media.type === "image" && media.url ? `/api/media/${media.id}` : "",
         })),

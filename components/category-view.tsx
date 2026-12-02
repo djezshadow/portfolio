@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import Link from "next/link";
+import Link from "@/components/portfolio-link";
 import { AdminEditLink } from "./admin-edit-link";
 import { AnimatePresence } from "framer-motion";
 import { PortfolioDialog } from "./portfolio-dialog";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/portfolio-link";
 import { ProtectedCover } from "./protected-cover";
 import { AdminEditLink } from "./admin-edit-link";
 import { motion } from "framer-motion";

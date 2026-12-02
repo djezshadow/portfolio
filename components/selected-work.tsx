@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/portfolio-link";
 import { ReelTrigger } from "./reel-trigger";
 import type { ParsedVideo } from "@/lib/video-url";
 import { InstagramWorkTrigger } from "./instagram-work-trigger";

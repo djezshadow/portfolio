@@ -37,10 +37,19 @@ import { getPublicUpdatesFeed } from "@/lib/updates-feed";
 // tiene este problema porque es una función común, no config de ruta.
 export const dynamic = "force-dynamic";
 
-async function getFeaturedCategories(locale: Locale, admin: boolean): Promise<{ items: CarouselItem[]; slugs: Record<string, string>; live: boolean }> {
+import { instagramInTrack, portfolioMediaType, portfolioTrack, type PortfolioTrack } from "@/lib/portfolio-track";
+import { visibleProjectMediaWhere } from "@/lib/public-projects";
+import NativeLink from "next/link";
+import { ProtectedCover } from "@/components/protected-cover";
+import { ThemeToggle } from "@/components/theme-toggle";
+
+async function getFeaturedCategories(locale: Locale, admin: boolean, track?: PortfolioTrack): Promise<{ items: CarouselItem[]; slugs: Record<string, string>; live: boolean }> {
   try {
     const categories = await prisma.category.findMany({
       orderBy: { order: "asc" },
+      where: track ? { projects: { some: { project: {
+        ...publicProjectWhere(), media: { some: { ...visibleProjectMediaWhere, type: portfolioMediaType(track), videoVisibility: { not: "hidden" } } },
+      } } } } : undefined,
       include: { _count: { select: { projects: { where: { project: { publishedAt: { lte: new Date() }, isComingSoon: false } } } } } },
     });
     if (categories.length === 0) return { items: [], slugs: {}, live: false };
@@ -67,12 +76,40 @@ async function getFeaturedCategories(locale: Locale, admin: boolean): Promise<{ 
   }
 }
 
-export default async function Home({ params }: { params: Promise<{ locale: string }> }) {
+export default async function Home({ params, searchParams }: {
+  params: Promise<{ locale: string }>; searchParams: Promise<{ recorrido?: string }>;
+}) {
   const { locale: rawLocale } = await params;
   const locale: Locale = rawLocale === "en" ? "en" : "es";
   const dict = getDictionary(locale);
   const admin = await isAdmin();
-  const { items, live } = await getFeaturedCategories(locale, admin);
+  const [query, settings] = await Promise.all([searchParams, getSiteSettings().catch(() => null)]);
+  const track = portfolioTrack(query.recorrido);
+  if (settings?.splitPortfolioEnabled && !track) {
+    const { items: covers } = await getFeaturedCategories(locale, admin);
+    const choices = (["fotos", "videos"] as const).map((kind) => {
+      const configured = kind === "fotos" ? settings.photoEntranceCategory : settings.videoEntranceCategory;
+      const pattern = kind === "fotos" ? /foto|photo/i : /video|film/i;
+      const cover = covers.find((item) => item.id === configured) ?? covers.find((item) => pattern.test(item.title));
+      return { kind, cover, label: kind === "fotos" ? (locale === "en" ? "Photos" : "Fotos") : "Videos" };
+    });
+    return <section data-portfolio-entrance className="portfolio-page mx-auto max-w-6xl px-5 py-8 sm:px-6">
+      <div className="mb-5 flex items-center justify-end gap-3 sm:hidden">
+        <NativeLink className="glass rounded-full px-4 py-2 text-sm" href={locale === "en" ? "/es" : "/en"}>{locale === "en" ? "ES" : "EN"}</NativeLink>
+        <ThemeToggle />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {choices.map(({ kind, cover, label }) => <NativeLink key={kind} href={`/${locale}?recorrido=${kind}`}
+          className="group glass glass-distort relative isolate flex min-h-[14rem] items-end overflow-hidden rounded-3xl bg-neutral-900 p-5 text-white sm:min-h-[min(60svh,42rem)] sm:p-8">
+          {cover?.coverToken && <ProtectedCover token={cover.coverToken} eager className="absolute inset-0 -z-20 h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105" />}
+          <span aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
+          <span className="flex items-center gap-4 rounded-full border border-white/25 bg-black/25 px-5 py-2 font-display text-2xl backdrop-blur-md">{label}<span aria-hidden="true">↗</span></span>
+        </NativeLink>)}
+      </div>
+      {admin && <div className="mt-4"><AdminEditLink href="/admin/recorridos" label="Editar recorridos" inline /></div>}
+    </section>;
+  }
+  const { items, live } = await getFeaturedCategories(locale, admin, track);
 
   let heroTitle1: string = dict.hero.title1;
   let heroTitle2: string = dict.hero.title2;
@@ -97,13 +134,15 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   let selectedWorkFullscreen = true;
   let homeSectionOrder: string | null = null;
   try {
-    const [settings, profile] = await Promise.all([getSiteSettings(), getProfile()]);
+    const profile = await getProfile();
+    if (!settings) throw new Error("Configuración no disponible");
+    const selection = (track === "fotos" ? settings.photoSelectedWork : track === "videos" ? settings.videoSelectedWork : null) ?? settings.selectedWorkEntries;
     cvEnabled = profile.cvEnabled;
-    reel = parseVideoUrl(settings.showreelUrl ?? "");
-    selectedEntries = readSelectedEntries(settings.selectedWorkEntries);
-    selectedWorkLayout = readSelectedWorkLayout(settings.selectedWorkEntries);
-    selectedWorkCueSize = readSelectedWorkCueSize(settings.selectedWorkEntries);
-    selectedWorkFullscreen = readSelectedWorkFullscreen(settings.selectedWorkEntries);
+    reel = track === "fotos" ? null : parseVideoUrl(settings.showreelUrl ?? "");
+    selectedEntries = readSelectedEntries(selection);
+    selectedWorkLayout = readSelectedWorkLayout(selection);
+    selectedWorkCueSize = readSelectedWorkCueSize(selection);
+    selectedWorkFullscreen = readSelectedWorkFullscreen(selection);
     heroTitle1 = locOrNull(settings.heroTitle1, settings.heroTitle1En, locale) || dict.hero.title1;
     heroTitle2 = locOrNull(settings.heroTitle2, settings.heroTitle2En, locale) || dict.hero.title2;
     heroSubtitle = locOrNull(settings.heroSubtitle, settings.heroSubtitleEn, locale) || dict.hero.subtitle;
@@ -158,17 +197,17 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
       const instagramIds = selectedEntries.filter(({ kind }) => kind === "instagram").map(({ value }) => value);
       const [projects, instagram] = await Promise.all([
         projectIds.length ? prisma.project.findMany({
-          where: { ...publicProjectWhere(), id: { in: projectIds } }, select: workCardSelect,
+          where: { ...publicProjectWhere(), id: { in: projectIds } }, select: { ...workCardSelect, media: { ...workCardSelect.media, where: { ...workCardSelect.media.where, ...(track ? { type: portfolioMediaType(track) } : {}) } } },
         }) : [],
         instagramIds.length ? prisma.instagramPost.findMany({
-          where: { id: { in: instagramIds }, section: "feed" }, select: { id: true, url: true, coverImageUrl: true },
+          where: { id: { in: instagramIds }, section: "feed" }, select: { id: true, url: true, coverImageUrl: true, fallbackYoutubeId: true, portfolioTrack: true },
         }) : [],
       ]);
       work = selectedEntries.flatMap<WorkCard>((entry, index) => {
         const selectedTitle = locale === "en" ? entry.titleEn || entry.title : entry.title;
         if (entry.kind === "project") {
           const project = projects.find(({ id }) => id === entry.value);
-          if (!project) return [];
+          if (!project || track && !project.media.length) return [];
           const card = toWorkCard(project, locale, index === 0 ? "feature" : undefined);
           const target = project.media.find(({ id, videoVisibility }) => id === entry.mediaId && videoVisibility === "public");
           const coverPhoto = project.media.find(({ id, type, videoVisibility }) => id === entry.coverMediaId && type === "image" && videoVisibility === "public");
@@ -176,27 +215,28 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
             ...card, title: selectedTitle || card.title,
             mediaId: target?.id,
             workDate: entry.workDate,
-            editCoverHref: `/admin/configuracion#seleccion-${index + 1}`,
+            editCoverHref: `/admin/configuracion${track ? `?recorrido=${track}` : ""}#seleccion-${index + 1}`,
             video: target ? target.type === "video" : card.video,
             poster: entry.coverUrl ?? (coverPhoto && projectPoster([coverPhoto], index === 0 ? "feature" : "card"))
               ?? (target && projectPoster([target], index === 0 ? "feature" : "card")) ?? card.poster,
-            coverOwner: `selected:project:${entry.value}`,
+            coverOwner: `selected${track ? `-${track}` : ""}:project:${entry.value}`,
             inheritedCoverOwner: entry.coverUrl || coverPhoto || target ? undefined : `project:${project.id}`,
           }];
         }
         if (entry.kind === "instagram") {
           const post = instagram.find(({ id }) => id === entry.value);
-          if (!post) return [];
+          if (!post || track && !instagramInTrack(post, track)) return [];
           return [{ id: `instagram:${post.id}`, workDate: entry.workDate, title: selectedTitle || (locale === "en" ? "Instagram post" : "Publicación de Instagram"),
-            editCoverHref: `/admin/configuracion#seleccion-${index + 1}`, role: "Instagram", poster: entry.coverUrl ?? post.coverImageUrl,
-            coverOwner: `selected:instagram:${entry.value}`, inheritedCoverOwner: entry.coverUrl ? undefined : `instagram:${post.id}`,
+            editCoverHref: `/admin/configuracion${track ? `?recorrido=${track}` : ""}#seleccion-${index + 1}`, role: "Instagram", poster: entry.coverUrl ?? post.coverImageUrl,
+            coverOwner: `selected${track ? `-${track}` : ""}:instagram:${entry.value}`, inheritedCoverOwner: entry.coverUrl ? undefined : `instagram:${post.id}`,
             video: false, source: { kind: "instagram", url: post.url } }];
         }
+        if (track === "fotos") return [];
         const video = parseVideoUrl(entry.value);
         if (video?.provider !== "youtube") return [];
         return [{ id: `youtube:${video.videoId}`, workDate: entry.workDate, title: selectedTitle || (locale === "en" ? "Selected video" : "Video seleccionado"),
-          editCoverHref: `/admin/configuracion#seleccion-${index + 1}`, role: "YouTube", video: true, poster: entry.coverUrl ?? `https://img.youtube.com/vi/${video.videoId}/hqdefault.jpg`,
-          coverOwner: `selected:youtube:${video.videoId}`,
+          editCoverHref: `/admin/configuracion${track ? `?recorrido=${track}` : ""}#seleccion-${index + 1}`, role: "YouTube", video: true, poster: entry.coverUrl ?? `https://img.youtube.com/vi/${video.videoId}/hqdefault.jpg`,
+          coverOwner: `selected${track ? `-${track}` : ""}:youtube:${video.videoId}`,
           source: { kind: "youtube", videoId: video.videoId } }];
       });
     }
@@ -209,14 +249,15 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   if (instagramEnabled) {
     try {
       const posts = await prisma.instagramPost.findMany({ orderBy: { order: "asc" } });
-      instagramFeedPosts = await Promise.all(posts.filter((p) => p.section === "feed").map(async (post) => ({
+      const relevant = track ? posts.filter((post) => instagramInTrack(post, track)) : posts;
+      instagramFeedPosts = await Promise.all(relevant.filter((p) => p.section === "feed").map(async (post) => ({
         id: post.id, url: post.url, caption: locale === "en" ? post.captionEn || post.caption : post.caption,
         coverToken: await protectedCover(post.coverImageUrl, `instagram:${post.id}`).catch(() => null),
-        fallbackYoutubeId: post.fallbackYoutubeId,
+        fallbackYoutubeId: track === "fotos" ? null : post.fallbackYoutubeId,
         fallbackYoutubeVertical: post.fallbackYoutubeVertical,
-        preferYoutube: post.preferYoutube,
+        preferYoutube: track !== "fotos" && post.preferYoutube,
       })));
-      instagramHighlightPosts = await Promise.all(posts.filter((p) => p.section === "highlight").map(async (post) => ({
+      instagramHighlightPosts = await Promise.all(relevant.filter((p) => p.section === "highlight").map(async (post) => ({
         id: post.id, url: post.url, caption: locale === "en" ? post.captionEn || post.caption : post.caption, coverToken: await protectedCover(post.coverImageUrl, `instagram:${post.id}`),
       })));
     } catch {
@@ -227,7 +268,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   let updateItems: UpdateFeedItem[] = [];
   if (updatesFeedEnabled) {
     try {
-      updateItems = await Promise.all((await getPublicUpdatesFeed(locale, 12)).map(async ({ imageUrl, ...item }) => ({
+      updateItems = await Promise.all((await getPublicUpdatesFeed(locale, 12, track)).map(async ({ imageUrl, ...item }) => ({
         ...item, imageToken: await protectedCover(imageUrl),
       })));
     } catch {
@@ -256,6 +297,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
     [collaborators, collaboratorTypes] = await Promise.all([
       prisma.collaborator.findMany({
         orderBy: { name: "asc" },
+        where: track ? { projects: { some: { ...publicProjectWhere(), media: { some: { ...visibleProjectMediaWhere, type: portfolioMediaType(track), videoVisibility: { not: "hidden" } } } } } } : undefined,
         select: {
           id: true,
           name: true,

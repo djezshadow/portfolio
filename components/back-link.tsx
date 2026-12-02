@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/portfolio-link";
 
 export function BackLink({ href, children }: { href: string; children: React.ReactNode }) {
   return <Link href={href} className="group inline-flex min-h-11 touch-manipulation items-center gap-1.5 rounded-full text-sm underline-offset-4 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-4 sm:rounded-none sm:underline">

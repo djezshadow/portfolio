@@ -27,11 +27,12 @@ export const protectedReferences = Prisma.sql`
   UNION ALL SELECT url FROM "ResponsiveCover"
   UNION ALL
   SELECT entry->>'coverUrl' FROM "SiteSettings"
+  CROSS JOIN LATERAL (VALUES ("selectedWorkEntries"), ("photoSelectedWork"), ("videoSelectedWork")) AS selections(selection)
   CROSS JOIN LATERAL jsonb_array_elements(
-    CASE jsonb_typeof("selectedWorkEntries")
-      WHEN 'array' THEN "selectedWorkEntries"
-      WHEN 'object' THEN CASE WHEN jsonb_typeof("selectedWorkEntries"->'entries') = 'array'
-        THEN "selectedWorkEntries"->'entries' ELSE '[]'::jsonb END
+    CASE jsonb_typeof(selection)
+      WHEN 'array' THEN selection
+      WHEN 'object' THEN CASE WHEN jsonb_typeof(selection->'entries') = 'array'
+        THEN selection->'entries' ELSE '[]'::jsonb END
       ELSE '[]'::jsonb
     END
   ) AS selected(entry)

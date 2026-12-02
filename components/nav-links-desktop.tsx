@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { PortfolioDialog } from "./portfolio-dialog";
-import Link from "next/link";
+import Link from "@/components/portfolio-link";
 import { CvDownloadLink } from "./cv-download-link";
 
 type ComingSoonLink = {

@@ -1,3 +1,4 @@
+import { Footer } from "@/components/footer";
 import { defaultLocale } from "@/lib/i18n/dictionaries";
 
 /**
@@ -12,7 +13,7 @@ export default function RootNotFound() {
       <body style={{ margin: 0, background: "#e9e4dc", color: "#17140f", fontFamily: "system-ui, sans-serif" }}>
         <div
           style={{
-            minHeight: "100vh",
+            minHeight: "65vh",
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
@@ -41,6 +42,7 @@ export default function RootNotFound() {
             Volver al inicio
           </a>
         </div>
+        <Footer locale={defaultLocale} />
       </body>
     </html>
   );

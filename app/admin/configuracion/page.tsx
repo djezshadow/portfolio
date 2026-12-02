@@ -22,7 +22,10 @@ export const dynamic = "force-dynamic";
 // (no pasa nada, las que ya se procesaron quedan bien; apretás de nuevo).
 export const maxDuration = 300;
 
-export default async function ConfiguracionPage() {
+import { instagramInTrack, portfolioMediaType, portfolioTrack } from "@/lib/portfolio-track";
+
+export default async function ConfiguracionPage({ searchParams }: { searchParams: Promise<{ recorrido?: string }> }) {
+  const track = portfolioTrack((await searchParams).recorrido);
   let settings = {
     watermarkUrl: null as string | null,
     watermarkScale: 9,
@@ -36,6 +39,7 @@ export default async function ConfiguracionPage() {
     heroSubtitleEn: null as string | null,
     showreelUrl: null as string | null,
     selectedWorkEntries: null as unknown,
+    photoSelectedWork: null as unknown, videoSelectedWork: null as unknown,
     heroKicker: null as string | null,
     heroKickerEn: null as string | null,
     heroKickerShowTimecode: true,
@@ -83,9 +87,21 @@ export default async function ConfiguracionPage() {
         group: { select: { name: true } },
       } },
     }, orderBy: { title: "asc" } }).catch(() => []),
-    prisma.instagramPost.findMany({ where: { section: "feed" }, select: { id: true, title: true, url: true, coverImageUrl: true }, orderBy: { order: "asc" } }).catch(() => []),
+    prisma.instagramPost.findMany({ where: { section: "feed" }, select: { id: true, title: true, url: true, coverImageUrl: true, portfolioTrack: true, fallbackYoutubeId: true }, orderBy: { order: "asc" } }).catch(() => []),
   ]);
   const es = getDictionary("es");
+
+  const selection = (track === "fotos" ? settings.photoSelectedWork : track === "videos" ? settings.videoSelectedWork : null) ?? settings.selectedWorkEntries;
+  const scopedEntries = readSelectedEntries(selection).filter((entry) => {
+    if (!track) return true;
+    if (entry.kind === "youtube") return track === "videos";
+    if (entry.kind === "instagram") return instagram.some((post) => post.id === entry.value && instagramInTrack(post, track));
+    return projects.some((project) => project.id === entry.value && project.media.some((item) => item.type === portfolioMediaType(track)));
+  }).map((entry) => {
+    if (!track || entry.kind !== "project" || !entry.mediaId) return entry;
+    const target = projects.find((project) => project.id === entry.value)?.media.find((item) => item.id === entry.mediaId);
+    return target?.type === portfolioMediaType(track) ? entry : { ...entry, mediaId: undefined };
+  });
 
   return (
     <div className="mx-auto max-w-2xl px-6 py-16">
@@ -270,11 +286,16 @@ export default async function ConfiguracionPage() {
       </form>
 
       <h2 id="trabajos-seleccionados" className="mb-3 mt-10 scroll-mt-28 font-display text-xl">Trabajos seleccionados</h2>
-      <SelectedWorkForm entries={readSelectedEntries(settings.selectedWorkEntries)}
-        layout={readSelectedWorkLayout(settings.selectedWorkEntries)}
-        cueSize={readSelectedWorkCueSize(settings.selectedWorkEntries)}
-        fullscreen={readSelectedWorkFullscreen(settings.selectedWorkEntries)}
-        projects={projects.map((project) => {
+      <div className="mb-3 flex flex-wrap gap-4 text-sm underline">
+        <Link href="/admin/configuracion#trabajos-seleccionados">Selección general</Link>
+        <Link href="/admin/configuracion?recorrido=fotos#trabajos-seleccionados">Destacados de Fotos</Link>
+        <Link href="/admin/configuracion?recorrido=videos#trabajos-seleccionados">Destacados de Videos</Link>
+      </div>
+      <SelectedWorkForm key={track ?? "general"} track={track} entries={scopedEntries}
+        layout={readSelectedWorkLayout(selection)}
+        cueSize={readSelectedWorkCueSize(selection)}
+        fullscreen={readSelectedWorkFullscreen(selection)}
+        projects={projects.filter((project) => !track || project.media.some((item) => item.type === portfolioMediaType(track))).map((project) => {
           const photos = project.media.filter((item) => item.type === "image" && item.url);
           const cover = photos.find((item) => item.isThumbnail) ?? photos[0];
           return {
@@ -290,7 +311,7 @@ export default async function ConfiguracionPage() {
             return [{ id: item.id, photo: item.type === "image", label: [`${item.type === "image" ? "Foto" : "Video"} ${index + 1}`, item.group?.name, detail].filter(Boolean).join(" · ") }];
           }),
         }; })}
-        instagram={instagram.map((post) => ({
+        instagram={instagram.filter((post) => !track || instagramInTrack(post, track)).map((post) => ({
           id: post.id, label: post.title || "Publicación de Instagram", detail: post.url,
           poster: post.coverImageUrl, editUrl: `/admin/instagram#post-${post.id}`, originalUrl: post.url,
         }))} />

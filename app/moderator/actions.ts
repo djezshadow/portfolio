@@ -47,12 +47,12 @@ export async function moderatorLogout() {
   redirect("/moderator");
 }
 
-export async function setPhotoHidden(projectId: string, id: string, hidden: boolean) {
+export async function setPhotoHidden(projectId: string, id: string, hidden: boolean, video = false) {
   const moderator = await getPhotoModerator();
   if (!moderator) redirect("/moderator");
   const updated = await prisma.media.updateMany({
     where: {
-      ...moderatablePhoto(), id, projectId,
+      ...moderatablePhoto(video === true ? "video" : "image"), id, projectId,
       moderationHiddenAt: hidden ? null : { not: null },
       ...(hidden ? {} : { moderationHiddenBy: moderator.username }),
     },

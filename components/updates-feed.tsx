@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { PortfolioDialog } from "./portfolio-dialog";
 import { AdminEditLink } from "./admin-edit-link";
 import { ProtectedCover } from "./protected-cover";
-import Link from "next/link";
+import Link from "@/components/portfolio-link";
 import { useHorizontalRail } from "@/lib/use-horizontal-rail";
 import type { ResolvedUpdateItem } from "@/lib/updates-feed";
 

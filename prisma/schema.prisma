@@ -373,6 +373,11 @@ model MediaGroup {
 model SiteSettings {
   showreelUrl String?
   selectedWorkEntries Json?
+  photoSelectedWork Json?
+  videoSelectedWork Json?
+  splitPortfolioEnabled Boolean @default(false)
+  photoEntranceCategory String?
+  videoEntranceCategory String?
   id             String  @id @default("default")
   updatedAt      DateTime @default(now()) @updatedAt
   /// Logo PNG/WebP subido por el admin. Si está seteado, reemplaza al
@@ -596,6 +601,7 @@ model KonamiUnlock {
 /// misma idea que Feed vs Historias Destacadas de Instagram, pero
 /// curado por vos en vez de automático.
 model InstagramPost {
+  portfolioTrack String?
   id        String   @id @default(cuid())
   url       String // link al post o reel (instagram.com/p/... o /reel/...)
   /// Título SOLO para vos, para orientarte en el admin — nunca se
@@ -618,6 +624,7 @@ model InstagramPost {
 /// algo puntual que NO surge solo de un proyecto/categoría/post real
 /// (la parte automática vive en UpdateFeedOverride + lib/updates-feed.ts).
 model UpdateLogEntry {
+  portfolioTrack String?
   id            String   @id @default(cuid())
   title         String
   titleEn       String?

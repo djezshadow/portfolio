@@ -1,21 +1,23 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
+import { VideoEmbed } from "@/components/video-embed";
+import { getVideoThumbnail } from "@/lib/video-url";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { setPhotoHidden } from "./actions";
 
-type Photo = { id: string; label: string; hidden: boolean; canUndo: boolean };
+type Photo = { id: string; label: string; hidden: boolean; canUndo: boolean; videoProvider: "youtube" | "vimeo" | null; videoId: string | null; vertical: boolean | null };
 
-function PhotoVisibility({ photo, projectId }: { photo: Photo; projectId: string }) {
-  return <form action={setPhotoHidden.bind(null, projectId, photo.id, !photo.hidden)}
+function PhotoVisibility({ photo, projectId, video }: { photo: Photo; projectId: string; video: boolean }) {
+  return <form action={setPhotoHidden.bind(null, projectId, photo.id, !photo.hidden, video)}
     className="flex min-w-24 flex-wrap items-center justify-between gap-2">
-    {photo.hidden && <span className="text-xs">Oculta</span>}
+    {photo.hidden && <span className="text-xs">{video ? "Oculto" : "Oculta"}</span>}
     {(!photo.hidden || photo.canUndo) && <SubmitButton>{photo.hidden ? "Deshacer" : "Ocultar"}</SubmitButton>}
   </form>;
 }
 
-export function ModeratorPhotoGrid({ photos, projectId, offset, total }: {
-  photos: Photo[]; projectId: string; offset: number; total: number;
+export function ModeratorPhotoGrid({ photos, projectId, offset, total, video }: {
+  photos: Photo[]; projectId: string; offset: number; total: number; video: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [index, setIndex] = useState<number | null>(null);
@@ -34,20 +36,22 @@ export function ModeratorPhotoGrid({ photos, projectId, offset, total }: {
 
   return <>
     <ul className="grid grid-cols-2 gap-3 md:grid-cols-3">
-      {photos.map((photo, position) => <li key={photo.id} className="glass overflow-hidden rounded-xl">
+      {photos.map((photo, position) => {
+        const thumb = video ? photo.videoProvider && photo.videoId && getVideoThumbnail(photo.videoProvider, photo.videoId) : `/moderator/foto/${photo.id}`;
+        return <li key={photo.id} className="glass overflow-hidden rounded-xl">
         <button type="button" aria-label={`Ver en grande: ${photo.label}`}
           className="relative block w-full cursor-zoom-in focus-visible:outline-accent" onClick={() => {
             setIndex(position);
             setFailedId(null);
           }}>
-          <img src={`/moderator/foto/${photo.id}`} alt={photo.label} loading="lazy" decoding="async"
-            className={`aspect-[4/3] w-full object-contain ${photo.hidden ? "opacity-50" : ""}`} />
-          <span aria-hidden="true" className="absolute bottom-2 right-2 rounded-full bg-black/75 px-2 py-1 text-xs text-white">Ampliar</span>
+          {thumb ? <img src={thumb} alt={photo.label} loading="lazy" decoding="async"
+            className={`aspect-[4/3] w-full object-contain ${photo.hidden ? "opacity-50" : ""}`} /> : <span className="grid aspect-[4/3] place-items-center">{photo.label}</span>}
+          <span aria-hidden="true" className="absolute bottom-2 right-2 rounded-full bg-black/75 px-2 py-1 text-xs text-white">{video ? "Ver video" : "Ampliar"}</span>
         </button>
-        <div className="p-2 sm:p-3"><PhotoVisibility photo={photo} projectId={projectId} /></div>
-      </li>)}
+        <div className="p-2 sm:p-3"><PhotoVisibility photo={photo} projectId={projectId} video={video} /></div>
+      </li>; })}
     </ul>
-    <dialog ref={dialog} aria-label="Visor de fotos" onClose={() => setIndex(null)}
+    <dialog ref={dialog} aria-label={video ? "Visor de videos" : "Visor de fotos"} onClose={() => setIndex(null)}
       className="fixed inset-0 m-auto h-[95dvh] max-h-none w-[min(96vw,76rem)] max-w-none overflow-hidden rounded-2xl border border-white/20 bg-neutral-950 text-white backdrop:bg-black/75"
       onKeyDown={(event) => {
         if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
@@ -56,11 +60,13 @@ export function ModeratorPhotoGrid({ photos, projectId, offset, total }: {
       }}>
       {active && index !== null && <div className="flex h-full min-h-0 flex-col">
         <header className="flex items-center justify-between gap-3 px-3 py-2">
-          <p aria-live="polite" className="text-sm">Foto {offset + index + 1} de {total}</p>
+          <p aria-live="polite" className="text-sm">{video ? "Video" : "Foto"} {offset + index + 1} de {total}</p>
           <button type="button" autoFocus className={buttonClass} onClick={() => dialog.current?.close()}>Cerrar</button>
         </header>
         <div className="relative grid min-h-0 flex-1 place-items-center bg-black">
-          {failedId === active.id ? <p role="alert" className="px-4 text-center">No se pudo cargar esta foto.</p> :
+          {video ? (active.videoProvider && active.videoId ? <div className="flex h-full w-full items-center justify-center [container-type:size]">
+            <VideoEmbed key={active.id} provider={active.videoProvider} videoId={active.videoId} vertical={active.vertical} fitViewer />
+          </div> : <p>Video no disponible.</p>) : failedId === active.id ? <p role="alert" className="px-4 text-center">No se pudo cargar esta foto.</p> :
             <img key={active.id} src={`/moderator/foto/${active.id}?size=large`} alt={active.label}
               onError={() => setFailedId(active.id)} className="absolute inset-0 h-full w-full object-contain" />}
         </div>
@@ -69,7 +75,7 @@ export function ModeratorPhotoGrid({ photos, projectId, offset, total }: {
             <button type="button" className={buttonClass} disabled={index === 0} onClick={() => move(-1)}>← Anterior</button>
             <button type="button" className={buttonClass} disabled={index === photos.length - 1} onClick={() => move(1)}>Siguiente →</button>
           </div>
-          <PhotoVisibility key={active.id} photo={active} projectId={projectId} />
+          <PhotoVisibility key={active.id} photo={active} projectId={projectId} video={video} />
         </footer>
       </div>}
     </dialog>

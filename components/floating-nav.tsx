@@ -1,3 +1,4 @@
+import { TrackChoice } from "@/components/track-choice";
 import { LocaleLink } from "@/components/locale-link";
 import { AdminEditLink } from "./admin-edit-link";
 import { prisma } from "@/lib/prisma";
@@ -172,6 +173,7 @@ export async function FloatingNav({ locale, admin = false }: { locale: Locale; a
 
   return (
     <div data-floating-nav>
+      <TrackChoice locale={locale} />
       {/* Logo de todas las páginas: en flujo en celular y fijo en escritorio. */}
       {logos.logoFloating && (
         <>
@@ -199,7 +201,7 @@ export async function FloatingNav({ locale, admin = false }: { locale: Locale; a
       )}
 
       {/* Links centrales: solo en desktop — en celular viven en el sidebar. */}
-      <nav className="fixed inset-x-0 top-14 z-[100] mx-auto hidden w-fit max-w-[calc(100%-24px)] items-center gap-1 rounded-full px-2 py-2 font-mono text-sm sm:flex nav-surface">
+      <nav data-portfolio-main-menu className="fixed inset-x-0 top-14 z-[100] mx-auto hidden w-fit max-w-[calc(100%-24px)] items-center gap-1 rounded-full px-2 py-2 font-mono text-sm sm:flex nav-surface">
         <div className="flex items-center gap-1 overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <NavLinksDesktop links={links} locale={locale} />
         </div>
@@ -218,7 +220,7 @@ export async function FloatingNav({ locale, admin = false }: { locale: Locale; a
         <ThemeToggle />
       </div>
 
-      <div className="fixed right-4 top-14 z-[100] sm:hidden">
+      <div data-portfolio-main-menu className="fixed right-4 top-14 z-[100] sm:hidden">
         <MobileNav
           links={links}
           otherLocale={otherLocale}

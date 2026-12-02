@@ -1,5 +1,6 @@
 "use client";
 
+import type { PortfolioTrack } from "@/lib/portfolio-track";
 import { useState } from "react";
 import { saveSelectedEntries } from "@/app/admin/configuracion/selected-work-actions";
 import { selectedWorkCueSizes, selectedWorkLayouts, type SelectedEntry, type SelectedWorkCueSize, type SelectedWorkLayout } from "@/lib/selected-entries";
@@ -12,9 +13,9 @@ import { selectedCoverSizes } from "@/lib/selected-cover-sizes";
 type Option = { id: string; label: string; detail: string; poster: string | null; editUrl?: string; originalUrl?: string; media?: { id: string; label: string; photo: boolean }[] };
 const field = "block w-full min-w-0 rounded-lg border border-[var(--glass-border)] bg-[var(--bg)] px-3 py-2 text-sm";
 
-export function SelectedWorkForm({ entries, layout, cueSize, fullscreen, projects, instagram }: {
+export function SelectedWorkForm({ entries, layout, cueSize, fullscreen, projects, instagram, track }: {
   entries: SelectedEntry[]; layout: SelectedWorkLayout; cueSize: SelectedWorkCueSize;
-  fullscreen: boolean; projects: Option[]; instagram: Option[];
+  track?: PortfolioTrack; fullscreen: boolean; projects: Option[]; instagram: Option[];
 }) {
   const [kinds, setKinds] = useState<string[]>(() => Array.from({ length: 3 }, (_, i) => entries[i]?.kind ?? ""));
   const [values, setValues] = useState(() => Array.from({ length: 3 }, (_, i) => entries[i]?.value ?? ""));
@@ -61,6 +62,7 @@ export function SelectedWorkForm({ entries, layout, cueSize, fullscreen, project
         }
         data.set(key, cover);
       }
+      if (track) data.set("recorrido", track);
       const result = await saveSelectedEntries(data);
       setMessage(result.error ?? "Selección guardada.");
     } catch {
@@ -109,13 +111,13 @@ export function SelectedWorkForm({ entries, layout, cueSize, fullscreen, project
           <option value="">Sin seleccionar</option>
           <option value="project">Proyecto del portfolio</option>
           <option value="instagram">Post o reel de Instagram</option>
-          <option value="youtube">Video de YouTube</option>
+          {track !== "fotos" && <option value="youtube">Video de YouTube</option>}
         </select>
       </label>
       {kind && <div key={kind} className="space-y-2">
         {contentId && <CoverVariantsEditor
           key={`${kind}:${contentId}`}
-          owner={`selected:${kind}:${contentId}`}
+          owner={`selected${track ? `-${track}` : ""}:${kind}:${contentId}`}
           sizes={selectedCoverSizes(format, occupied.indexOf(index), occupied.length)}
           sources={[
             ...(saved?.coverUrl ? [{ url: saved.coverUrl, label: "Portada personalizada actual" }] : []),
@@ -156,7 +158,7 @@ export function SelectedWorkForm({ entries, layout, cueSize, fullscreen, project
           Qué se abre al tocar la portada
           <select name={`media-${index}`} className={field} defaultValue={saved?.mediaId ?? ""}>
             <option value="">Ficha completa del proyecto</option>
-            {reference.media?.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+            {reference.media?.filter((item) => !track || item.photo === (track === "fotos")).map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
           </select>
           <span className="mt-1 block text-xs text-[var(--ink-muted)]">Elegí una foto o un video para abrirlo directamente en el visor.</span>
         </label>}

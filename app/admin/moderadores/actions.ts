@@ -72,10 +72,17 @@ export async function reviewModeratorPhoto(id: string, version: string, decision
   await requireAdmin();
   const hiddenAt = new Date(version);
   if (!Number.isFinite(hiddenAt.getTime())) return false;
-  if (decision === "delete") return deleteAdminProjectPhoto(id, version);
+  if (decision === "delete") {
+    const removed = await prisma.media.deleteMany({
+      where: { id, type: "video", moderationHiddenAt: hiddenAt, moderationHiddenBy: { not: null } },
+    });
+    if (!removed.count) return deleteAdminProjectPhoto(id, version);
+    revalidatePath("/", "layout");
+    return true;
+  }
   if (decision !== "restore" && decision !== "keep") return false;
   const result = await prisma.media.updateMany({
-    where: { id, type: "image", moderationHiddenAt: hiddenAt, moderationHiddenBy: { not: null } },
+    where: { id, moderationHiddenAt: hiddenAt, moderationHiddenBy: { not: null } },
     data: decision === "restore"
       ? { moderationHiddenAt: null, moderationHiddenBy: null, moderationReviewedAt: null }
       : { moderationReviewedAt: new Date() },

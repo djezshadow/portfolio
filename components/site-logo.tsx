@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/portfolio-link";
 import { useTheme } from "./theme-provider";
 import { SecretSpecsModal } from "./secret-specs-modal";
 

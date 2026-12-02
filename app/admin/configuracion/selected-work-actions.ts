@@ -6,6 +6,7 @@ import sharp from "sharp";
 import { isAdmin } from "@/lib/private-albums";
 import { prisma } from "@/lib/prisma";
 import { parseVideoUrl } from "@/lib/video-url";
+import { instagramInTrack, portfolioTrack, portfolioMediaType } from "@/lib/portfolio-track";
 import { isManagedBlob } from "@/lib/managed-blob";
 import { isSelectedWorkDate, readSelectedEntries, readSelectedWorkCueSize, readSelectedWorkLayout, type SelectedEntry } from "@/lib/selected-entries";
 
@@ -15,6 +16,8 @@ function managedCover(url: string) {
 
 export async function saveSelectedEntries(data: FormData) {
   if (!(await isAdmin())) throw new Error("No autorizado");
+  const track = portfolioTrack(data.get("recorrido"));
+  const field = track === "fotos" ? "photoSelectedWork" : track === "videos" ? "videoSelectedWork" : "selectedWorkEntries";
   const pending: { entry: SelectedEntry; file?: File; remove: boolean }[] = [];
   const keys = new Set<string>();
   for (let index = 0; index < 3; index++) {
@@ -31,19 +34,23 @@ export async function saveSelectedEntries(data: FormData) {
     let mediaId: string | undefined;
     let coverMediaId: string | undefined;
     if (kind === "youtube") {
+      if (track === "fotos") return { error: "YouTube pertenece al recorrido de Videos." };
       const video = parseVideoUrl(raw);
       if (video?.provider !== "youtube") return { error: `Ingresá un enlace válido de YouTube en la posición ${index + 1}.` };
       value = video.videoId;
     } else if (kind === "instagram") {
-      const post = await prisma.instagramPost.findFirst({ where: { id: value, section: "feed" }, select: { id: true } });
+      const post = await prisma.instagramPost.findFirst({ where: { id: value, section: "feed" }, select: { url: true, portfolioTrack: true, fallbackYoutubeId: true } });
       if (!post) return { error: "Elegí un post o reel cargado en el Feed de Instagram." };
+      if (track && !instagramInTrack(post, track)) return { error: "Asigná la publicación a este recorrido en Admin → Fotos y Videos." };
     } else {
-      const project = await prisma.project.findUnique({ where: { id: value }, select: { id: true } });
+      const project = await prisma.project.findFirst({
+        where: { id: value, ...(track ? { media: { some: { type: portfolioMediaType(track) } } } : {}) }, select: { id: true },
+      });
       if (!project) return { error: "El proyecto elegido ya no está disponible." };
       const requested = String(data.get(`media-${index}`) ?? "").trim();
       if (requested) {
         const media = await prisma.media.findFirst({
-          where: { id: requested, projectId: value, OR: [
+          where: { id: requested, projectId: value, ...(track ? { type: portfolioMediaType(track) } : {}), OR: [
             { type: "image", url: { not: "" } },
             { type: "video", videoId: { not: null }, videoProvider: { not: null } },
           ] },
@@ -74,8 +81,8 @@ export async function saveSelectedEntries(data: FormData) {
       remove: data.get(`removeCover-${index}`) === "on",
     });
   }
-  const baseline = await prisma.siteSettings.findUnique({ where: { id: "default" }, select: { selectedWorkEntries: true } });
-  const previous = readSelectedEntries(baseline?.selectedWorkEntries);
+  const baseline = await prisma.siteSettings.findUnique({ where: { id: "default" }, select: { selectedWorkEntries: true, photoSelectedWork: true, videoSelectedWork: true } });
+  const previous = readSelectedEntries(baseline?.[field] ?? baseline?.selectedWorkEntries);
   const uploaded: string[] = [];
   const entries: SelectedEntry[] = [];
   try {
@@ -100,8 +107,8 @@ export async function saveSelectedEntries(data: FormData) {
     };
     await prisma.siteSettings.upsert({
       where: { id: "default" },
-      update: { selectedWorkEntries: selection },
-      create: { id: "default", selectedWorkEntries: selection },
+      update: { [field]: selection },
+      create: { id: "default", [field]: selection },
     });
   } catch (error) {
     console.error("No se pudieron guardar las portadas seleccionadas", error);
@@ -117,8 +124,8 @@ export async function saveSelectedEntries(data: FormData) {
 async function deleteUnusedCovers(urls: string[]) {
   if (!urls.length) return;
   try {
-    const settings = await prisma.siteSettings.findUnique({ where: { id: "default" }, select: { selectedWorkEntries: true } });
-    const inUse = new Set(readSelectedEntries(settings?.selectedWorkEntries).map((entry) => entry.coverUrl));
+    const settings = await prisma.siteSettings.findUnique({ where: { id: "default" }, select: { selectedWorkEntries: true, photoSelectedWork: true, videoSelectedWork: true } });
+    const inUse = new Set([settings?.selectedWorkEntries, settings?.photoSelectedWork, settings?.videoSelectedWork].flatMap(readSelectedEntries).map((entry) => entry.coverUrl));
     const unused = [...new Set(urls)].filter((url) => managedCover(url) && !inUse.has(url));
     if (unused.length) await del(unused);
   } catch (error) {

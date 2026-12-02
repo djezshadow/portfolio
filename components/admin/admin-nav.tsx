@@ -15,6 +15,7 @@ export function AdminNav() {
         <Link href="/admin" data-cursor="magnetic">Admin</Link>
         <Link href="/admin/archivo" data-cursor="magnetic">Archivo</Link>
         <Link href="/admin/privado" data-cursor="magnetic">Álbumes privados</Link>
+        <Link href="/admin/recorridos">Fotos y Videos</Link>
         <Link href="/admin/moderadores">Moderadores</Link>
         <Link href="/admin/notificaciones">Notificaciones</Link>
         <Link href="/admin/categorias" data-cursor="magnetic">Categorías</Link>

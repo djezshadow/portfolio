@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/portfolio-link";
 import { PortfolioDialog } from "./portfolio-dialog";
 import { AdminEditLink } from "./admin-edit-link";
 import { requestCollaboratorWorkTop } from "./collaborator-work-scroll";

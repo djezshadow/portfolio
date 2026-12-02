@@ -1,3 +1,4 @@
+import { includedInTrack, instagramInTrack, portfolioMediaType, type PortfolioTrack } from "@/lib/portfolio-track";
 import { prisma } from "@/lib/prisma";
 import { projectCoverSelect, projectPoster, publicProjectWhere, visibleProjectMediaWhere } from "@/lib/public-projects";
 
@@ -28,10 +29,10 @@ const LIMIT_PER_SOURCE = 8;
  * o corregir cualquiera de estos), y con overrides aplicados para el
  * público (ver getPublicUpdatesFeed más abajo).
  */
-export async function getAutoCandidates(): Promise<AutoCandidate[]> {
+export async function getAutoCandidates(track?: PortfolioTrack): Promise<AutoCandidate[]> {
   const [projects, categories, instagramPosts] = await Promise.all([
     prisma.project.findMany({
-      where: publicProjectWhere(),
+      where: { ...publicProjectWhere(), ...(track ? { media: { some: { ...visibleProjectMediaWhere, videoVisibility: "public", type: portfolioMediaType(track) } } } : {}) },
       orderBy: { publishedAt: "desc" },
       take: LIMIT_PER_SOURCE,
       include: {
@@ -39,11 +40,11 @@ export async function getAutoCandidates(): Promise<AutoCandidate[]> {
         // Portada si está marcada, si no la primera imagen — mismo
         // criterio que se usa en el resto del sitio para elegir la
         // miniatura de un proyecto.
-        media: { where: { ...visibleProjectMediaWhere, videoVisibility: "public" }, select: projectCoverSelect, orderBy: [{ isThumbnail: "desc" }, { order: "asc" }], take: 1 },
+        media: { where: { ...visibleProjectMediaWhere, videoVisibility: "public", ...(track ? { type: portfolioMediaType(track) } : {}) }, select: projectCoverSelect, orderBy: [{ isThumbnail: "desc" }, { order: "asc" }], take: 1 },
       },
     }),
     prisma.category.findMany({
-      where: { isComingSoon: false },
+      where: { isComingSoon: false, ...(track ? { projects: { some: { project: { ...publicProjectWhere(), media: { some: { ...visibleProjectMediaWhere, videoVisibility: "public", type: portfolioMediaType(track) } } } } } } : {}) },
       orderBy: { createdAt: "desc" },
       take: LIMIT_PER_SOURCE,
     }),
@@ -89,7 +90,7 @@ export async function getAutoCandidates(): Promise<AutoCandidate[]> {
   // la usamos como texto público por default acá, para no filtrar algo
   // que pensaste como nota interna. Si en un caso puntual SÍ querés que
   // se vea, podés pisarlo a mano con el override en /admin/novedades.
-  const instagramItems: AutoCandidate[] = instagramPosts.map((post) => ({
+  const instagramItems: AutoCandidate[] = instagramPosts.filter((post) => !track || instagramInTrack(post, track)).map((post) => ({
     sourceType: "instagram",
     sourceId: post.id,
     title: "Nuevo post de Instagram",
@@ -127,11 +128,11 @@ export type ResolvedUpdateItem = {
  * en orden cronológico inverso.
  * `locale` resuelve qué idioma mostrar.
  */
-export async function getPublicUpdatesFeed(locale: string, limit = 12): Promise<ResolvedUpdateItem[]> {
+export async function getPublicUpdatesFeed(locale: string, limit = 12, track?: PortfolioTrack): Promise<ResolvedUpdateItem[]> {
   const isEn = locale === "en";
 
   const [candidates, overrides, manual] = await Promise.all([
-    getAutoCandidates(),
+    getAutoCandidates(track),
     prisma.updateFeedOverride.findMany(),
     prisma.updateLogEntry.findMany({ where: { date: { lte: new Date() } }, orderBy: [{ order: "asc" }, { id: "asc" }] }),
   ]);
@@ -164,7 +165,7 @@ export async function getPublicUpdatesFeed(locale: string, limit = 12): Promise<
     })
     .filter((x): x is ResolvedUpdateItem => x !== null);
 
-  const manualResolved: ResolvedUpdateItem[] = manual.map((e) => ({
+  const manualResolved: ResolvedUpdateItem[] = manual.filter((entry) => !track || includedInTrack(entry.portfolioTrack, track)).map((e) => ({
     key: `manual:${e.id}`,
     showDetail: true,
     title: isEn && e.titleEn ? e.titleEn : e.title,

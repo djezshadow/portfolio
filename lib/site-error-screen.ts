@@ -1,6 +1,8 @@
 import { getMaintenanceCopy, getNotFoundCopy, notFoundImageFormats, readNotFoundImageLayout, type NotFoundCopySettings } from "@/lib/not-found-design";
 
 type Settings = NotFoundCopySettings & {
+  footerInstagramUrl?: string | null; footerTiktokUrl?: string | null;
+  footerLinkedinUrl?: string | null; footerYoutubeUrl?: string | null;
   notFoundImageUrl?: string | null; notFoundImageLayout?: unknown;
   maintenanceTitle?: string | null; maintenanceTitleEn?: string | null;
   maintenanceMessage?: string | null; maintenanceMessageEn?: string | null;
@@ -44,6 +46,13 @@ export function siteErrorResponse(settings: Settings | null, locale: "es" | "en"
     "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' https:; base-uri 'none'; frame-ancestors 'none'",
   };
   if (maintenance) headers["Retry-After"] = "300";
+  const socials = [
+    ["Instagram", settings?.footerInstagramUrl], ["TikTok", settings?.footerTiktokUrl],
+    ["LinkedIn", settings?.footerLinkedinUrl], ["YouTube", settings?.footerYoutubeUrl],
+  ].flatMap(([label, url]) => {
+    const href = url && /^https:/i.test(url) ? imageSource(url) : null;
+    return href ? [`<a href="${escape(href)}" target="_blank" rel="noopener noreferrer">${label}</a>`] : [];
+  });
   const body = `<!doctype html><html lang="${locale}" data-theme="${theme}"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>${escape(title)} · DJEZSHADOW</title>
@@ -53,7 +62,10 @@ export function siteErrorResponse(settings: Settings | null, locale: "es" | "en"
       html[data-theme=oscuro]{color-scheme:dark;--bg:#101012;--ink:#f1ece4;--accent:#d5a75d;--border:#f1ece438}
       @media(prefers-color-scheme:dark){html[data-theme=auto]{color-scheme:dark;--bg:#101012;--ink:#f1ece4;--accent:#d5a75d;--border:#f1ece438}}
       body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
-      main{display:grid;min-height:100svh;place-items:center;padding:2rem 1.5rem;text-align:center}
+      body{display:flex;flex-direction:column;min-height:100svh}
+      footer{border-top:1px solid var(--border);padding:1rem 1.5rem;text-align:center;font-size:.8rem}
+      footer nav{flex-wrap:wrap}
+      main{display:grid;flex:1;place-items:center;padding:2rem 1.5rem;text-align:center}
       article{width:100%;max-width:42rem;overflow-wrap:anywhere}
       .mark{font:12px monospace;letter-spacing:.1em;color:var(--accent)}
       figure{margin:1.25rem auto;overflow:hidden;border-radius:1rem}
@@ -77,6 +89,6 @@ export function siteErrorResponse(settings: Settings | null, locale: "es" | "en"
       <a class="set-dark" href="/${locale}?tema=oscuro">${en ? "Dark mode" : "Nocturno"}</a>
       <a class="set-light" href="/${locale}?tema=claro">${en ? "Light mode" : "Claro"}</a>
       </nav>` : `<a href="/${locale}">${en ? "Back home" : "Volver al inicio"}</a>`}
-    </article></main></body></html>`;
+    </article></main><footer>${socials.length ? `<nav aria-label="${en ? "Social media" : "Redes sociales"}">${socials.join("")}</nav>` : ""}<p>© ${new Date().getFullYear()} DJEZSHADOW®</p></footer></body></html>`;
   return new Response(head ? null : body, { status, headers });
 }

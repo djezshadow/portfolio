@@ -34,8 +34,10 @@ export class WatermarkPreviewCache {
 
   private async fetch(src: string, signal: AbortSignal) {
     const response = await fetch(src, { signal, cache: "no-store" });
-    if (!response.ok) throw new Error("No se pudo cargar la foto.");
-    return URL.createObjectURL(await response.blob());
+    if (!response.ok || !response.headers.get("content-type")?.startsWith("image/")) throw new Error("No se pudo cargar la foto.");
+    const image = await response.blob();
+    if (!image.size) throw new Error("La vista previa está vacía.");
+    return URL.createObjectURL(image);
   }
 
   retain(sources: string[]) {

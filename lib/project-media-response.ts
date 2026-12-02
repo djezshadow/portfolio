@@ -77,9 +77,10 @@ export async function projectMediaResponse(req: NextRequest, id: string, moderat
   // Achicamos primero (si se pidió un ancho) — mucho más rápido de procesar
   // y de aplicarle el watermark que trabajar siempre a resolución completa.
   if (targetWidth) {
-    sourceBuffer = await sharp(sourceBuffer).resize({
+    const resized = sharp(sourceBuffer).rotate().resize({
       width: targetWidth, ...(preview ? { height: targetWidth, fit: "inside" } : {}), withoutEnlargement: true,
-    }).toBuffer();
+    });
+    sourceBuffer = await (preview ? resized.png() : resized).toBuffer();
   }
 
   let outputBuffer: Buffer = sourceBuffer;
@@ -95,7 +96,7 @@ export async function projectMediaResponse(req: NextRequest, id: string, moderat
       const position = preview
         ? (["bottom-right", "bottom-left", "top-right", "top-left", "center"].includes(previewPosition) ? previewPosition : settings.watermarkPosition)
         : media.watermarkPositionOverride ?? settings.watermarkPosition;
-      outputBuffer = await applyWatermark(sourceBuffer, {
+      const options = {
         opacity: preview ? opacity : media.watermarkOpacityOverride ?? settings.watermarkOpacity,
         coordinates: preview ? readWatermarkPoint(params) : watermarkPoint(media.watermarkX, media.watermarkY),
         position: position as
@@ -104,9 +105,15 @@ export async function projectMediaResponse(req: NextRequest, id: string, moderat
           | "top-right"
           | "top-left"
           | "center",
-        customLogoUrl: settings.watermarkUrl,
         scale: settings.watermarkScale,
-      });
+      };
+      try {
+        outputBuffer = await applyWatermark(sourceBuffer, { ...options, customLogoUrl: settings.watermarkUrl });
+      } catch (error) {
+        if (!preview || !settings.watermarkUrl) throw error;
+        console.warn("No se pudo cargar la marca personalizada para la vista previa", id, error);
+        outputBuffer = await applyWatermark(sourceBuffer, options);
+      }
     } catch (err) {
       if (preview) return new Response(null, { status: 502, headers: { "Cache-Control": "private, no-store" } });
       console.error("No se pudo aplicar el watermark, se sirve la imagen sin marca:", err);

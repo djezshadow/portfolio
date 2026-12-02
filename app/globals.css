@@ -459,6 +459,11 @@ button:active:not(:disabled),
 
 /* La nav flotante se esconde sola mientras el lightbox de fotos/video
    está abierto (ver components/project-lightbox.tsx) */
+html:has(dialog[open] [data-viewer-swipe], [role="dialog"] [data-viewer-swipe]),
+body:has(dialog[open] [data-viewer-swipe], [role="dialog"] [data-viewer-swipe]) {
+  overscroll-behavior-y: none;
+}
+
 body[data-lightbox-open="true"] {
   overflow: hidden;
 }

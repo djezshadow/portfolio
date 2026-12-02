@@ -69,7 +69,7 @@ export function PhotoSwipe({ ids, index, onIndex, render }: {
         if (settled !== index) onIndex(settled);
       }, 100);
     }}
-    className="absolute inset-0 flex snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    className="absolute inset-0 flex snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain overscroll-y-none [touch-action:pan-x_pinch-zoom] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
     {ids.map((id, position) => <div key={id} inert={position !== index}
       className="relative h-full w-full shrink-0 snap-start [scroll-snap-stop:always]">
       {Math.abs(position - index) <= 1 && render(position, position === index)}

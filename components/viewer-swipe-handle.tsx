@@ -157,7 +157,7 @@ export function ViewerSwipeHandle({ onClose, aboveNextArrow, onHorizontal }: {
     }
 
     viewer.addEventListener("touchstart", touchStart, { passive: true });
-    viewer.addEventListener("touchmove", touchMove, { passive: false });
+    viewer.addEventListener("touchmove", touchMove, { capture: true, passive: false });
     viewer.addEventListener("touchend", touchEnd);
     viewer.addEventListener("touchcancel", cancel);
     element.addEventListener("pointerdown", penStart);
@@ -168,7 +168,7 @@ export function ViewerSwipeHandle({ onClose, aboveNextArrow, onHorizontal }: {
     viewer.addEventListener("close", resetClosedDialog);
     return () => {
       viewer.removeEventListener("touchstart", touchStart);
-      viewer.removeEventListener("touchmove", touchMove);
+      viewer.removeEventListener("touchmove", touchMove, true);
       viewer.removeEventListener("touchend", touchEnd);
       viewer.removeEventListener("touchcancel", cancel);
       element.removeEventListener("pointerdown", penStart);
@@ -181,7 +181,7 @@ export function ViewerSwipeHandle({ onClose, aboveNextArrow, onHorizontal }: {
     };
   }, []);
 
-  return <div ref={handle} aria-hidden="true"
+  return <div ref={handle} aria-hidden="true" data-viewer-swipe
     className={`absolute z-30 hidden h-14 w-11 touch-none select-none [@media(any-pointer:coarse)]:block ${aboveNextArrow
       ? "right-2 bottom-[calc(50%+1.25rem)] sm:right-4"
       : "right-5 top-[calc(50%-4.5rem)]"}`} />;

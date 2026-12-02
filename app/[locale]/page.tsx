@@ -43,6 +43,7 @@ import { instagramInTrack, portfolioMediaType, portfolioTrack, type PortfolioTra
 import { publicCollaboratorWhere } from "@/lib/collaborator-visibility";
 import NativeLink from "next/link";
 import { ProtectedCover } from "@/components/protected-cover";
+import { PortfolioAccessibility } from "@/components/portfolio-accessibility";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 async function getFeaturedCategories(locale: Locale, admin: boolean): Promise<{ items: CarouselItem[]; live: boolean }> {
@@ -147,8 +148,9 @@ export default async function Home({ params, searchParams }: {
       return { kind, cover, custom: typeof custom === "string" ? custom : null, label: kind === "fotos" ? (locale === "en" ? "Photos" : "Fotos") : "Videos" };
     });
     return <section data-portfolio-entrance className="portfolio-page mx-auto max-w-6xl px-5 py-8 sm:px-6">
-      <div className="mb-5 flex items-center justify-end gap-3 sm:hidden">
+      <div className="mb-5 flex flex-wrap items-center justify-end gap-3 sm:hidden">
         <NativeLink className="glass rounded-full px-4 py-2 text-sm" href={locale === "en" ? "/es" : "/en"}>{locale === "en" ? "ES" : "EN"}</NativeLink>
+        <PortfolioAccessibility en={locale === "en"} />
         <ThemeToggle />
       </div>
       <div className={`flex flex-col gap-4 ${privatePosition === "left" || privatePosition === "right" ? "sm:flex-row" : ""}`}>

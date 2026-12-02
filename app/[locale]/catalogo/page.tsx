@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation";
+import { AdminEditLink } from "@/components/admin-edit-link";
+import { isAdmin } from "@/lib/private-albums";
 import { BackLink } from "@/components/back-link";
 import { WorkTile, type WorkCard } from "@/components/selected-work";
 import { trackCategoryId } from "@/lib/portfolio-categories";
@@ -18,7 +20,7 @@ export default async function Catalog({ params, searchParams }: {
   if (!track) notFound();
   const categoryId = await trackCategoryId(track);
   if (!categoryId) notFound();
-  const projects = await prisma.project.findMany({
+  const [projects, settings, admin] = await Promise.all([prisma.project.findMany({
     where: {
       publishedAt: { lte: new Date() },
       ...(track === "videos" ? { isComingSoon: false } : {}),
@@ -37,7 +39,10 @@ export default async function Catalog({ params, searchParams }: {
       },
       mediaGroups: { where: { visibility: "locked" }, select: { id: true }, take: 1 },
     },
-  });
+  }),
+    track === "fotos" ? prisma.siteSettings.findUnique({ where: { id: "default" }, select: { photoCurrentAlbums: true } }) : null,
+    track === "fotos" ? isAdmin() : false,
+  ]);
   const entries = projects.flatMap((project) => {
     if (!project.isComingSoon && !project.media.length && !(track === "fotos" && project.mediaGroups.length)) return [];
     const card: WorkCard = { ...toWorkCard(project, locale), track };
@@ -50,8 +55,16 @@ export default async function Catalog({ params, searchParams }: {
       : project.workDate;
     return [{ key: project.id, date, card }];
   });
+  const byId = new Map(entries.map((entry) => [entry.key, entry]));
+  const savedCurrent = settings?.photoCurrentAlbums;
+  const current = Array.isArray(savedCurrent) ? [...new Set(savedCurrent)].flatMap((id) => {
+    const entry = typeof id === "string" ? byId.get(id) : undefined;
+    return entry ? [entry] : [];
+  }) : [];
+  const currentIds = new Set(current.map(({ key }) => key));
   const years = new Map<number, typeof entries>();
   for (const entry of entries.sort((a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0))) {
+    if (currentIds.has(entry.key)) continue;
     const year = entry.date?.getUTCFullYear() ?? 0;
     const items = years.get(year) ?? [];
     items.push(entry);
@@ -61,6 +74,13 @@ export default async function Catalog({ params, searchParams }: {
   return <main className="portfolio-page mx-auto max-w-6xl space-y-8 px-6 py-12">
     <BackLink href={`/${locale}?recorrido=${track}`}>{en ? "Home" : "Inicio"}</BackLink>
     <h1 className="font-display text-4xl sm:text-6xl">{title}</h1>
+    {admin && <AdminEditLink href="/admin/recorridos?recorrido=fotos#actualidad" label="Editar Actualidad" inline />}
+    {current.length > 0 && <section className="space-y-3">
+      <h2 className="border-b border-[var(--glass-border)] pb-2 text-xl">{en ? "Ongoing" : "Actualidad"}</h2>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {current.map(({ key, card }) => <WorkTile key={key} work={card} locale={locale} />)}
+      </div>
+    </section>}
     {[...years].map(([year, items]) => <section key={year} className="space-y-3">
       <h2 className="border-b border-[var(--glass-border)] pb-2 text-xl">{year || (en ? "Undated" : "Sin fecha")}</h2>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

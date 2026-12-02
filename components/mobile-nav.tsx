@@ -6,6 +6,7 @@ import { useState } from "react";
 import Link from "@/components/portfolio-link";
 import { LocaleLink } from "./locale-link";
 import { motion, AnimatePresence } from "framer-motion";
+import { PortfolioAccessibility } from "./portfolio-accessibility";
 import { ThemeToggle } from "./theme-toggle";
 import { CvDownloadLink } from "./cv-download-link";
 
@@ -67,7 +68,7 @@ export function MobileNav({
                 // cerrarlo, como un sidebar nativo.
                 if (info.offset.x > 80 || info.velocity.x > 500) setOpen(false);
               }}
-              className="nav-surface fixed inset-y-0 right-0 z-[200] flex w-[78%] max-w-xs flex-col gap-1 rounded-l-2xl p-6 pt-8 font-mono text-sm sm:hidden"
+              className="nav-surface fixed inset-y-0 right-0 z-[200] flex w-[78%] max-w-xs flex-col gap-1 overflow-y-auto rounded-l-2xl p-6 pt-8 font-mono text-sm sm:hidden"
             >
               <button
                 onClick={() => setOpen(false)}
@@ -114,7 +115,7 @@ export function MobileNav({
                 )
               )}
 
-              <div className="mt-4 flex items-center justify-between border-t border-[var(--glass-border)] pt-4">
+              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--glass-border)] pt-4">
                 <LocaleLink
                   locale={otherLocale}
                   data-cursor="magnetic"
@@ -123,6 +124,7 @@ export function MobileNav({
                 >
                   {otherLocaleLabel}
                 </LocaleLink>
+                <PortfolioAccessibility en={otherLocale === "es"} />
                 <ThemeToggle />
               </div>
             </motion.div>

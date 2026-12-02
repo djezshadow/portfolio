@@ -5,6 +5,7 @@ import sharp from "sharp";
 import { revalidatePath } from "next/cache";
 import { isAdmin } from "@/lib/private-albums";
 import { prisma } from "@/lib/prisma";
+import { trackCategoryId } from "@/lib/portfolio-categories";
 import { portfolioTrack } from "@/lib/portfolio-track";
 
 async function requireAdmin() {
@@ -74,4 +75,18 @@ export async function saveCatalogProjects(track: "fotos" | "videos", data: FormD
   };
   await prisma.siteSettings.upsert({ where: { id: "default" }, create: { portfolioEntranceDesign }, update: { portfolioEntranceDesign } });
   revalidatePath("/", "layout");
+}
+
+export async function saveCurrentAlbums(data: FormData) {
+  await requireAdmin();
+  const ids = [...new Set(data.getAll("albums").filter((id): id is string => typeof id === "string"))];
+  const categoryId = await trackCategoryId("fotos");
+  const projects = categoryId && ids.length ? await prisma.projectCategory.findMany({
+    where: { categoryId, projectId: { in: ids } }, select: { projectId: true },
+  }) : [];
+  const eligible = new Set(projects.map(({ projectId }) => projectId));
+  const photoCurrentAlbums = ids.filter((id) => eligible.has(id));
+  await prisma.siteSettings.upsert({ where: { id: "default" }, create: { photoCurrentAlbums }, update: { photoCurrentAlbums } });
+  revalidatePath("/admin/recorridos");
+  revalidatePath("/[locale]/catalogo", "page");
 }

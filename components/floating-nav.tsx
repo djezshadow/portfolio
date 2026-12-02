@@ -6,6 +6,7 @@ import { AdminEditLink } from "./admin-edit-link";
 import { prisma } from "@/lib/prisma";
 import { loc, locOrNull } from "@/lib/i18n/content";
 import { getDictionary, type Locale } from "@/lib/i18n/dictionaries";
+import { PortfolioAccessibility } from "./portfolio-accessibility";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { SiteLogo } from "@/components/site-logo";
 import { MobileNav } from "@/components/mobile-nav";
@@ -217,7 +218,7 @@ export async function FloatingNav({ locale, admin = false }: { locale: Locale; a
       )}
 
       {/* Links centrales: solo en desktop — en celular viven en el sidebar. */}
-      <nav data-portfolio-main-menu className="fixed inset-x-0 top-14 z-[100] mx-auto hidden w-fit max-w-[calc(100%-24px)] items-center gap-1 rounded-full px-2 py-2 font-mono text-sm sm:flex nav-surface">
+      <nav data-portfolio-main-menu className="fixed inset-x-0 top-14 z-[100] mx-auto hidden w-fit max-w-[calc(100%-min(42vw,13rem)*2)] items-center gap-1 rounded-full px-2 py-2 font-mono text-sm sm:flex nav-surface">
         <div className="flex items-center gap-1 overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <Suspense fallback={null}><NavLinksDesktop links={links} locale={locale} /></Suspense>
         </div>
@@ -233,6 +234,7 @@ export async function FloatingNav({ locale, admin = false }: { locale: Locale; a
         >
           {otherLocale.toUpperCase()}
         </LocaleLink>
+        <PortfolioAccessibility en={locale === "en"} />
         <ThemeToggle />
       </div>
 

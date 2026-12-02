@@ -1,5 +1,7 @@
 "use server";
 
+import { getPhotoModerator, moderatablePhoto } from "@/lib/photo-moderator";
+import { isManagedBlob } from "@/lib/managed-blob";
 import { portfolioTrack } from "@/lib/portfolio-track";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
@@ -384,7 +386,15 @@ export async function moveMediaGroupToProject(groupId: string, formData: FormDat
 
 export async function updateMediaWatermarkOverride(mediaId: string, formData: FormData) {
   await assertAdmin();
+  return saveMediaWatermark(mediaId, formData, false);
+}
 
+export async function updateModeratorWatermark(mediaId: string, formData: FormData) {
+  if (!await getPhotoModerator()) throw new Error("No autorizado");
+  return saveMediaWatermark(mediaId, formData, true);
+}
+
+async function saveMediaWatermark(mediaId: string, formData: FormData, moderator: boolean) {
   const useCustom = formData.get("useCustom") === "on";
   const position = String(formData.get("position") ?? "");
   const opacityRaw = String(formData.get("opacity") ?? "").trim();
@@ -393,9 +403,9 @@ export async function updateMediaWatermarkOverride(mediaId: string, formData: Fo
     (useCustom && position && !["bottom-right", "bottom-left", "top-right", "top-left", "center"].includes(position))) {
     return { message: "Revisá la posición y la opacidad.", ok: false };
   }
-  const media = await prisma.media.findUnique({ where: { id: mediaId, type: "image" } });
-  if (!media || isWatermarkPermanent(media)) return { message: "Esta foto ya no tiene un original editable.", ok: false };
-  const discardOriginal = formData.get("discardOriginal") === "on";
+  const media = await prisma.media.findUnique({ where: { id: mediaId, ...(moderator ? moderatablePhoto() : { type: "image" }) } });
+  if (!media || isWatermarkPermanent(media) || (moderator && !isManagedBlob(media.url))) return { message: "Esta foto ya no tiene un original editable.", ok: false };
+  const discardOriginal = !moderator && formData.get("discardOriginal") === "on";
   try {
     const result = await bakeMediaWatermark(media, await getSiteSettings(), {
       enabled: formData.has("watermarkEnabled") ? formData.get("watermarkEnabled") === "on" : media.watermarkEnabled,

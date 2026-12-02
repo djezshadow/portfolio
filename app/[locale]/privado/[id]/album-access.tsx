@@ -39,7 +39,7 @@ export function AlbumAccess({ id, en }: { id: string; en: boolean }) {
     try {
       const result = await unlockAlbum(id, data);
       if (visit.current !== currentVisit) return;
-      if (result.error) setError(result.error);
+      if ("error" in result) setError(result.error);
       else setAccess(result);
     } catch {
       if (visit.current === currentVisit) setError("unavailable");

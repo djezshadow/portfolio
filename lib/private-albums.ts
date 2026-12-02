@@ -13,24 +13,27 @@ function albumKey() {
   return new TextEncoder().encode(secret);
 }
 
-export async function grantAlbum(id: string, accessVersion: string) {
-  const token = await new SignJWT({ accessVersion }).setProtectedHeader({ alg: "HS256" })
-    .setAudience("private-album").setSubject(id).setExpirationTime("8h").sign(albumKey());
-  (await cookies()).set(`djz_album_${id}`, token, {
-    httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 28800,
+export async function grantAlbum(id: string, accessVersion: string, moderatorSession?: string) {
+  const token = await new SignJWT({ accessVersion, ...(moderatorSession ? { moderatorSession } : {}) }).setProtectedHeader({ alg: "HS256" })
+    .setAudience(moderatorSession ? "moderator-album" : "private-album").setSubject(id).setExpirationTime("8h").sign(albumKey());
+  (await cookies()).set(moderatorSession ? `djz_mod_album_${id}` : `djz_album_${id}`, token, {
+    httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: moderatorSession ? "/moderator" : "/", maxAge: 28800,
   });
   return token;
 }
 
 export async function canViewAlbum(id: string, accessVersion: string, viewerToken?: string) {
-  if (await isAdmin()) return true;
-  const token = viewerToken ?? (await cookies()).get(`djz_album_${id}`)?.value;
+  return await isAdmin() || hasAlbumGrant(id, accessVersion, viewerToken);
+}
+
+export async function hasAlbumGrant(id: string, accessVersion: string, viewerToken?: string, moderatorSession?: string) {
+  const token = viewerToken ?? (await cookies()).get(moderatorSession ? `djz_mod_album_${id}` : `djz_album_${id}`)?.value;
   if (!token) return false;
   try {
     const { payload } = await jwtVerify(token, albumKey(), {
-      algorithms: ["HS256"], audience: "private-album", subject: id,
+      algorithms: ["HS256"], audience: moderatorSession ? "moderator-album" : "private-album", subject: id,
     });
-    return payload.accessVersion === accessVersion;
+    return payload.accessVersion === accessVersion && (!moderatorSession || payload.moderatorSession === moderatorSession);
   } catch {
     return false;
   }

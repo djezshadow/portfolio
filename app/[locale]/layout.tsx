@@ -1,4 +1,5 @@
 import { locales, type Locale } from "@/lib/i18n/dictionaries";
+import { PortfolioAccessibilityProvider } from "@/components/portfolio-accessibility";
 import { SetHtmlLang } from "@/components/set-html-lang";
 import { FloatingNav } from "@/components/floating-nav";
 import { Footer } from "@/components/footer";
@@ -32,6 +33,7 @@ export default async function LocaleLayout({
     }).catch(() => null),
   ]);
   return (
+    <PortfolioAccessibilityProvider>
     <div className="djez-public-layout djez-content-offset flex min-h-screen w-full min-w-0 flex-col">
       <MobileViewportWidth />
       <SetHtmlLang locale={locale} />
@@ -46,5 +48,6 @@ export default async function LocaleLayout({
         photoSoundUrl={easterEggSettings?.photoKonamiSoundUrl} photoEnabled={easterEggSettings?.photoKonamiEnabled}
         showVideoQualityNotice={!isMaintenanceForced() && easterEggSettings?.maintenanceEnabled === false} /></Suspense>
     </div>
+    </PortfolioAccessibilityProvider>
   );
 }

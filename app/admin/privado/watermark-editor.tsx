@@ -12,18 +12,20 @@ function savedPosition(photo: Photo) {
   return photo.watermarkX === null || photo.watermarkY === null ? null : { x: photo.watermarkX, y: photo.watermarkY };
 }
 
-function previewUrl(id: string, point: Point | null) {
-  return `/api/album-photo/${id}?preview=1${point ? `&x=${point.x}&y=${point.y}` : ""}`;
+function previewUrl(id: string, point: Point | null, moderator: boolean) {
+  return `${moderator ? "/moderator/privados/foto" : "/api/album-photo"}/${id}?preview=1${point ? `&x=${point.x}&y=${point.y}` : ""}`;
 }
 
-export function AlbumWatermarkEditor({ photos, defaultPoint }: { photos: Photo[]; defaultPoint: Point }) {
+export function AlbumWatermarkEditor({ photos, defaultPoint, moderator = false, saveAction = setAlbumPhotoWatermark }: {
+  photos: Photo[]; defaultPoint: Point; moderator?: boolean; saveAction?: typeof setAlbumPhotoWatermark;
+}) {
   const [index, setIndex] = useState(0);
   const photo = photos[index] ?? photos.at(-1);
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const photoIndex = photo ? photos.indexOf(photo) : -1;
-  const cache = useWatermarkPreviewCache(open && photo ? previewUrl(photo.id, savedPosition(photo)) : undefined,
-    open ? watermarkNeighbors(photos, photoIndex).map((item) => previewUrl(item.id, savedPosition(item))) : []);
+  const cache = useWatermarkPreviewCache(open && photo ? previewUrl(photo.id, savedPosition(photo), moderator) : undefined,
+    open ? watermarkNeighbors(photos, photoIndex).map((item) => previewUrl(item.id, savedPosition(item), moderator)) : []);
   if (!photo) return null;
 
   return <>
@@ -38,14 +40,14 @@ export function AlbumWatermarkEditor({ photos, defaultPoint }: { photos: Photo[]
         <button type="button" autoFocus onClick={() => dialog.current?.close()} className="glass rounded-lg px-3 py-2">Cerrar</button>
       </div>
       {open && <PhotoPosition key={photo.id} photo={photo} defaultPoint={defaultPoint} index={photoIndex}
-        count={photos.length} onNavigate={setIndex} cache={cache} />}
+        count={photos.length} onNavigate={setIndex} cache={cache} moderator={moderator} saveAction={saveAction} />}
     </dialog>
   </>;
 }
 
-function PhotoPosition({ photo, defaultPoint, index, count, onNavigate, cache }: {
+function PhotoPosition({ photo, defaultPoint, index, count, onNavigate, cache, moderator, saveAction }: {
   photo: Photo; defaultPoint: Point; index: number; count: number; onNavigate: (index: number) => void;
-  cache: WatermarkPreviewCache;
+  cache: WatermarkPreviewCache; moderator: boolean; saveAction: typeof setAlbumPhotoWatermark;
 }) {
   const initial = savedPosition(photo);
   const [saved, setSaved] = useState<Point | null>(initial);
@@ -67,7 +69,7 @@ function PhotoPosition({ photo, defaultPoint, index, count, onNavigate, cache }:
     setSaving(true);
     setMessage("");
     try {
-      await setAlbumPhotoWatermark(photo.id, draft?.x ?? null, draft?.y ?? null);
+      await saveAction(photo.id, draft?.x ?? null, draft?.y ?? null);
       setSaved(draft);
       setMessage("Posición guardada.");
     } catch {
@@ -89,7 +91,7 @@ function PhotoPosition({ photo, defaultPoint, index, count, onNavigate, cache }:
       <button type="button" disabled={saving || index + 1 >= count} className="glass rounded-lg px-3 py-2 disabled:opacity-40"
         onClick={() => navigate(index + 1)}>Siguiente</button>
     </div>
-    <WatermarkCanvas src={previewUrl(photo.id, preview)} cache={preview?.x === initial?.x && preview?.y === initial?.y ? cache : undefined}
+    <WatermarkCanvas src={previewUrl(photo.id, preview, moderator)} cache={preview?.x === initial?.x && preview?.y === initial?.y ? cache : undefined}
       point={point} marker={dirty ? draft : null} disabled={saving} onChange={setDraft} />
     <div className="flex flex-wrap gap-2">
       <button type="button" disabled={saving || !dirty} onClick={save}

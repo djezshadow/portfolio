@@ -4,10 +4,12 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { VideoEmbed } from "@/components/video-embed";
 import { getVideoThumbnail } from "@/lib/video-url";
 import { SubmitButton } from "@/components/admin/submit-button";
+import { updateModeratorWatermark } from "@/app/admin/proyectos/[id]/actions";
+import { WatermarkOverrideForm, type WatermarkPhoto } from "@/components/admin/watermark-override-form";
 import { setPhotoHidden } from "./actions";
 import { useWatermarkPreviewCache, watermarkNeighbors } from "@/components/admin/watermark-preview-cache";
 
-type Photo = { id: string; label: string; hidden: boolean; canUndo: boolean; videoProvider: "youtube" | "vimeo" | null; videoId: string | null; vertical: boolean | null };
+type Photo = { watermark?: WatermarkPhoto; id: string; label: string; hidden: boolean; canUndo: boolean; videoProvider: "youtube" | "vimeo" | null; videoId: string | null; vertical: boolean | null };
 const largePhoto = ({ id }: Photo) => `/moderator/foto/${id}?size=large`;
 
 function PhotoVisibility({ photo, projectId, video }: { photo: Photo; projectId: string; video: boolean }) {
@@ -22,6 +24,7 @@ export function ModeratorPhotoGrid({ photos, projectId, offset, total, video }: 
   photos: Photo[]; projectId: string; offset: number; total: number; video: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [watermarkId, setWatermarkId] = useState<string>();
   const [index, setIndex] = useState<number | null>(null);
   const [failedId, setFailedId] = useState<string | null>(null);
   const active = index === null ? null : photos[index];
@@ -38,6 +41,7 @@ export function ModeratorPhotoGrid({ photos, projectId, offset, total, video }: 
     });
     return () => { canceled = true; };
   }, [source, cache, active?.id]);
+  const editablePhotos = photos.flatMap(({ watermark }) => watermark ? [watermark] : []);
   const buttonClass = "min-h-11 rounded-full border border-white/25 px-3 text-sm disabled:opacity-40";
 
   useLayoutEffect(() => {
@@ -63,7 +67,11 @@ export function ModeratorPhotoGrid({ photos, projectId, offset, total, video }: 
             className={`aspect-[4/3] w-full object-contain ${photo.hidden ? "opacity-50" : ""}`} /> : <span className="grid aspect-[4/3] place-items-center">{photo.label}</span>}
           <span aria-hidden="true" className="absolute bottom-2 right-2 rounded-full bg-black/75 px-2 py-1 text-xs text-white">{video ? "Ver video" : "Ampliar"}</span>
         </button>
-        <div className="p-2 sm:p-3"><PhotoVisibility photo={photo} projectId={projectId} video={video} /></div>
+        <div className="space-y-2 p-2 sm:p-3">
+          <PhotoVisibility photo={photo} projectId={projectId} video={video} />
+          {photo.watermark && !photo.watermark.permanent && <button type="button" className="glass min-h-11 w-full rounded-full px-3 text-sm"
+            onClick={() => setWatermarkId(photo.id)}>Editar marca de agua</button>}
+        </div>
       </li>; })}
     </ul>
     <dialog ref={dialog} aria-label={video ? "Visor de videos" : "Visor de fotos"} onClose={() => { setIndex(null); setPreview(null); }}
@@ -94,5 +102,7 @@ export function ModeratorPhotoGrid({ photos, projectId, offset, total, video }: 
         </footer>
       </div>}
     </dialog>
+    {watermarkId && <WatermarkOverrideForm moderator photos={editablePhotos} mediaId={watermarkId} action={updateModeratorWatermark}
+      onNavigate={setWatermarkId} onClose={() => setWatermarkId(undefined)} />}
   </>;
 }

@@ -4,6 +4,8 @@ import { notFound, redirect } from "next/navigation";
 import { getPhotoModerator, moderatablePhoto } from "@/lib/photo-moderator";
 import { prisma } from "@/lib/prisma";
 import { publicProjectWhere } from "@/lib/public-projects";
+import { isWatermarkPermanent } from "@/lib/watermark-source";
+import { isManagedBlob } from "@/lib/managed-blob";
 import { ModeratorPhotoGrid } from "../photo-grid";
 
 const pageSize = 36;
@@ -33,7 +35,7 @@ export default async function ModeratorGallery({ params, searchParams }: {
   const page = Math.min(pageCount, Math.max(1, Math.floor(Number(pagina) || 1)));
   const photos = await prisma.media.findMany({
     where, orderBy: [{ order: "asc" }, { id: "asc" }], skip: (page - 1) * pageSize, take: pageSize,
-    select: { id: true, altText: true, videoTitle: true, videoProvider: true, videoId: true, videoVertical: true, moderationHiddenAt: true, moderationHiddenBy: true },
+    select: { id: true, altText: true, videoTitle: true, videoProvider: true, videoId: true, videoVertical: true, moderationHiddenAt: true, moderationHiddenBy: true, url: true, bakedFullUrl: true, watermarkEnabled: true, watermarkX: true, watermarkY: true, watermarkOpacityOverride: true, watermarkPositionOverride: true },
   });
   const filters = [{ id: "", name: "Todo" }, ...project.mediaGroups, { id: "sin-album", name: "Sin álbum" }];
   const href = (filter: string, targetPage = 1) => `/moderator/${id}?${new URLSearchParams({ album: filter, pagina: String(targetPage), recorrido: video ? "videos" : "fotos" })}`;
@@ -57,6 +59,11 @@ export default async function ModeratorGallery({ params, searchParams }: {
         return {
           id: photo.id, label: (video ? photo.videoTitle : photo.altText) || `${video ? "Video" : "Foto"} ${(page - 1) * pageSize + index + 1}`,
           videoProvider: photo.videoProvider, videoId: photo.videoId, vertical: photo.videoVertical,
+          watermark: video ? undefined : {
+            id: photo.id, permanent: isWatermarkPermanent(photo) || !isManagedBlob(photo.url),
+            watermarkEnabled: photo.watermarkEnabled, watermarkX: photo.watermarkX, watermarkY: photo.watermarkY,
+            watermarkOpacityOverride: photo.watermarkOpacityOverride, watermarkPositionOverride: photo.watermarkPositionOverride,
+          },
           hidden, canUndo: photo.moderationHiddenBy === moderator.username,
         };
       })} /> : <p>Este álbum está vacío.</p>}

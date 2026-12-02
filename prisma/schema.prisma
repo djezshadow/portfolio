@@ -378,6 +378,7 @@ model MediaGroup {
 model SiteSettings {
   heroTitle2Hidden Boolean @default(false)
   portfolioEntranceDesign Json?
+  photoCurrentAlbums Json?
   showreelUrl String?
   selectedWorkEntries Json?
   photoSelectedWork Json?

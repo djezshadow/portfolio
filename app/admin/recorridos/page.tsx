@@ -1,3 +1,4 @@
+import { CurrentAlbumsPanel } from "@/components/admin/current-albums-panel";
 import { EntranceCoverInput } from "@/components/admin/entrance-cover-input";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
@@ -5,7 +6,7 @@ import { trackCategoryId } from "@/lib/portfolio-categories";
 import { categoryProjectOrder } from "@/lib/public-projects";
 import { portfolioTrack } from "@/lib/portfolio-track";
 import { SubmitButton } from "@/components/admin/submit-button";
-import { assignTrack, saveCatalogProjects, saveEntrance } from "./actions";
+import { assignTrack, saveCatalogProjects, saveCurrentAlbums, saveEntrance } from "./actions";
 
 const field = "rounded-lg border border-[var(--glass-border)] bg-[var(--bg)] px-3 py-2";
 
@@ -29,6 +30,10 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
   const catalogProjects = design[track === "fotos" ? "photoCatalogProjects" : "videoCatalogProjects"];
   const catalogGroups = Array.isArray(design.photoCarouselGroups) ? design.photoCarouselGroups : [];
   const limit = design[track === "fotos" ? "photoCarouselLimit" : "videoCarouselLimit"] ?? 5;
+  const savedCurrent = settings?.photoCurrentAlbums;
+  const currentAlbums = Array.isArray(savedCurrent)
+    ? savedCurrent.filter((id): id is string => typeof id === "string" && projects.some((project) => project.id === id))
+    : [];
   return <section className="mx-auto max-w-5xl space-y-8 px-5 py-10">
     <h1 className="font-display text-4xl">Fotos y Videos</h1>
     <form key={JSON.stringify([settings?.splitPortfolioEnabled, settings?.photoEntranceCategory, settings?.videoEntranceCategory,
@@ -94,6 +99,12 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
         <SubmitButton>Guardar carrusel</SubmitButton>
       </form>
     </section>
+    {track === "fotos" && <section id="actualidad" className="scroll-mt-28 space-y-3">
+      <h2 className="font-display text-2xl">Actualidad · Álbumes maestros</h2>
+      <p className="text-sm text-[var(--ink-muted)]">Elegí las colaboraciones que siguen en curso. Van al principio del catálogo, en el orden que armes acá.</p>
+      <CurrentAlbumsPanel key={JSON.stringify(currentAlbums)} albums={projects.map(({ id, title }) => ({ id, title }))}
+        initial={currentAlbums} saveAction={saveCurrentAlbums} />
+    </section>}
     {([{ title: "Instagram", kind: "instagram", items: instagram }, { title: "Novedades manuales", kind: "update", items: updates }] as const).map(({ title, kind, items }) =>
       <section className="space-y-3" key={kind}><h2 className="font-display text-2xl">{title}</h2>
         {items.map((item) => <form key={item.id} action={assignTrack.bind(null, kind, item.id)} className="glass grid gap-2 rounded-xl p-3 sm:grid-cols-[1fr_auto_auto] sm:items-center">

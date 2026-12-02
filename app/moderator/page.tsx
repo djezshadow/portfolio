@@ -32,7 +32,7 @@ export default async function ModeratorPage({ searchParams }: { searchParams: Pr
       <h1 className="font-display text-4xl">Galerías</h1>
       <form action={moderatorLogout}><button className="min-h-11 text-sm underline">Cerrar sesión</button></form>
     </header>
-    <nav className="flex gap-4 text-sm underline"><Link href="/moderator?recorrido=fotos" aria-current={!video ? "page" : undefined}>Fotos</Link><Link href="/moderator?recorrido=videos" aria-current={video ? "page" : undefined}>Videos</Link></nav>
+    <nav className="flex gap-4 text-sm underline"><Link href="/moderator?recorrido=fotos" aria-current={!video ? "page" : undefined}>Fotos</Link><Link href="/moderator?recorrido=videos" aria-current={video ? "page" : undefined}>Videos</Link><Link href="/moderator/privados">Álbumes privados</Link></nav>
     {galleries.length ? <ul className="grid gap-3 sm:grid-cols-2">
       {galleries.map((gallery) => <li key={gallery.id}>
         <Link href={`/moderator/${gallery.id}?recorrido=${video ? "videos" : "fotos"}`} className="glass flex items-center justify-between gap-3 rounded-xl p-4 hover:underline">

@@ -1,0 +1,186 @@
+import { prisma } from "@/lib/prisma";
+import { getTrackCategories } from "@/lib/portfolio-categories";
+import { portfolioTrack, portfolioMediaType, type PortfolioTrack } from "@/lib/portfolio-track";
+import { publicProjectWhere, visibleProjectMediaWhere } from "@/lib/public-projects";
+
+export const dynamic = "force-dynamic";
+
+const css = `
+body{margin:0;background:#0c0b11;color:#f3efff;font:16px/1.5 Arial,sans-serif}
+.wrap{width:92%;max-width:1080px;margin:auto}
+.header,.footer{padding:20px 0;background:#181522}
+.header{border-bottom:1px solid #3f3459}.footer{margin-top:32px;border-top:1px solid #3f3459}
+.brand{font:bold 22px Georgia,serif;letter-spacing:3px;color:#fff}
+main{display:block;padding-top:22px}h1{font:normal 40px Georgia,serif;margin:16px 0;color:#fff}
+a{color:#d3c3ff}a:focus{outline:3px solid #f2d6ff;outline-offset:3px}
+.nav a,.button{display:inline-block;padding:8px 12px;margin:4px 5px 4px 0;border:1px solid #64528a;border-radius:18px}
+.card{display:inline-block;vertical-align:top;width:30%;margin:8px 1% 12px 0;border:1px solid #4e3d6a;border-radius:12px;overflow:hidden;background:#211a32;background:linear-gradient(#34254f,#211a32)}
+.card a{display:block;color:#fff;text-decoration:none}.card strong{display:block;padding:13px;background:#31234d}
+.card img{display:block;width:100%;height:auto;border:0;background:#181522}.entrance .card{width:46%}
+.note{color:#cbc2dc}.description{white-space:pre-wrap}
+@media(max-width:640px){h1{font-size:30px}.card{width:46%}}
+@media(max-width:390px){.card,.entrance .card{width:98%}}
+`;
+
+function escape(value: string) {
+  return value.replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[character]!);
+}
+
+function link(href: string, label: string, className = "") {
+  return `<a href="${escape(href)}" class="${className}">${escape(label)}</a>`;
+}
+
+function card(href: string, label: string, image?: string) {
+  return `<div class="card"><a href="${escape(href)}">${image ? `<img src="${escape(image)}" alt="">` : ""}<strong>${escape(label)}</strong></a></div>`;
+}
+
+function photoUrl(id: string, width = 560) {
+  return `/api/media/${encodeURIComponent(id)}?formato=jpeg&w=${width}`;
+}
+
+function videoUrl(provider: string | null, id: string | null) {
+  if (!id) return undefined;
+  if (provider === "youtube" && /^[\w-]{11}$/.test(id)) return `https://www.youtube.com/watch?v=${id}`;
+  if (provider === "vimeo" && /^\d+$/.test(id)) return `https://vimeo.com/${id}`;
+  return undefined;
+}
+
+function videoImage(provider: string | null, id: string | null) {
+  return provider === "youtube" && videoUrl(provider, id) ? `https://img.youtube.com/vi/${id}/mqdefault.jpg` : undefined;
+}
+
+export async function GET(request: Request) {
+  const query = new URL(request.url).searchParams;
+  const locale = query.get("lang") === "en" ? "en" : "es";
+  const en = locale === "en";
+  const titles = { fotos: en ? "Photos" : "Fotos", videos: "Videos" };
+  const projectId = query.get("proyecto");
+  const categorySlug = query.get("categoria");
+  const album = query.get("album");
+  const section = query.get("seccion");
+  const requestedTrack = portfolioTrack(query.get("recorrido"));
+  const localized = (es: string, english: string | null) => en && english ? english : es;
+  const href = (values: Record<string, string> = {}, language = locale) => `/compat?${new URLSearchParams({ lang: language, ...values })}`;
+  let track: PortfolioTrack | undefined = requestedTrack;
+  let status = 200;
+  let title = en ? "Portfolio" : "Portafolio";
+  let body = "";
+
+  try {
+    if (section === "sobre-mi" || section === "contacto") {
+      const details = await prisma.siteSettings.findUnique({ where: { id: "default" }, select: {
+        aboutTitle: true, aboutTitleEn: true, aboutContent: true, aboutContentEn: true,
+        footerInstagramUrl: true, footerLinkedinUrl: true, footerYoutubeUrl: true, footerTiktokUrl: true,
+      } });
+      if (section === "sobre-mi") {
+        title = localized(details?.aboutTitle || (en ? "About me" : "Sobre mí"), details?.aboutTitleEn ?? null);
+        body = `<p class="description">${escape(localized(details?.aboutContent ?? "", details?.aboutContentEn ?? null))}</p>`;
+      } else {
+        title = en ? "Contact" : "Contacto";
+        body = link(`/${locale}/contacto?moderno=1`, en ? "Open contact form" : "Abrir formulario de contacto", "button");
+      }
+      for (const [label, url] of [["Instagram", details?.footerInstagramUrl], ["TikTok", details?.footerTiktokUrl],
+        ["LinkedIn", details?.footerLinkedinUrl], ["YouTube", details?.footerYoutubeUrl]]) {
+        if (label && url && /^https:\/\//i.test(url)) body += link(url, label, "button");
+      }
+    } else {
+    const roots = await getTrackCategories();
+    track ??= categorySlug && roots.fotos?.slug === categorySlug ? "fotos" : categorySlug && roots.videos?.slug === categorySlug ? "videos" : undefined;
+    const trackQuery: Record<string, string> = track ? { recorrido: track } : {};
+    const category = track ? roots[track] : undefined;
+    const publicMedia = { ...visibleProjectMediaWhere, videoVisibility: "public", ...(track ? { type: portfolioMediaType(track) } : {}) } as const;
+    if (projectId) {
+      const project = await prisma.project.findFirst({
+        where: { ...publicProjectWhere(), id: projectId, ...(track && { categories: { some: { categoryId: category?.id ?? "", category: { isComingSoon: false } } } }) },
+        select: {
+          title: true, titleEn: true, description: true, descriptionEn: true,
+          mediaGroups: { where: { visibility: "public", media: { some: publicMedia } },
+            select: { id: true, name: true, nameEn: true }, orderBy: { order: "asc" } },
+          media: { where: { ...publicMedia, ...(album && { groupId: album === "ungrouped" ? null : album }) },
+            select: { id: true, type: true, altText: true, altTextEn: true, photoTitle: true, photoTitleEn: true,
+              videoTitle: true, videoTitleEn: true, videoProvider: true, videoId: true },
+            orderBy: [{ order: "asc" }, { id: "asc" }] },
+        },
+      });
+      if (!project) {
+        status = 404;
+        title = en ? "Project unavailable" : "Proyecto no disponible";
+      } else {
+        const group = project.mediaGroups.find(({ id }) => id === album);
+        title = group ? localized(group.name, group.nameEn) : localized(project.title, project.titleEn);
+        const description = localized(project.description ?? "", project.descriptionEn);
+        const pages = Math.max(1, Math.ceil(project.media.length / 12));
+        const page = Math.max(1, Math.min(pages, Math.floor(Number(query.get("pagina")) || 1)));
+        const projectHref = (values: Record<string, string> = {}) => href({ ...trackQuery, proyecto: projectId, ...values });
+        body = (group ? link(projectHref(), en ? "← Project" : "← Proyecto", "button") :
+          `<p class="description">${escape(description)}</p>` + (project.mediaGroups.length ?
+            `<div class="nav">${project.mediaGroups.map((item) => link(projectHref({ album: item.id }), localized(item.name, item.nameEn))).join("")}</div>` : ""));
+        body += `<div>${project.media.slice((page - 1) * 12, page * 12).map((item) => {
+          if (item.type === "image") {
+            const label = localized(item.photoTitle || item.altText || (en ? "Open photo" : "Abrir foto"), item.photoTitleEn || item.altTextEn);
+            return card(photoUrl(item.id, 1600), label, photoUrl(item.id));
+          }
+          const url = videoUrl(item.videoProvider, item.videoId);
+          return url ? card(url, localized(item.videoTitle || (en ? "Watch video" : "Ver video"), item.videoTitleEn), videoImage(item.videoProvider, item.videoId)) : "";
+        }).join("")}</div>`;
+        const pageHref = (number: number) => projectHref({ ...(album && { album }), pagina: String(number) });
+        if (page > 1) body += link(pageHref(page - 1), en ? "← Previous" : "← Anterior", "button");
+        if (page < pages) body += link(pageHref(page + 1), en ? "Next →" : "Siguiente →", "button");
+      }
+    } else {
+      const listed = !!(track || categorySlug);
+      const catalog = listed ? await prisma.project.findMany({
+        where: { ...publicProjectWhere(), categories: { some: { category: { isComingSoon: false,
+          ...(track ? { id: category?.id ?? "" } : { slug: categorySlug ?? "" }) } } }, media: { some: publicMedia } },
+        orderBy: [{ workDate: "desc" }, { order: "asc" }, { id: "asc" }],
+        select: { id: true, title: true, titleEn: true, media: { where: publicMedia,
+          orderBy: [{ isThumbnail: "desc" }, { order: "asc" }],
+          select: { id: true, type: true, videoProvider: true, videoId: true }, take: 1 } },
+      }) : [];
+      if (listed) {
+        title = track ? titles[track] : title;
+        body = catalog.map((project) => {
+          const cover = project.media[0];
+          return card(href({ ...trackQuery, proyecto: project.id }), localized(project.title, project.titleEn),
+            cover?.type === "image" ? photoUrl(cover.id) : videoImage(cover?.videoProvider ?? null, cover?.videoId ?? null));
+        }).join("") || `<p>${en ? "No published work yet." : "Todavía no hay trabajos publicados."}</p>`;
+      } else {
+        const covers = await Promise.all((["fotos", "videos"] as const).map((kind) => prisma.media.findFirst({
+          where: { ...visibleProjectMediaWhere, videoVisibility: "public", type: portfolioMediaType(kind),
+            project: { ...publicProjectWhere(), categories: { some: { categoryId: roots[kind]?.id ?? "", category: { isComingSoon: false } } } } },
+          orderBy: [{ isThumbnail: "desc" }, { order: "asc" }],
+          select: { id: true, type: true, videoProvider: true, videoId: true },
+        })));
+        body = `<div class="entrance">${(["fotos", "videos"] as const).map((kind, index) => {
+          const cover = covers[index];
+          return card(href({ recorrido: kind }), titles[kind], cover?.type === "image" ? photoUrl(cover.id) :
+            videoImage(cover?.videoProvider ?? null, cover?.videoId ?? null));
+        }).join("")}</div>`;
+      }
+    }
+    }
+  } catch (error) {
+    console.error("No se pudo abrir la versión compatible", error);
+    status = 503;
+    title = en ? "Portfolio temporarily unavailable" : "Portafolio temporalmente no disponible";
+  }
+
+  const sameView = { ...(track && { recorrido: track }), ...(projectId && { proyecto: projectId }),
+    ...(categorySlug && { categoria: categorySlug }), ...(album && { album }), ...(section && { seccion: section }) };
+  const modern = `/${locale}${projectId ? `/proyecto/${encodeURIComponent(projectId)}` : section === "sobre-mi" || section === "contacto" ? `/${section}` : ""}?${new URLSearchParams({
+    moderno: "1", ...(track && { recorrido: track }), ...(album && { album }),
+  })}`;
+  return new Response(`<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex,follow"><title>${escape(title)} · DJEZSHADOW</title><style>${css}</style></head>
+    <body><div class="header"><div class="wrap"><a class="brand" href="${href()}">DJEZSHADOW®</a>
+      <div class="nav">${link(href(), en ? "Home" : "Inicio")}${link(href({ recorrido: "fotos" }), titles.fotos)}${link(href({ recorrido: "videos" }), titles.videos)}
+      ${link(href(sameView, en ? "es" : "en"), en ? "ES" : "EN")}</div></div></div>
+    <main class="wrap"><h1>${escape(title)}</h1>${body}</main>
+    <div class="footer"><div class="wrap">${link(href({ seccion: "sobre-mi" }), en ? "About me" : "Sobre mí", "button")}
+      ${link(href({ seccion: "contacto" }), en ? "Contact" : "Contacto", "button")}
+      ${link(modern, en ? "Full site" : "Versión completa", "button")}</div></div></body></html>`, {
+    status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
+  });
+}

@@ -44,7 +44,7 @@ export async function middleware(req: NextRequest) {
       return siteErrorResponse(settings, locale, 503, req.method === "HEAD", req.nextUrl.searchParams.get("tema"));
     }
   }
-  if (pathname === "/api" || pathname.startsWith("/api/") || pathname === "/sitemap.xml") return NextResponse.next();
+  if (pathname === "/api" || pathname.startsWith("/api/") || pathname === "/sitemap.xml" || pathname === "/compat") return NextResponse.next();
 
   if (pathname === "/moderator" || pathname.startsWith("/moderator/")) return NextResponse.next();
 

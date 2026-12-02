@@ -12,6 +12,19 @@ import { prisma } from "@/lib/prisma";
 import { SectionBackLink } from "@/components/section-back-link";
 import { isMaintenanceForced } from "@/lib/site-status";
 
+const compatibilityScript = `(function () {
+  var path = location.pathname.match(/^\\/(es|en)(?:\\/(catalogo|categoria|proyecto|sobre-mi|contacto)(?:\\/([^/]+))?)?\\/?$/);
+  if (!path || /(?:^|[?&])moderno=1(?:&|$)/.test(location.search)) return;
+  var ua = navigator.userAgent || '';
+  var legacy = /SmartTV|Smart-TV|HbbTV|NetCast|Viera|BRAVIA|Tizen|Web0S|webOS|TV Safari/i.test(ua);
+  if (!legacy && window.CSS && CSS.supports && CSS.supports('color', 'oklch(60% .2 260)') && CSS.supports('color', 'color-mix(in srgb, black, white)') && window.CSSLayerBlockRule && window.Promise && window.fetch) return;
+  var target = '/compat?lang=' + path[1] + location.search.replace(/^\\?/, '&');
+  if (path[2] === 'proyecto' && path[3]) target += '&proyecto=' + path[3];
+  if (path[2] === 'categoria' && path[3]) target += '&categoria=' + path[3];
+  if (path[2] === 'sobre-mi' || path[2] === 'contacto') target += '&seccion=' + path[2];
+  location.replace(target);
+})();`;
+
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
 }
@@ -34,6 +47,10 @@ export default async function LocaleLayout({
   ]);
   return (
     <PortfolioAccessibilityProvider>
+    <script dangerouslySetInnerHTML={{ __html: compatibilityScript }} />
+    <noscript><a href={`/compat?lang=${locale}`} style={{ display: "block", padding: "12px" }}>
+      {locale === "en" ? "Open compatibility mode" : "Abrir modo compatible"}
+    </a></noscript>
     <div className="djez-public-layout djez-content-offset flex min-h-[calc(100svh-3.5rem)] w-full min-w-0 flex-col">
       <MobileViewportWidth />
       <SetHtmlLang locale={locale} />

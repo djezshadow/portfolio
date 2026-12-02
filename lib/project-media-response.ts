@@ -33,6 +33,7 @@ function previewError(error: string, status: number) {
 export async function projectMediaResponse(req: NextRequest, id: string, moderatorPreview = false) {
   const wantsOriginal = req.nextUrl.searchParams.get("original") === "1";
   const preview = req.nextUrl.searchParams.get("watermarkPreview") === "1";
+  const jpeg = !preview && req.nextUrl.searchParams.get("formato") === "jpeg";
   // ?w=160 → miniatura chica y liviana (achicamos ANTES de aplicar el
   // watermark, así el procesamiento también es mucho más rápido, no solo
   // el archivo final más chico).
@@ -136,6 +137,7 @@ export async function projectMediaResponse(req: NextRequest, id: string, moderat
         outputBuffer = await applyWatermark(sourceBuffer, options);
       }
     } catch (err) {
+      if (jpeg) return new Response(null, { status: 503, headers: { "Cache-Control": "no-store" } });
       if (preview) {
         console.error("No se pudo renderizar la vista previa de marca de agua", id, err);
         return previewError("image-processing", 502);
@@ -145,11 +147,12 @@ export async function projectMediaResponse(req: NextRequest, id: string, moderat
   }
 
   const quality = targetWidth && targetWidth <= 200 ? 65 : 82;
-  const webp = await sharp(outputBuffer).webp({ quality }).toBuffer();
+  const output = sharp(outputBuffer);
+  const encoded = await (jpeg ? output.flatten({ background: "#101015" }).jpeg({ quality }) : output.webp({ quality })).toBuffer();
 
-  return new Response(new Uint8Array(webp), {
+  return new Response(new Uint8Array(encoded), {
     headers: {
-      "Content-Type": "image/webp",
+      "Content-Type": jpeg ? "image/jpeg" : "image/webp",
       // Las miniaturas cachean más tiempo (cambian poco visualmente aunque
       // se ajuste el watermark); el tamaño completo sigue con cache corto.
       "Cache-Control": preview || !isPublic ? "private, no-store" : "public, no-cache",

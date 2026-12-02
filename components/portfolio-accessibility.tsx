@@ -30,7 +30,7 @@ const filters = Object.entries(colorMatrices).flatMap(([name, values]) => [
 ]);
 const sizes = [100, 115, 130, 150, 200] as const;
 type Preferences = { palette: Palette; strong: boolean; size: typeof sizes[number] };
-const defaults: Preferences = { palette: "original", strong: true, size: 130 };
+const defaults: Preferences = { palette: "original", strong: false, size: 100 };
 const AccessibilityContext = createContext<{ preferences: Preferences; update: (next: Preferences) => void } | null>(null);
 
 function readPreferences(): Preferences {

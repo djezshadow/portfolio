@@ -4,7 +4,8 @@ import { WorkTile, type WorkCard } from "@/components/selected-work";
 import { trackCategoryId } from "@/lib/portfolio-categories";
 import { portfolioMediaType, portfolioTrack } from "@/lib/portfolio-track";
 import { prisma } from "@/lib/prisma";
-import { publicProjectWhere, toWorkCard, workCardSelect } from "@/lib/public-projects";
+import { toWorkCard, workCardSelect } from "@/lib/public-projects";
+import { locOrNull } from "@/lib/i18n/content";
 
 export default async function Catalog({ params, searchParams }: {
   params: Promise<{ locale: string }>;
@@ -18,10 +19,17 @@ export default async function Catalog({ params, searchParams }: {
   const categoryId = await trackCategoryId(track);
   if (!categoryId) notFound();
   const projects = await prisma.project.findMany({
-    where: { ...publicProjectWhere(), categories: { some: { categoryId, category: { isComingSoon: false } } } },
+    where: {
+      publishedAt: { lte: new Date() },
+      ...(track === "videos" ? { isComingSoon: false } : {}),
+      categories: { some: { categoryId, category: { isComingSoon: false } } },
+    },
     select: {
       ...workCardSelect,
       workDate: true,
+      isComingSoon: true,
+      comingSoonHint: true,
+      comingSoonHintEn: true,
       media: {
         ...workCardSelect.media,
         where: { ...workCardSelect.media.where, type: portfolioMediaType(track) },
@@ -31,8 +39,12 @@ export default async function Catalog({ params, searchParams }: {
     },
   });
   const entries = projects.flatMap((project) => {
-    if (!project.media.length && !(track === "fotos" && project.mediaGroups.length)) return [];
+    if (!project.isComingSoon && !project.media.length && !(track === "fotos" && project.mediaGroups.length)) return [];
     const card: WorkCard = { ...toWorkCard(project, locale), track };
+    if (project.isComingSoon) {
+      card.poster = null;
+      card.pausedMessage = locOrNull(project.comingSoonHint, project.comingSoonHintEn, locale) ?? "";
+    }
     const date = track === "videos"
       ? project.media.reduce((latest, { workDate }) => workDate && (!latest || workDate > latest) ? workDate : latest, project.workDate)
       : project.workDate;

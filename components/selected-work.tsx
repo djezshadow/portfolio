@@ -53,6 +53,7 @@ export type WorkCard = {
   groupId?: string;
   videoPlayback?: ParsedVideo;
   locked?: boolean;
+  pausedMessage?: string;
   editCoverHref?: string;
   coverOwner?: string;
   inheritedCoverOwner?: string;
@@ -180,8 +181,9 @@ export async function WorkTile({ work, locale, admin = false, sizing = "min-h-48
 }) {
   const en = locale === "en";
   const className = `group relative isolate flex min-w-0 flex-col justify-end overflow-hidden rounded-2xl bg-neutral-900 p-5 text-white focus-visible:outline-2 focus-visible:outline-offset-4 ${sizing} ${work.workDate ? "pb-12" : ""}`;
+  const paused = work.pausedMessage !== undefined;
   const owner = work.coverOwner ?? (work.videoPlayback || work.locked ? undefined : `project:${work.id}`);
-  const cover = await protectedCover(work.poster, owner, work.inheritedCoverOwner);
+  const cover = paused ? null : await protectedCover(work.poster, owner, work.inheritedCoverOwner);
   const content = <>
     {cover && <ProtectedCover token={cover} eager={eager}
       className="pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105" />}
@@ -190,6 +192,11 @@ export async function WorkTile({ work, locale, admin = false, sizing = "min-h-48
     <h3 className={`break-words font-display ${aspect ? "line-clamp-3 text-lg leading-tight sm:text-2xl" : "text-2xl"}`}>{work.title}</h3>
     <WorkDate date={work.workDate} locale={locale} />
   </>;
+  if (paused) return <article className={className} style={aspect}>
+    {content}
+    <p className="mt-3 text-sm text-white/80"><span aria-hidden="true">🔒 </span>{en ? "On hold" : "En pausa"}</p>
+    {work.pausedMessage && <p className="mt-1 break-words text-sm text-white/75">{work.pausedMessage}</p>}
+  </article>;
   if (work.source || work.videoPlayback || work.groupId || work.locked || admin) return <article className={className} style={aspect}>
     {content}
     <div className="mt-3"><WorkAction work={work} locale={locale} /></div>

@@ -8,7 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { isCoverVariant } from "@/lib/cover-variants";
 
 async function authorize(owner: string) {
-  if (!/^(category|project|group|instagram|selected:(?:project|instagram|youtube)):[\w-]{1,100}$|^about$/.test(owner) || !(await isAdmin())) {
+  if (!/^(?:about|(?:category|project|group|instagram|selected(?:-fotos|-videos)?:(?:project|instagram|youtube)):[\w-]{1,100})$/.test(owner) || !(await isAdmin())) {
     throw new Error("No autorizado");
   }
 }

@@ -100,7 +100,7 @@ export function PortfolioAccessibility({ en }: { en: boolean }) {
         <path d="m7.5 10 4.5 1 4.5-1M12 11v3m0 0-2.5 3.5M12 14l2.5 3.5" />
       </svg>
     </button>
-    {open && <PortfolioDialog title={label} className="portfolio-accessibility-dialog" quiet closeLabel={en ? "Close" : "Cerrar"} onClose={() => setOpen(false)}>
+    {open && <PortfolioDialog title={label} focusHeading className="portfolio-accessibility-dialog" quiet closeLabel={en ? "Close" : "Cerrar"} onClose={() => setOpen(false)}>
       <div className="space-y-4 text-left">
         <label className="block">{en ? "Color vision filter" : "Filtro para daltonismo"}
           <select className={field} value={preferences.palette} onChange={(event) =>

@@ -56,7 +56,16 @@ function videoImage(provider: string | null, id: string | null) {
 }
 
 export async function GET(request: Request) {
-  const query = new URL(request.url).searchParams;
+  const url = new URL(request.url);
+  const query = url.searchParams;
+  if (query.get("modo") === "compatible") {
+    query.delete("modo");
+    return new Response(null, { status: 303, headers: {
+      Location: url.pathname + url.search,
+      "Set-Cookie": "portfolio-mode=compatible; Path=/; SameSite=Lax; Max-Age=31536000",
+      "Cache-Control": "private, no-store",
+    } });
+  }
   const locale = query.get("lang") === "en" ? "en" : "es";
   const en = locale === "en";
   const titles = { fotos: en ? "Photos" : "Fotos", videos: "Videos" };
@@ -83,7 +92,7 @@ export async function GET(request: Request) {
         body = `<p class="description">${escape(localized(details?.aboutContent ?? "", details?.aboutContentEn ?? null))}</p>`;
       } else {
         title = en ? "Contact" : "Contacto";
-        body = link(`/${locale}/contacto?moderno=1`, en ? "Open contact form" : "Abrir formulario de contacto", "button");
+        body = link(`/${locale}/contacto?moderno=temporal`, en ? "Open contact form" : "Abrir formulario de contacto", "button");
       }
       for (const [label, url] of [["Instagram", details?.footerInstagramUrl], ["TikTok", details?.footerTiktokUrl],
         ["LinkedIn", details?.footerLinkedinUrl], ["YouTube", details?.footerYoutubeUrl]]) {

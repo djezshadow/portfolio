@@ -40,7 +40,7 @@ export function ProjectMedia({ project, en, directMediaId, directGroupId, spotli
   const selectedVideo = playable.find(({ id }) => id === spotlight?.videoId);
   const video = selectedVideo ?? playable[0];
   const size = spotlight?.size ?? "auto";
-  const width = size === "small" ? "max-w-48 has-[>.aspect-video]:max-w-xl"
+  const width = size === "small" ? "max-w-48 has-[>.aspect-video]:max-w-xl has-[iframe]:max-w-[clamp(16rem,42dvh,28rem)] has-[>.aspect-video:has(iframe)]:max-w-5xl motion-safe:transition-[max-width] motion-safe:duration-200"
     : size === "medium" ? "max-w-72 has-[>.aspect-video]:max-w-3xl"
     : size === "large" ? "max-w-md has-[>.aspect-video]:max-w-none"
     : "max-w-[45dvh] has-[>.aspect-video]:max-w-none";

@@ -47,6 +47,14 @@ export function ProjectMedia({ project, en, directMediaId, directGroupId, spotli
   const albums = [...(project.groups ?? [])].filter((group) => group.locked || images.some((item) => item.groupId === group.id))
     .sort((a, b) => dateKey(b.workDate).localeCompare(dateKey(a.workDate)));
   const hasLockedGroups = project.groups?.some((group) => group.locked);
+  const viewAlbumLabel = en ? "View album" : "Ver álbum";
+
+  function openAlbum(id: string) {
+    setSelectedVideoId(undefined);
+    setSelectedGroupId(id);
+    setViewer("direct");
+  }
+
   if (!project.media.length && !viewer && !hasLockedGroups) return null;
   return <section className="space-y-5">
     {video?.videoProvider && video.videoId && <div className={`relative mx-auto w-full ${width} ${size !== "auto" ? "[&>div]:w-full" : ""}`}>
@@ -87,14 +95,14 @@ export function ProjectMedia({ project, en, directMediaId, directGroupId, spotli
       <h2 className="font-display text-2xl">{en ? "Albums by date" : "Álbumes por fecha"}</h2>
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {albums.map((album) => <li key={album.id} className="glass space-y-2 rounded-xl p-4">
-          {album.coverToken && <div className="relative aspect-video overflow-hidden rounded-lg"><ProtectedCover token={album.coverToken} className="absolute inset-0 h-full w-full object-cover" /></div>}
+          {!album.locked && album.coverToken && <button type="button" aria-label={`${viewAlbumLabel}: ${album.name}`}
+            onClick={() => openAlbum(album.id)} className="relative block aspect-video w-full cursor-pointer overflow-hidden rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+            <ProtectedCover token={album.coverToken} className="absolute inset-0 h-full w-full object-cover" />
+          </button>}
           <p>{album.name}</p>
           {album.workDate && <time className="block font-mono text-xs text-[var(--ink-muted)]" dateTime={album.workDate}>{new Intl.DateTimeFormat(en ? "en-US" : "es-AR", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(album.workDate + "T00:00:00Z"))}</time>}
-          {album.locked ? <LockedProjectVideo en={en} kind="album" /> : <button type="button" className="glass min-h-11 rounded-full px-4 text-sm" onClick={() => {
-            setSelectedVideoId(undefined);
-            setSelectedGroupId(album.id);
-            setViewer("direct");
-          }}>{en ? "View album" : "Ver álbum"}</button>}
+          {album.locked ? <LockedProjectVideo en={en} kind="album" /> : <button type="button" className="glass min-h-11 rounded-full px-4 text-sm"
+            onClick={() => openAlbum(album.id)}>{viewAlbumLabel}</button>}
         </li>)}
       </ul>
     </div>}

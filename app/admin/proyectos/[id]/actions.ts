@@ -31,9 +31,10 @@ async function assertAdmin() {
 
 export async function saveRelatedWork(projectId: string, source: string, data: FormData) {
   await assertAdmin();
-  const match = /^(fotos|videos)(?::([\w-]+))?$/.exec(source);
+  const match = /^(fotos|videos)(?::(?:fecha:(\d{4}-\d{2}-\d{2})|([\w-]+)))?$/.exec(source);
   if (!match) throw new Error("Origen inválido.");
-  const [, track, sourceId] = match;
+  const [, track, date, sourceId] = match;
+  if (date && !isWorkDate(date)) throw new Error("Fecha inválida.");
   if (sourceId) {
     const item = track === "fotos" ? await prisma.mediaGroup.findFirst({ where: { id: sourceId, projectId }, select: { id: true } })
       : await prisma.media.findFirst({ where: { id: sourceId, projectId, type: "video" }, select: { id: true } });

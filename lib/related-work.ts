@@ -2,6 +2,11 @@ import { prisma } from "@/lib/prisma";
 import { getTrackCategories } from "@/lib/portfolio-categories";
 import { portfolioMediaType, type PortfolioTrack } from "@/lib/portfolio-track";
 import { publicProjectWhere, visibleProjectMediaWhere } from "@/lib/public-projects";
+import { formatWorkDate } from "@/lib/work-date";
+
+export function relatedDateLabel(label: string, date: Date | null | undefined, locale: "es" | "en" = "es") {
+  return date ? `${label} · ${formatWorkDate(date, locale)}` : label;
+}
 
 export function relatedInstagram(value: string) {
   try {
@@ -28,27 +33,29 @@ export async function relatedDestinations(track: PortfolioTrack, locale = "es", 
       categories: { some: { categoryId, category: { isComingSoon: false } } }, media: { some: mediaWhere } },
     orderBy: [{ title: "asc" }, { id: "asc" }],
     select: {
-      id: true, title: true, titleEn: true,
+      id: true, title: true, titleEn: true, workDate: true,
       mediaGroups: { where: { visibility: "public", media: { some: mediaWhere } },
-        select: { id: true, name: true, nameEn: true }, orderBy: { order: "asc" } },
+        select: { id: true, name: true, nameEn: true, workDate: true }, orderBy: { order: "asc" } },
       media: { where: mediaWhere, select: { id: true, groupId: true, videoTitle: true, videoTitleEn: true,
-        photoTitle: true, photoTitleEn: true, altText: true, altTextEn: true }, orderBy: [{ order: "asc" }, { id: "asc" }] },
+        photoTitle: true, photoTitleEn: true, altText: true, altTextEn: true, workDate: true }, orderBy: [{ order: "asc" }, { id: "asc" }] },
     },
   });
-  return projects.flatMap(({ id, title, titleEn, mediaGroups, media }): RelatedDestination[] => {
+  return projects.flatMap(({ id, title, titleEn, workDate, mediaGroups, media }): RelatedDestination[] => {
     const base = `/${locale}/proyecto/${encodeURIComponent(id)}?recorrido=${track}`;
     return [
-      { value: id, label: title, labelEn: titleEn || title, href: base },
+      { value: id, label: relatedDateLabel(title, workDate), labelEn: relatedDateLabel(titleEn || title, workDate, "en"), href: base },
       ...(track === "fotos" ? mediaGroups.map((group) => ({
-        value: `${id}:album:${group.id}`, label: `${title} · ${group.name}`, labelEn: `${titleEn || title} · ${group.nameEn || group.name}`,
+        value: `${id}:album:${group.id}`, label: relatedDateLabel(`${title} · ${group.name}`, group.workDate ?? workDate),
+        labelEn: relatedDateLabel(`${titleEn || title} · ${group.nameEn || group.name}`, group.workDate ?? workDate, "en"),
         href: `${base}&album=${encodeURIComponent(group.id)}`,
       })) : []),
       ...media.map((item, index) => {
         const group = track === "fotos" ? mediaGroups.find(({ id }) => id === item.groupId) : undefined;
         const es = track === "fotos" ? item.photoTitle || item.altText || `Foto ${index + 1}` : item.videoTitle || `Video ${index + 1}`;
         const en = track === "fotos" ? item.photoTitleEn || item.altTextEn || item.photoTitle || item.altText || `Photo ${index + 1}` : item.videoTitleEn || es;
-        return { value: `${id}:media:${item.id}`, label: [title, group?.name, es].filter(Boolean).join(" · "),
-          labelEn: [titleEn || title, group?.nameEn || group?.name, en].filter(Boolean).join(" · "), href: `${base}&media=${encodeURIComponent(item.id)}` };
+        const date = track === "fotos" ? group?.workDate ?? item.workDate ?? workDate : item.workDate ?? workDate;
+        return { value: `${id}:media:${item.id}`, label: relatedDateLabel([title, group?.name, es].filter(Boolean).join(" · "), date),
+          labelEn: relatedDateLabel([titleEn || title, group?.nameEn || group?.name, en].filter(Boolean).join(" · "), date, "en"), href: `${base}&media=${encodeURIComponent(item.id)}` };
       }),
     ];
   });
@@ -57,7 +64,7 @@ export async function relatedDestinations(track: PortfolioTrack, locale = "es", 
 export function readRelatedWorks(value: unknown): Record<string, string> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
   return Object.fromEntries(Object.entries(value).filter(([key, target]) =>
-    /^(fotos|videos)(:[\w-]+)?$/.test(key) && typeof target === "string"));
+    /^(fotos|videos)(?::(?:[\w-]+|fecha:\d{4}-\d{2}-\d{2}))?$/.test(key) && typeof target === "string"));
 }
 
 export async function relatedNotices(value: unknown, locale: string, tracks: PortfolioTrack[]) {

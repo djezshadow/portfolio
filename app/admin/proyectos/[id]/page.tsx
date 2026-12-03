@@ -17,7 +17,7 @@ import { MediaGrid } from "@/components/admin/media-grid";
 import { toMonthInputValue } from "@/lib/date-range";
 import { getSiteSettings } from "@/lib/site-settings";
 import { RelatedWorkForm } from "@/components/admin/related-work-form";
-import { readRelatedWorks, relatedDestinations } from "@/lib/related-work";
+import { readRelatedWorks, relatedDateLabel, relatedDestinations } from "@/lib/related-work";
 import { saveRelatedWork } from "./actions";
 
 function toDatetimeLocal(date: Date) {
@@ -49,13 +49,28 @@ export default async function EditProjectPage({ params, searchParams }: { params
   if (!project) notFound();
   const [photoDestinations, videoDestinations] = await Promise.all([relatedDestinations("fotos"), relatedDestinations("videos")]);
   const related = readRelatedWorks(project.relatedWorks);
-  const sources = {
-    fotos: [{ key: "fotos", label: "Álbum principal" }, ...project.mediaGroups
-      .filter((group) => project.media.some((item) => item.type === "image" && item.groupId === group.id))
-      .map((group) => ({ key: `fotos:${group.id}`, label: group.name }))],
-    videos: [{ key: "videos", label: "Trabajo completo" }, ...project.media.filter((item) => item.type === "video")
-      .map((item, index) => ({ key: `videos:${item.id}`, label: item.videoTitle || `Video ${index + 1}` }))],
+  const photoGroups = project.mediaGroups.filter((group) => project.media.some((item) => item.type === "image" && item.groupId === group.id));
+  const videos = project.media.filter((item) => item.type === "video");
+  const photos = project.media.filter((item) => item.type === "image");
+  const groupDates = new Map(photoGroups.map((group) => [group.id, group.workDate]));
+  const datesByTrack = {
+    fotos: photos.map((item) => groupDates.get(item.groupId ?? "") ?? item.workDate ?? project.workDate),
+    videos: videos.map((item) => item.workDate ?? project.workDate),
   };
+  const sources = {
+    fotos: [{ key: "fotos", label: relatedDateLabel("Álbum principal", project.workDate) }, ...photoGroups
+      .map((group) => ({ key: `fotos:${group.id}`, label: relatedDateLabel(group.name, group.workDate) }))],
+    videos: [{ key: "videos", label: relatedDateLabel("Trabajo completo", project.workDate) }, ...videos
+      .map((item, index) => ({ key: `videos:${item.id}`, label: relatedDateLabel(item.videoTitle || `Video ${index + 1}`, item.workDate ?? project.workDate) }))],
+  };
+  for (const direction of ["fotos", "videos"] as const) {
+    const prefix = `${direction}:fecha:`;
+    const dates = new Set(datesByTrack[direction].flatMap((date) => date ? [date.toISOString().slice(0, 10)] : []));
+    for (const key of Object.keys(related)) if (key.startsWith(prefix)) dates.add(key.slice(prefix.length));
+    sources[direction].splice(1, 0, ...[...dates].sort().reverse().map((date) => ({
+      key: prefix + date, label: relatedDateLabel("Todos los trabajos de la fecha", new Date(`${date}T00:00:00Z`)),
+    })));
+  }
 
   const currentCategoryId = project.categories[0]?.categoryId ?? "";
   const publishState = !project.publishedAt ? "draft" : project.publishedAt > new Date() ? "scheduled" : "now";
@@ -102,7 +117,7 @@ export default async function EditProjectPage({ params, searchParams }: { params
       <div className="mb-6"><AlbumWebpReducer projectId={project.id} groups={project.mediaGroups} /></div>
       <details className="glass mb-6 rounded-xl p-4">
         <summary className="cursor-pointer font-medium">Avisos de trabajos relacionados</summary>
-        <p className="my-3 text-sm text-[var(--ink-muted)]">Elegí qué mostrar al entrar al trabajo o abrir un álbum o video puntual.</p>
+        <p className="my-3 text-sm text-[var(--ink-muted)]">Elegí un aviso para todo el trabajo, para una fecha o para un álbum o video puntual. El aviso puntual tiene prioridad sobre el de la fecha.</p>
         {(["fotos", "videos"] as const).map((direction) => <div key={direction} className="space-y-2">
           <h2 className="mt-4 font-medium">{direction === "fotos" ? "Desde Fotos" : "Desde Videos"}</h2>
           {sources[direction].map((source) => <details key={source.key} className="rounded-lg border p-3">

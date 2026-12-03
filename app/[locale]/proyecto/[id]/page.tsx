@@ -129,7 +129,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
       </div>
     </header>
     <ProjectMedia key={JSON.stringify([requested, album, track])} en={en} directMediaId={direct?.id} directGroupId={albumId}
-      notices={notices} noticeTrack={categoryTrack}
+      notices={notices} noticeTrack={categoryTrack} noticeWorkDate={project.workDate?.toISOString().slice(0, 10)}
       spotlight={{ videoId: project.spotlightVideoId, size: project.spotlightVideoSize, editId: admin ? id : undefined }} project={{
       title, role, description, collaboratorName: collaborator?.name,
       editHref: admin ? `/admin/proyectos/${id}#datos-proyecto` : undefined,

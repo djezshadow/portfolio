@@ -26,11 +26,12 @@ function dateKey(date: Date | string | null | undefined) {
   return date instanceof Date ? date.toISOString().slice(0, 10) : date?.slice(0, 10) ?? "";
 }
 
-export function ProjectMedia({ project, en, directMediaId, directGroupId, spotlight, notices = {}, noticeTrack }: {
+export function ProjectMedia({ project, en, directMediaId, directGroupId, spotlight, notices = {}, noticeTrack, noticeWorkDate }: {
   project: Project; en: boolean; directMediaId?: string; directGroupId?: string;
   spotlight?: { videoId: string | null; size: string; editId?: string };
   notices?: Record<string, RelatedNotice>;
   noticeTrack?: "fotos" | "videos";
+  noticeWorkDate?: string;
 }) {
   const [selectedVideoId, setSelectedVideoId] = useState<string | undefined>(directMediaId);
   const direct = project.media.find((item) => item.id === selectedVideoId);
@@ -55,14 +56,22 @@ export function ProjectMedia({ project, en, directMediaId, directGroupId, spotli
   const viewAlbumLabel = en ? "View album" : "Ver álbum";
   const viewVideoLabel = en ? "Watch video" : "Ver video";
   const rootSource = noticeTrack ?? (images.length ? "fotos" : "videos");
-  const rootNotice = notices[rootSource];
+  function matchingNotice(track: "fotos" | "videos", sourceId?: string | null, workDate?: string) {
+    const specific = sourceId ? `${track}:${sourceId}` : "";
+    const daily = workDate ? `${track}:fecha:${workDate}` : "";
+    return [specific, daily, track].find((key) => Boolean(notices[key])) ?? track;
+  }
+  const rootKey = rootSource === "videos" && video
+    ? matchingNotice("videos", video.id, dateKey(video.workDate) || noticeWorkDate) : rootSource;
+  const rootNotice = notices[rootKey];
   const projectWithNotice: ViewerProject = {
     ...project,
     relatedNotice: (item, albumId) => {
       const track = item.type === "image" ? "fotos" : "videos";
       const sourceId = track === "fotos" ? albumId ?? item.groupId : item.id;
-      const specific = sourceId ? `${track}:${sourceId}` : track;
-      const key = notices[specific] ? specific : track;
+      const albumDate = track === "fotos" ? project.groups?.find(({ id }) => id === sourceId)?.workDate : undefined;
+      const itemDate = dateKey(project.media.find(({ id }) => id === item.id)?.workDate);
+      const key = matchingNotice(track, sourceId, albumDate || itemDate || noticeWorkDate);
       const notice = notices[key];
       return notice ? <RelatedWorkNotice key={key} notice={notice} en={en} /> : null;
     },
@@ -82,7 +91,7 @@ export function ProjectMedia({ project, en, directMediaId, directGroupId, spotli
 
   if (!project.media.length && !viewer && !hasLockedGroups) return null;
   return <section className="space-y-5">
-    {rootNotice && <RelatedWorkNotice key={rootSource} notice={rootNotice} en={en} />}
+    {rootNotice && <RelatedWorkNotice key={rootKey} notice={rootNotice} en={en} />}
     {video?.videoProvider && video.videoId && <div className={`relative mx-auto w-full ${width} ${size !== "auto" ? "[&>div]:w-full" : ""}`}>
       <VideoEmbed key={video.id} provider={video.videoProvider} videoId={video.videoId} vertical={video.videoVertical}
         title={(en ? video.videoTitleEn || video.videoTitle : video.videoTitle) || project.title} />

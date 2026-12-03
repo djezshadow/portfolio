@@ -70,6 +70,7 @@ html[data-portfolio-palette] :is(dialog:modal, iframe:fullscreen, video:fullscre
   --accent-contrast: var(--accent);
   --glass-border: #655a71;
   --glass-surface: var(--bg-elevated);
+  --contrast-outline: #fff;
 }
 
 html[data-theme="neon"][data-portfolio-contrast="strong"],
@@ -79,6 +80,30 @@ html[data-theme="neon"][data-portfolio-contrast="strong"],
   --ink: #fff;
   --accent: #e0d2ff;
   --glass-border: #aaa2b8;
+  --contrast-outline: #08080b;
+}
+
+:is(
+  html[data-portfolio-contrast="strong"] :where(body, body :not(svg, svg *, .portfolio-accessibility-preview:not([data-preview-contrast]), .portfolio-accessibility-preview:not([data-preview-contrast]) *)),
+  .portfolio-accessibility-preview[data-preview-contrast="strong"] :where(p)
+) {
+  font-weight: 700;
+  -webkit-text-stroke: .09em var(--contrast-outline);
+  paint-order: stroke fill;
+  text-shadow: .65px .65px var(--contrast-outline), -.65px -.65px var(--contrast-outline), .65px -.65px var(--contrast-outline), -.65px .65px var(--contrast-outline);
+}
+
+/* Match the outline to the text color of controls and captions that override the theme. */
+html[data-portfolio-contrast="strong"] :is([class~="text-white"], [class^="text-white/"], [class*=" text-white/"], [data-contrast-caption]) {
+  --contrast-outline: #08080b;
+}
+
+html[data-portfolio-contrast="strong"] :is([class~="text-black"], [class^="text-black/"], [class*=" text-black/"]) {
+  --contrast-outline: #fff;
+}
+
+html[data-portfolio-contrast="strong"] [class~="text-[var(--bg)]"] {
+  --contrast-outline: var(--ink);
 }
 
 html[data-portfolio-contrast="strong"] :is(.glass, .nav-surface):not([class~="isolate"][class~="text-white"]) {
@@ -105,35 +130,15 @@ html[data-portfolio-contrast="strong"] :is(input, textarea)::placeholder {
 
 html[data-portfolio-contrast="strong"] :is([class^="text-white/"], [class*=" text-white/"]) {
   color: #fff;
-  text-shadow: 1px 1px #121216, -1px -1px #121216, 1px -1px #121216, -1px 1px #121216;
 }
 
 html[data-portfolio-contrast="strong"] :is([class^="text-black/"], [class*=" text-black/"]) {
   color: #131313;
-  text-shadow: 1px 1px #fff, -1px -1px #fff, 1px -1px #fff, -1px 1px #fff;
 }
 
-/* Use an opaque surface behind captions so contrast stays stable over any photo. */
-html[data-portfolio-contrast="strong"] :is(
-  [data-contrast-caption],
-  [class~="isolate"][class~="text-white"] > :is(h2, h3, p, span:not([aria-hidden="true"]), time),
-  [class~="isolate"][class~="text-white"] :is(button, [role="button"], a):not([aria-label])
-) {
-  background: #121216;
+html[data-portfolio-contrast="strong"] [data-contrast-caption] {
   color: #fff;
-  text-shadow: none;
-  border-radius: 4px;
-}
-
-html[data-portfolio-contrast="strong"] :is(
-  [data-contrast-caption],
-  [class~="isolate"][class~="text-white"] > :is(h2, h3, p, span:not([aria-hidden="true"]), time)
-) {
-  width: fit-content;
-  max-width: 100%;
-  padding-inline: .35em;
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
+  --contrast-outline: #08080b;
 }
 
 html[data-portfolio-contrast="strong"] :focus-visible {
@@ -167,6 +172,9 @@ html .portfolio-accessibility-dialog:modal {
 html[data-portfolio-contrast="strong"] .portfolio-accessibility-preview:not([data-preview-contrast]) {
   --bg: #e9e4dc;
   --ink: #17140f;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+  font-weight: 400;
 }
 
 html[data-theme="neon"][data-portfolio-contrast="strong"] .portfolio-accessibility-preview:not([data-preview-contrast]) {

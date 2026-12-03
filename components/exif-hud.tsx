@@ -36,11 +36,11 @@ export function ExifHud({
       {/* Punto rojo de "grabando" arriba a la izquierda */}
       <div className="absolute left-4 top-2 flex items-center gap-1.5 sm:left-8 sm:top-4">
         <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-500" />
-        {camera && <span className="font-mono text-[10px] tracking-wide text-white/80 sm:text-xs">{camera}</span>}
+        {camera && <span data-contrast-caption className="font-mono text-[10px] tracking-wide text-white/80 sm:text-xs">{camera}</span>}
       </div>
 
       {/* Datos técnicos, abajo, estilo readout de cámara de cine */}
-      <div className="absolute bottom-2 left-4 flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[10px] text-white/70 sm:bottom-4 sm:left-8 sm:text-xs">
+      <div data-contrast-caption className="absolute bottom-2 left-4 flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[10px] text-white/70 sm:bottom-4 sm:left-8 sm:text-xs">
         {aperture && <span>{aperture}</span>}
         {shutterSpeed && <span>{shutterSpeed}s</span>}
         {iso && <span>ISO {iso}</span>}

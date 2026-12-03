@@ -425,12 +425,12 @@ export function Carousel({
                   <div className="absolute inset-0 bg-[var(--glass-border)]" />
                 )}
                 <div className="absolute inset-x-0 bottom-0 p-3">
-                  <p
+                  <p data-contrast-caption
                     className={`font-mono text-[10px] ${(item.coverImageUrl || item.coverToken) ? (item.coverTextDark ? "text-black/70" : "text-white/80") : "text-accent"}`}
                   >
                     {item.isComingSoon ? comingSoonLabel : item.code}
                   </p>
-                  <h3
+                  <h3 data-contrast-caption
                     className={`font-display ${i === 0 ? "text-2xl" : "text-sm"} ${(item.coverImageUrl || item.coverToken) ? (item.coverTextDark ? "text-black" : "text-white") : ""}`}
                   >
                     {item.title}
@@ -471,12 +471,12 @@ export function Carousel({
                     />
                   </>
                 )}
-                <span
+                <span data-contrast-caption
                   className={`relative font-mono text-[11px] ${(item.coverImageUrl || item.coverToken) ? (item.coverTextDark ? "text-black/70" : "text-white/80") : "text-accent"}`}
                 >
                   {item.isComingSoon ? comingSoonLabel : item.code}
                 </span>
-                <h3
+                <h3 data-contrast-caption
                   className={`relative mt-1 font-display text-lg ${(item.coverImageUrl || item.coverToken) ? (item.coverTextDark ? "text-black" : "text-white") : ""}`}
                 >
                   {item.title}
@@ -639,18 +639,18 @@ export function Carousel({
                     />
                   </>
                 )}
-                <span
+                <span data-contrast-caption
                   className={`relative font-mono text-[11px] ${(item.coverImageUrl || item.coverToken) ? (item.coverTextDark ? "text-black/70" : "text-white/80") : "text-accent"}`}
                 >
                   {item.isComingSoon ? comingSoonLabel : item.code}
                 </span>
-                <h3
+                <h3 data-contrast-caption
                   className={`relative mt-2 font-display text-xl ${(item.coverImageUrl || item.coverToken) ? (item.coverTextDark ? "text-black" : "text-white") : ""}`}
                 >
                   {item.title}
                 </h3>
                 {item.subtitle && !item.isComingSoon && (
-                  <p
+                  <p data-contrast-caption
                     className={`relative mt-1 text-sm ${(item.coverImageUrl || item.coverToken) ? (item.coverTextDark ? "text-black/70" : "text-white/80") : "text-[var(--ink-muted)]"}`}
                   >
                     {item.subtitle}

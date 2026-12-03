@@ -117,8 +117,8 @@ export function UpdatesFeed({
                 </span>
               )}
               <div className="absolute inset-x-0 bottom-0 p-3">
-                <p className="font-mono text-[9px] text-white/70">{formatter.format(item.date)}</p>
-                <p className="line-clamp-1 font-display text-sm text-white">{item.title}</p>
+                <p data-contrast-caption className="font-mono text-[9px] text-white/70">{formatter.format(item.date)}</p>
+                <p data-contrast-caption className="line-clamp-1 font-display text-sm text-white">{item.title}</p>
               </div>
             </>
           );

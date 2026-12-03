@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { getTrackCategories } from "@/lib/portfolio-categories";
 import { portfolioTrack, portfolioMediaType, type PortfolioTrack } from "@/lib/portfolio-track";
 import { publicProjectWhere, visibleProjectMediaWhere } from "@/lib/public-projects";
+import { formatWorkDate, isWorkDate, projectMediaWorkDate } from "@/lib/work-date";
 
 export const dynamic = "force-dynamic";
 
@@ -72,6 +73,9 @@ export async function GET(request: Request) {
   const projectId = query.get("proyecto");
   const categorySlug = query.get("categoria");
   const album = query.get("album");
+  const requestedDate = query.get("fecha");
+  const workDay = isWorkDate(requestedDate) ? requestedDate : undefined;
+  const dateQuery: Record<string, string> = workDay ? { fecha: workDay } : {};
   const section = query.get("seccion");
   const requestedTrack = portfolioTrack(query.get("recorrido"));
   const localized = (es: string, english: string | null) => en && english ? english : es;
@@ -108,11 +112,11 @@ export async function GET(request: Request) {
       const project = await prisma.project.findFirst({
         where: { ...publicProjectWhere(), id: projectId, ...(track && { categories: { some: { categoryId: category?.id ?? "", category: { isComingSoon: false } } } }) },
         select: {
-          title: true, titleEn: true, description: true, descriptionEn: true,
+          title: true, titleEn: true, description: true, descriptionEn: true, workDate: true,
           mediaGroups: { where: { visibility: "public", media: { some: publicMedia } },
-            select: { id: true, name: true, nameEn: true }, orderBy: { order: "asc" } },
+            select: { id: true, name: true, nameEn: true, workDate: true }, orderBy: { order: "asc" } },
           media: { where: { ...publicMedia, ...(album && { groupId: album === "ungrouped" ? null : album }) },
-            select: { id: true, type: true, altText: true, altTextEn: true, photoTitle: true, photoTitleEn: true,
+            select: { id: true, type: true, groupId: true, workDate: true, altText: true, altTextEn: true, photoTitle: true, photoTitleEn: true,
               videoTitle: true, videoTitleEn: true, videoProvider: true, videoId: true },
             orderBy: [{ order: "asc" }, { id: "asc" }] },
         },
@@ -124,13 +128,20 @@ export async function GET(request: Request) {
         const group = project.mediaGroups.find(({ id }) => id === album);
         title = group ? localized(group.name, group.nameEn) : localized(project.title, project.titleEn);
         const description = localized(project.description ?? "", project.descriptionEn);
-        const pages = Math.max(1, Math.ceil(project.media.length / 12));
+        const groupDates = new Map(project.mediaGroups.map((item) => [item.id, item.workDate]));
+        const media = workDay ? project.media.filter((item) =>
+          projectMediaWorkDate(item.type, item.workDate, groupDates.get(item.groupId ?? ""), project.workDate)?.toISOString().slice(0, 10) === workDay)
+          : project.media;
+        const groups = workDay ? project.mediaGroups.filter((item) => media.some((entry) => entry.groupId === item.id)) : project.mediaGroups;
+        const pages = Math.max(1, Math.ceil(media.length / 12));
         const page = Math.max(1, Math.min(pages, Math.floor(Number(query.get("pagina")) || 1)));
         const projectHref = (values: Record<string, string> = {}) => href({ ...trackQuery, proyecto: projectId, ...values });
-        body = (group ? link(projectHref(), en ? "← Project" : "← Proyecto", "button") :
-          `<p class="description">${escape(description)}</p>` + (project.mediaGroups.length ?
-            `<div class="nav">${project.mediaGroups.map((item) => link(projectHref({ album: item.id }), localized(item.name, item.nameEn))).join("")}</div>` : ""));
-        body += `<div>${project.media.slice((page - 1) * 12, page * 12).map((item) => {
+        body = (group ? link(projectHref(dateQuery), en ? "← Project" : "← Proyecto", "button") :
+          `<p class="description">${escape(description)}</p>` + (groups.length ?
+            `<div class="nav">${groups.map((item) => link(projectHref({ ...dateQuery, album: item.id }), localized(item.name, item.nameEn))).join("")}</div>` : ""));
+        if (workDay) body += `<p>${escape(formatWorkDate(workDay, locale))}</p>`
+          + link(projectHref(), en ? "See the full project" : "Ver el trabajo completo", "button");
+        body += `<div>${media.slice((page - 1) * 12, page * 12).map((item) => {
           if (item.type === "image") {
             const label = localized(item.photoTitle || item.altText || (en ? "Open photo" : "Abrir foto"), item.photoTitleEn || item.altTextEn);
             return card(photoUrl(item.id, 1600), label, photoUrl(item.id));
@@ -138,7 +149,7 @@ export async function GET(request: Request) {
           const url = videoUrl(item.videoProvider, item.videoId);
           return url ? card(url, localized(item.videoTitle || (en ? "Watch video" : "Ver video"), item.videoTitleEn), videoImage(item.videoProvider, item.videoId)) : "";
         }).join("")}</div>`;
-        const pageHref = (number: number) => projectHref({ ...(album && { album }), pagina: String(number) });
+        const pageHref = (number: number) => projectHref({ ...dateQuery, ...(album && { album }), pagina: String(number) });
         if (page > 1) body += link(pageHref(page - 1), en ? "← Previous" : "← Anterior", "button");
         if (page < pages) body += link(pageHref(page + 1), en ? "Next →" : "Siguiente →", "button");
       }
@@ -180,10 +191,10 @@ export async function GET(request: Request) {
     title = en ? "Portfolio temporarily unavailable" : "Portafolio temporalmente no disponible";
   }
 
-  const sameView = { ...(track && { recorrido: track }), ...(projectId && { proyecto: projectId }),
+  const sameView = { ...dateQuery, ...(track && { recorrido: track }), ...(projectId && { proyecto: projectId }),
     ...(categorySlug && { categoria: categorySlug }), ...(album && { album }), ...(section && { seccion: section }) };
   const modern = `/${locale}${projectId ? `/proyecto/${encodeURIComponent(projectId)}` : section === "sobre-mi" || section === "contacto" ? `/${section}` : ""}?${new URLSearchParams({
-    moderno: "1", ...(track && { recorrido: track }), ...(album && { album }),
+    moderno: "1", ...dateQuery, ...(track && { recorrido: track }), ...(album && { album }),
   })}`;
   return new Response(`<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex,follow"><title>${escape(title)} · DJEZSHADOW</title><style>${css}</style></head>

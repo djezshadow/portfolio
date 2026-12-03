@@ -12,6 +12,7 @@ export function RelatedWorkForm({ value, options, action }: {
   const [message, setMessage] = useState("");
   const [failed, setFailed] = useState(false);
   const field = "block min-h-11 w-full rounded-lg border border-[var(--glass-border)] bg-[var(--bg)] px-3";
+  const byDate = options.filter((option) => option.byDate);
   return <form className="space-y-3 py-3" action={(data) => {
     setMessage("");
     startTransition(async () => {
@@ -25,7 +26,10 @@ export function RelatedWorkForm({ value, options, action }: {
           <option value="">Sin aviso</option>
           {target && target !== "instagram" && !options.some(({ value }) => value === target) &&
             <option value={target}>Destino guardado no disponible</option>}
-          {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+          {byDate.length > 0 && <optgroup label="Trabajos por fecha">
+            {byDate.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+          </optgroup>}
+          {options.filter((option) => !option.byDate).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
           <option value="instagram">Publicación o reel de Instagram</option>
         </select>
       </label>

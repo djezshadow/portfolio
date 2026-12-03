@@ -8,7 +8,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { ProjectMedia } from "@/components/project-media";
 import { formatDateRange } from "@/lib/date-range";
-import { formatWorkDate } from "@/lib/work-date";
+import { formatWorkDate, isWorkDate, projectMediaWorkDate } from "@/lib/work-date";
 import { loc, locOrNull } from "@/lib/i18n/content";
 import { prisma } from "@/lib/prisma";
 import { projectCoverSelect, projectPoster, publicProjectWhere } from "@/lib/public-projects";
@@ -20,7 +20,7 @@ import { ProtectedCover } from "@/components/protected-cover";
 import { relatedNotices } from "@/lib/related-work";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
-type PageProps = Props & { searchParams: Promise<{ media?: string | string[]; album?: string | string[]; editar?: string; recorrido?: string }> };
+type PageProps = Props & { searchParams: Promise<{ media?: string | string[]; album?: string | string[]; editar?: string; recorrido?: string; fecha?: string }> };
 export const dynamic = "force-dynamic";
 
 const findProject = cache((id: string) => prisma.project.findFirst({
@@ -57,7 +57,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
   const { id, locale: language } = await params;
   const locale = language === "en" ? "en" : "es";
   const en = locale === "en";
-  const [project, admin, { media: requested, album, editar, recorrido }] = await Promise.all([findProject(id), isPublicAdmin(), searchParams]);
+  const [project, admin, { media: requested, album, editar, recorrido, fecha }] = await Promise.all([findProject(id), isPublicAdmin(), searchParams]);
   if (!project) notFound();
   const track = portfolioTrack(recorrido);
   const collaborator = isCollaboratorVisible(project.collaborator, track) ? project.collaborator : null;
@@ -67,9 +67,15 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
   ]);
   const categoryId = track ? roots[track]?.id : undefined;
   if (track && !project.categories.some(({ category }) => category.id === categoryId)) notFound();
-  const visibleMedia = publicProjectMedia(project.media, project.mediaGroups).filter((item) => !track || item.type === portfolioMediaType(track));
+  const workDay = isWorkDate(fecha) ? fecha : undefined;
+  const displayDate = workDay ?? project.workDate;
+  const groupDates = new Map(project.mediaGroups.map((group) => [group.id, group.workDate]));
+  const visibleMedia = publicProjectMedia(project.media, project.mediaGroups)
+    .filter((item) => !track || item.type === portfolioMediaType(track))
+    .filter((item) => !workDay || (item.videoVisibility === "public" &&
+      projectMediaWorkDate(item.type, item.workDate, groupDates.get(item.groupId ?? ""), project.workDate)?.toISOString().slice(0, 10) === workDay));
   const requestedGroup = project.mediaGroups.find((group) => group.id === album);
-  const lockedAlbum = track !== "videos" && requestedGroup?.visibility === "locked";
+  const lockedAlbum = !workDay && track !== "videos" && requestedGroup?.visibility === "locked";
   const albumId = typeof album === "string" && (
     lockedAlbum || (album === "ungrouped" || requestedGroup?.visibility === "public") &&
       visibleMedia.some((item) => item.groupId === (album === "ungrouped" ? null : album) && item.type === "image")
@@ -92,7 +98,8 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
     : !fallback && category ? loc(category.name, category.nameEn, locale) : (en ? "Home" : "Inicio");
   const poster = projectPoster([...visibleMedia].sort((a, b) => Number(b.isThumbnail) - Number(a.isThumbnail)), "feature");
   const cover = await protectedCover(poster, `project:${id}`);
-  const groups = await Promise.all(project.mediaGroups.filter((group) => group.visibility !== "hidden" && (!track || track === "fotos" && group.visibility === "locked" || visibleMedia.some((item) => item.groupId === group.id))).map(async (group) => ({
+  const groups = await Promise.all(project.mediaGroups.filter((group) => group.visibility !== "hidden" &&
+    (visibleMedia.some((item) => item.groupId === group.id) || (!workDay && (!track || track === "fotos" && group.visibility === "locked")))).map(async (group) => ({
     id: group.id, name: loc(group.name, group.nameEn, locale),
     locked: group.visibility === "locked",
     coverToken: group.visibility === "public" ? await protectedCover(group.coverImageUrl ?? projectPoster(visibleMedia.filter((item) => item.groupId === group.id)), `group:${group.id}`) : null,
@@ -119,21 +126,26 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
         {admin && <ProjectQuickEdit id={id} fields={fields} photos={photos} initiallyOpen={editar === "ficha"} />}
         {role && <p className="font-mono text-xs uppercase tracking-widest text-accent">{role}</p>}
         <h1 className="break-words font-display text-4xl leading-tight sm:text-6xl">{title}</h1>
-        {project.workDate && <time dateTime={project.workDate.toISOString().slice(0, 10)} className="block font-mono text-xs text-[var(--ink-muted)]">
-          {formatWorkDate(project.workDate, locale)}
+        {displayDate && <time dateTime={workDay ?? project.workDate?.toISOString().slice(0, 10)} className="block font-mono text-xs text-[var(--ink-muted)]">
+          {formatWorkDate(displayDate, locale)}
         </time>}
+        {workDay && <Link className="glass inline-flex min-h-11 items-center rounded-full px-4 text-sm"
+          href={`/${locale}/proyecto/${id}${track ? `?recorrido=${track}` : ""}`}>
+          {en ? "See the full project" : "Ver el trabajo completo"}
+        </Link>}
         {description && <p className="whitespace-pre-line text-[var(--ink-muted)]">{description}</p>}
         {collaborator && <Link className="inline-flex min-h-11 items-center underline" href={`/${locale}/colaboradores/${collaborator.id}`}>
           {en ? "With" : "Con"} {collaborator.name}
         </Link>}
       </div>
     </header>
-    <ProjectMedia key={JSON.stringify([requested, album, track])} en={en} directMediaId={direct?.id} directGroupId={albumId}
+    {workDay && visibleMedia.length === 0 && <p>{en ? "There is no published work for this date." : "No hay trabajos publicados en esta fecha."}</p>}
+    <ProjectMedia key={JSON.stringify([requested, album, track, workDay])} en={en} directMediaId={direct?.id} directGroupId={albumId}
       notices={notices} noticeTrack={categoryTrack} noticeWorkDate={project.workDate?.toISOString().slice(0, 10)}
       spotlight={{ videoId: project.spotlightVideoId, size: project.spotlightVideoSize, editId: admin ? id : undefined }} project={{
       title, role, description, collaboratorName: collaborator?.name,
       editHref: admin ? `/admin/proyectos/${id}#datos-proyecto` : undefined,
-      dateLabel: project.workDate ? formatWorkDate(project.workDate, locale)
+      dateLabel: displayDate ? formatWorkDate(displayDate, locale)
         : formatDateRange(project.dateStart, project.dateEnd, project.isOngoing, locale),
       media: visibleMedia.map(({ url, altText, altTextEn, ...media }) => ({
         ...media, url: media.type === "image" && url ? `/api/media/${media.id}` : "",

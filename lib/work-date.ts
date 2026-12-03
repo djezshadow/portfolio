@@ -15,3 +15,7 @@ export function formatWorkDate(date: Date | string, locale: "es" | "en") {
     dateStyle: "medium", timeZone: "UTC",
   }).format(new Date(date));
 }
+
+export function projectMediaWorkDate(type: "image" | "video", itemDate: Date | null, groupDate: Date | null | undefined, projectDate: Date | null) {
+  return (type === "image" ? groupDate : null) ?? itemDate ?? projectDate;
+}

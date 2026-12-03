@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { getTrackCategories } from "@/lib/portfolio-categories";
 import { portfolioMediaType, type PortfolioTrack } from "@/lib/portfolio-track";
 import { publicProjectWhere, visibleProjectMediaWhere } from "@/lib/public-projects";
-import { formatWorkDate } from "@/lib/work-date";
+import { formatWorkDate, projectMediaWorkDate } from "@/lib/work-date";
 
 export function relatedDateLabel(label: string, date: Date | null | undefined, locale: "es" | "en" = "es") {
   return date ? `${label} · ${formatWorkDate(date, locale)}` : label;
@@ -19,7 +19,7 @@ export function relatedInstagram(value: string) {
   return null;
 }
 
-export type RelatedDestination = { value: string; label: string; labelEn: string; href: string };
+export type RelatedDestination = { value: string; label: string; labelEn: string; href: string; byDate?: boolean };
 export type RelatedNotice = { href: string; destination: "fotos" | "videos" | "instagram" };
 
 export async function relatedDestinations(track: PortfolioTrack, locale = "es", ids?: string[]) {
@@ -42,18 +42,31 @@ export async function relatedDestinations(track: PortfolioTrack, locale = "es", 
   });
   return projects.flatMap(({ id, title, titleEn, workDate, mediaGroups, media }): RelatedDestination[] => {
     const base = `/${locale}/proyecto/${encodeURIComponent(id)}?recorrido=${track}`;
+    const groups = new Map(mediaGroups.map((group) => [group.id, group]));
+    const dateFor = (item: typeof media[number]) => projectMediaWorkDate(portfolioMediaType(track),
+      item.workDate, groups.get(item.groupId ?? "")?.workDate, workDate);
+    const dates = [...new Set(media.flatMap((item) => {
+      const date = dateFor(item);
+      return date ? [date.toISOString().slice(0, 10)] : [];
+    }))].sort().reverse();
     return [
       { value: id, label: relatedDateLabel(title, workDate), labelEn: relatedDateLabel(titleEn || title, workDate, "en"), href: base },
+      ...dates.map((date) => ({
+        value: `${id}:fecha:${date}`, byDate: true,
+        label: `${title} · ${formatWorkDate(date, "es")}`,
+        labelEn: `${titleEn || title} · ${formatWorkDate(date, "en")}`,
+        href: `${base}&fecha=${date}`,
+      })),
       ...(track === "fotos" ? mediaGroups.map((group) => ({
         value: `${id}:album:${group.id}`, label: relatedDateLabel(`${title} · ${group.name}`, group.workDate ?? workDate),
         labelEn: relatedDateLabel(`${titleEn || title} · ${group.nameEn || group.name}`, group.workDate ?? workDate, "en"),
         href: `${base}&album=${encodeURIComponent(group.id)}`,
       })) : []),
       ...media.map((item, index) => {
-        const group = track === "fotos" ? mediaGroups.find(({ id }) => id === item.groupId) : undefined;
+        const group = track === "fotos" ? groups.get(item.groupId ?? "") : undefined;
         const es = track === "fotos" ? item.photoTitle || item.altText || `Foto ${index + 1}` : item.videoTitle || `Video ${index + 1}`;
         const en = track === "fotos" ? item.photoTitleEn || item.altTextEn || item.photoTitle || item.altText || `Photo ${index + 1}` : item.videoTitleEn || es;
-        const date = track === "fotos" ? group?.workDate ?? item.workDate ?? workDate : item.workDate ?? workDate;
+        const date = dateFor(item);
         return { value: `${id}:media:${item.id}`, label: relatedDateLabel([title, group?.name, es].filter(Boolean).join(" · "), date),
           labelEn: relatedDateLabel([titleEn || title, group?.nameEn || group?.name, en].filter(Boolean).join(" · "), date, "en"), href: `${base}&media=${encodeURIComponent(item.id)}` };
       }),

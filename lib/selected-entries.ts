@@ -34,6 +34,16 @@ export const selectedWorkCueSizes = {
 
 export type SelectedWorkCueSize = keyof typeof selectedWorkCueSizes;
 
+export const selectedWorkScaleMin = 65;
+export const selectedWorkScaleMax = 100;
+
+export function readSelectedWorkScale(input: unknown, track?: string): number {
+  const scale = input && typeof input === "object" && "scale" in input ? input.scale : undefined;
+  const value = typeof scale === "string" && scale.trim() ? Number(scale) : scale;
+  if (typeof value !== "number" || !Number.isFinite(value)) return track === "fotos" ? 80 : 100;
+  return Math.min(selectedWorkScaleMax, Math.max(selectedWorkScaleMin, Math.round(value)));
+}
+
 export function readSelectedWorkFullscreen(input: unknown): boolean {
   return !(input && typeof input === "object" && "fullscreen" in input && input.fullscreen === false);
 }

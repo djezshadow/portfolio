@@ -9,7 +9,7 @@ import { parseVideoUrl } from "@/lib/video-url";
 import { trackCategoryId } from "@/lib/portfolio-categories";
 import { instagramInTrack, portfolioTrack, portfolioMediaType } from "@/lib/portfolio-track";
 import { isManagedBlob } from "@/lib/managed-blob";
-import { isSelectedWorkDate, readSelectedEntries, readSelectedWorkCueSize, readSelectedWorkLayout, type SelectedEntry } from "@/lib/selected-entries";
+import { isSelectedWorkDate, readSelectedEntries, readSelectedWorkCueSize, readSelectedWorkLayout, readSelectedWorkScale, type SelectedEntry } from "@/lib/selected-entries";
 
 function managedCover(url: string) {
   return isManagedBlob(url) && new URL(url).pathname.startsWith("/selected-work/");
@@ -106,6 +106,7 @@ export async function saveSelectedEntries(data: FormData) {
       layout: readSelectedWorkLayout({ layout: data.get("selectedWorkLayout") }),
       cueSize: readSelectedWorkCueSize({ cueSize: data.get("selectedWorkCueSize") }),
       fullscreen: data.get("selectedWorkFullscreen") === "on",
+      scale: readSelectedWorkScale({ scale: data.get("selectedWorkScale") }, track),
     };
     await prisma.siteSettings.upsert({
       where: { id: "default" },

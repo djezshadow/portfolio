@@ -97,9 +97,9 @@ function WorkAction({ work, locale }: { work: WorkCard; locale: string }) {
   </>;
 }
 
-export async function SelectedWork({ work, locale, reel, layout, nextSection, cueSize, fullscreen, admin = false }: {
+export async function SelectedWork({ work, locale, reel, layout, nextSection, cueSize, fullscreen, scale, admin = false }: {
   work: WorkCard[]; locale: string; reel: ParsedVideo | null; layout: SelectedWorkLayout;
-  nextSection?: { id: string; label?: string }; cueSize: SelectedWorkCueSize; fullscreen: boolean; admin?: boolean;
+  nextSection?: { id: string; label?: string }; cueSize: SelectedWorkCueSize; fullscreen: boolean; scale: number; admin?: boolean;
 }) {
   if (!work.length && !reel) return null;
   const en = locale === "en";
@@ -120,6 +120,8 @@ export async function SelectedWork({ work, locale, reel, layout, nextSection, cu
       <div className="mb-5 border-b border-[var(--glass-border)] pb-4 text-center sm:text-left">
         <h2 id="selected-work" className="font-display text-3xl leading-tight sm:text-5xl">{en ? "Highlights" : "Destacados"}</h2>
       </div>
+      <div className="mx-auto w-full min-w-0 sm:w-[var(--selected-work-scale)]"
+        style={{ "--selected-work-scale": `${scale}%` } as React.CSSProperties}>
       {useEditorial ? <div className={`grid items-start gap-3 ${supporting.length ? "md:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]" : ""}`}>
         <article style={coverAspectStyle(selectedCoverSizes("editorial", 0, work.length))} className={`group relative isolate flex min-w-0 flex-col justify-end overflow-hidden rounded-2xl bg-neutral-900 p-5 text-white sm:p-8 ${templateAspect} ${lead?.workDate ? "pb-12 sm:pb-12" : ""}`}>
           {cover && <ProtectedCover token={cover} eager
@@ -148,7 +150,7 @@ export async function SelectedWork({ work, locale, reel, layout, nextSection, cu
       </div> : magazine ? (
         <div className="grid gap-3">
           {tile(lead, 0)}
-          {!!supporting.length && <div className="mx-auto grid w-full max-w-3xl grid-cols-1 gap-3 sm:grid-cols-2">
+          {!!supporting.length && <div className="mx-auto grid w-full grid-cols-1 gap-3 sm:grid-cols-2" style={{ maxWidth: `${48 * scale / 100}rem` }}>
             {supporting.map((project, index) => tile(project, index + 1))}
           </div>}
         </div>
@@ -167,8 +169,9 @@ export async function SelectedWork({ work, locale, reel, layout, nextSection, cu
         </SelectedWorkRail>
       )}
       {!useEditorial && reel && <div className="mt-5 flex justify-center"><ReelTrigger video={reel} en={en} /></div>}
+      </div>
       {nextSection && (
-        <div className={`flex justify-center ${fullscreen ? "mt-5 sm:mt-6" : "mt-8 sm:mt-14"}`}>
+        <div className={`flex justify-center ${fullscreen ? "pt-5 sm:mt-auto sm:pt-6" : "mt-8 sm:mt-14"}`}>
           <ExploreCue target={nextSection} size={cueSize} en={en} />
         </div>
       )}

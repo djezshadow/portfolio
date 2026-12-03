@@ -3,7 +3,7 @@ import { getTrackCategories, trackCategoryId } from "@/lib/portfolio-categories"
 import { isPublicAdmin } from "@/lib/public-admin";
 import { protectedCover } from "@/lib/protected-cover";
 import { AdminEditLink } from "@/components/admin-edit-link";
-import { readSelectedEntries, readSelectedWorkCueSize, readSelectedWorkFullscreen, readSelectedWorkLayout, type SelectedEntry, type SelectedWorkCueSize, type SelectedWorkLayout } from "@/lib/selected-entries";
+import { readSelectedEntries, readSelectedWorkCueSize, readSelectedWorkFullscreen, readSelectedWorkLayout, readSelectedWorkScale, type SelectedEntry, type SelectedWorkCueSize, type SelectedWorkLayout } from "@/lib/selected-entries";
 import { SelectedWork, type WorkCard } from "@/components/selected-work";
 import { ReelTrigger } from "@/components/reel-trigger";
 import { categoryProjectOrder, projectPoster, publicProjectWhere, toWorkCard, workCardSelect } from "@/lib/public-projects";
@@ -205,6 +205,7 @@ export default async function Home({ params, searchParams }: {
   let selectedWorkLayout: SelectedWorkLayout = "editorial";
   let selectedWorkCueSize: SelectedWorkCueSize = "medium";
   let selectedWorkFullscreen = true;
+  let selectedWorkScale = readSelectedWorkScale(null, track);
   let homeSectionOrder: string | null = null;
   try {
     const profile = await getProfile();
@@ -217,6 +218,7 @@ export default async function Home({ params, searchParams }: {
     selectedWorkLayout = readSelectedWorkLayout(selection);
     selectedWorkCueSize = readSelectedWorkCueSize(selection);
     selectedWorkFullscreen = readSelectedWorkFullscreen(selection);
+    selectedWorkScale = readSelectedWorkScale(selection, track);
     heroTitle1 = locOrNull(homeSettings.heroTitle1, homeSettings.heroTitle1En, locale) || dict.hero.title1;
     heroTitle2Hidden = homeSettings.heroTitle2Hidden;
     heroTitle2 = locOrNull(homeSettings.heroTitle2, homeSettings.heroTitle2En, locale) || dict.hero.title2;
@@ -568,7 +570,7 @@ export default async function Home({ params, searchParams }: {
     return <div key={key} id={`home-section-${key}`} tabIndex={-1} className={`home-section-${key} min-w-0 scroll-mt-24`}>
       {key === "seleccion"
         ? <SelectedWork work={work} locale={locale} reel={reel} admin={admin} layout={selectedWorkLayout}
-            cueSize={selectedWorkCueSize} fullscreen={fullscreenOpening}
+            cueSize={selectedWorkCueSize} fullscreen={fullscreenOpening} scale={selectedWorkScale}
             nextSection={next ? { id: `home-section-${next}`, label: sectionLabels[next] } : undefined} />
         : sectionsByKey[key]}
     </div>;
@@ -576,7 +578,7 @@ export default async function Home({ params, searchParams }: {
 
   return (
     <div className="portfolio-page mx-auto max-w-6xl px-6">
-      <div className={fullscreenOpening ? `home-selected-opening ${track === "fotos" ? "home-selected-photos" : ""}` : undefined}>
+      <div className={fullscreenOpening ? "home-selected-opening" : undefined}>
       {embeddedLogo && (embeddedLogo.noirUrl || embeddedLogo.neonUrl) && (
         <Reveal>
           {/* Logo "deslizable" (modo no-fijo): esquina superior izquierda

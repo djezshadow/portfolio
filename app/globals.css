@@ -363,11 +363,12 @@ body:has([data-route-fallback]) .djez-route-pending {
 .home-selected-opening {
   display: flex;
   flex-direction: column;
-  min-height: calc(100dvh - var(--djez-top-offset));
 }
 
-.home-selected-opening.home-selected-photos {
-  min-height: calc(100svh - var(--djez-top-offset) - 4rem);
+@media (min-width: 640px) {
+  .home-selected-opening {
+    min-height: calc(100svh - var(--djez-top-offset) - 4rem);
+  }
 }
 
 .home-selected-opening > .home-section-seleccion,

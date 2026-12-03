@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { SelectedWorkForm } from "@/components/admin/selected-work-form";
 import { getVideoThumbnail } from "@/lib/video-url";
-import { readSelectedEntries, readSelectedWorkCueSize, readSelectedWorkFullscreen, readSelectedWorkLayout } from "@/lib/selected-entries";
+import { readSelectedEntries, readSelectedWorkCueSize, readSelectedWorkFullscreen, readSelectedWorkLayout, readSelectedWorkScale } from "@/lib/selected-entries";
 import { prisma } from "@/lib/prisma";
 import { getSiteSettings } from "@/lib/site-settings";
 import { trackCategoryId } from "@/lib/portfolio-categories";
@@ -39,14 +39,19 @@ export default async function DestacadosPage({ searchParams }: { searchParams: P
   return <div className="mx-auto max-w-2xl px-6 py-16">
       <h1 id="trabajos-seleccionados" className="mb-4 scroll-mt-28 font-display text-3xl">{track === "fotos" ? "Destacados de Fotos" : track === "videos" ? "Destacados de Videos" : "Trabajos seleccionados"}</h1>
       <nav className="mb-3 flex flex-wrap gap-4 text-sm underline">
-        <Link href="/admin/destacados">Selección general</Link>
-        <Link href="/admin/destacados?recorrido=fotos">Destacados de Fotos</Link>
-        <Link href="/admin/destacados?recorrido=videos">Destacados de Videos</Link>
+        <Link href="/admin/destacados" aria-current={!track ? "page" : undefined} className={!track ? "font-bold" : undefined}>Selección general</Link>
+        <Link href="/admin/destacados?recorrido=fotos" aria-current={track === "fotos" ? "page" : undefined} className={track === "fotos" ? "font-bold" : undefined}>Destacados de Fotos</Link>
+        <Link href="/admin/destacados?recorrido=videos" aria-current={track === "videos" ? "page" : undefined} className={track === "videos" ? "font-bold" : undefined}>Destacados de Videos</Link>
       </nav>
+      <p className="mb-4 text-sm text-[var(--ink-muted)]">
+        {track ? `Estos cambios se aplican al inicio de ${track === "fotos" ? "Fotos" : "Videos"} al guardar.`
+          : "La selección general se usa en el inicio general y en los recorridos que todavía no tienen destacados propios. Para cambiar Fotos o Videos por separado, elegí su pestaña."}
+      </p>
       <SelectedWorkForm key={`selected-work-${track ?? "general"}`} track={track} entries={scopedEntries}
         layout={readSelectedWorkLayout(selection)}
         cueSize={readSelectedWorkCueSize(selection)}
         fullscreen={readSelectedWorkFullscreen(selection)}
+        scale={readSelectedWorkScale(selection, track)}
         projects={projects.filter((project) => !track || project.categories.some(({ category }) => category.id === categoryId) && project.media.some((item) => item.type === portfolioMediaType(track))).map((project) => {
           const photos = project.media.filter((item) => item.type === "image" && item.url);
           const cover = photos.find((item) => item.isThumbnail) ?? photos[0];

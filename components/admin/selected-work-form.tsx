@@ -3,7 +3,7 @@
 import type { PortfolioTrack } from "@/lib/portfolio-track";
 import { useState } from "react";
 import { saveSelectedEntries } from "@/app/admin/configuracion/selected-work-actions";
-import { selectedWorkCueSizes, selectedWorkLayouts, type SelectedEntry, type SelectedWorkCueSize, type SelectedWorkLayout } from "@/lib/selected-entries";
+import { selectedWorkCueSizes, selectedWorkLayouts, selectedWorkScaleMin, selectedWorkScaleMax, type SelectedEntry, type SelectedWorkCueSize, type SelectedWorkLayout } from "@/lib/selected-entries";
 import { SubmitButton } from "./submit-button";
 import { getVideoThumbnail, parseVideoUrl } from "@/lib/video-url";
 import { compressImageForUpload } from "@/lib/compress-image";
@@ -12,10 +12,18 @@ import { selectedCoverSizes } from "@/lib/selected-cover-sizes";
 
 type Option = { id: string; label: string; detail: string; poster: string | null; editUrl?: string; originalUrl?: string; media?: { id: string; label: string; photo: boolean; poster?: string | null }[] };
 const field = "block w-full min-w-0 rounded-lg border border-[var(--glass-border)] bg-[var(--bg)] px-3 py-2 text-sm";
+const layoutPreview = {
+  editorial: { grid: "grid-cols-[1.65fr_1fr] grid-rows-2", lead: "row-span-2" },
+  magazine: { grid: "grid-cols-2 grid-rows-2", lead: "col-span-2" },
+  horizontal: { grid: "grid-cols-1 grid-rows-3", lead: "" },
+  vertical: { grid: "grid-cols-3", lead: "" },
+  carousel: { grid: "grid-cols-[1fr_1fr_.4fr]", lead: "" },
+  spotlight: { grid: "grid-cols-[1.7fr_1fr_.4fr]", lead: "" },
+} satisfies Record<SelectedWorkLayout, { grid: string; lead: string }>;
 
-export function SelectedWorkForm({ entries, layout, cueSize, fullscreen, projects, instagram, track }: {
+export function SelectedWorkForm({ entries, layout, cueSize, fullscreen, scale, projects, instagram, track }: {
   entries: SelectedEntry[]; layout: SelectedWorkLayout; cueSize: SelectedWorkCueSize;
-  track?: PortfolioTrack; fullscreen: boolean; projects: Option[]; instagram: Option[];
+  track?: PortfolioTrack; fullscreen: boolean; scale: number; projects: Option[]; instagram: Option[];
 }) {
   const [kinds, setKinds] = useState<string[]>(() => Array.from({ length: 3 }, (_, i) => entries[i]?.kind ?? ""));
   const [values, setValues] = useState(() => Array.from({ length: 3 }, (_, i) => entries[i]?.value ?? ""));
@@ -23,6 +31,7 @@ export function SelectedWorkForm({ entries, layout, cueSize, fullscreen, project
   const [format, setFormat] = useState(layout);
   const [cue, setCue] = useState(cueSize);
   const [fillScreen, setFillScreen] = useState(fullscreen);
+  const [coverScale, setCoverScale] = useState(scale);
 
   const [previewMedia, setPreviewMedia] = useState<Record<number, string>>({});
 
@@ -79,6 +88,27 @@ export function SelectedWorkForm({ entries, layout, cueSize, fullscreen, project
         {Object.entries(selectedWorkLayouts).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
       </select>
     </label>
+    <label className="block text-sm">
+      <span className="flex items-center justify-between gap-2">
+        <span>Tamaño del bloque de destacados</span>
+        <span aria-hidden="true" className="tabular-nums">{coverScale}%</span>
+      </span>
+      <input type="range" name="selectedWorkScale" min={selectedWorkScaleMin} max={selectedWorkScaleMax}
+        value={coverScale} aria-valuetext={`${coverScale}%`}
+        onChange={(event) => setCoverScale(event.target.valueAsNumber)}
+        className="block h-10 w-full cursor-pointer accent-[var(--accent)]" />
+    </label>
+    <figure className="rounded-lg border border-[var(--glass-border)] p-3">
+      <figcaption className="mb-2 text-xs text-[var(--ink-muted)]">Vista previa del formato</figcaption>
+      <div aria-hidden="true" className="mx-auto max-w-xs">
+        <div className={`mx-auto grid h-20 gap-1 overflow-hidden ${layoutPreview[format].grid}`}
+          style={{ width: `${coverScale}%` }}>
+          <span className={`rounded bg-[var(--accent)] ${layoutPreview[format].lead}`} />
+          <span className="rounded bg-[var(--accent)] opacity-50" />
+          <span className="rounded bg-[var(--accent)] opacity-50" />
+        </div>
+      </div>
+    </figure>
     <label className="block space-y-1 text-sm">
       <span>Botón «Seguí explorando»</span>
       <select name="selectedWorkCueSize" value={cue}

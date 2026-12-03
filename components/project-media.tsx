@@ -9,6 +9,8 @@ import { ProtectedCover } from "./protected-cover";
 import { MediaTitleEdit } from "./media-title-edit";
 import { ProjectVideoSpotlightEdit } from "./project-video-spotlight-edit";
 import { LockedProjectVideo } from "./locked-project-video";
+import { RelatedWorkNotice } from "./related-work-notice";
+import type { RelatedNotice } from "@/lib/related-work";
 
 type ViewerProject = React.ComponentProps<typeof ProjectLightbox>["project"];
 type Project = Omit<ViewerProject, "media"> & {
@@ -24,9 +26,11 @@ function dateKey(date: Date | string | null | undefined) {
   return date instanceof Date ? date.toISOString().slice(0, 10) : date?.slice(0, 10) ?? "";
 }
 
-export function ProjectMedia({ project, en, directMediaId, directGroupId, spotlight }: {
+export function ProjectMedia({ project, en, directMediaId, directGroupId, spotlight, notices = {}, noticeTrack }: {
   project: Project; en: boolean; directMediaId?: string; directGroupId?: string;
   spotlight?: { videoId: string | null; size: string; editId?: string };
+  notices?: Record<string, RelatedNotice>;
+  noticeTrack?: "fotos" | "videos";
 }) {
   const [selectedVideoId, setSelectedVideoId] = useState<string | undefined>(directMediaId);
   const direct = project.media.find((item) => item.id === selectedVideoId);
@@ -50,6 +54,19 @@ export function ProjectMedia({ project, en, directMediaId, directGroupId, spotli
   const hasLockedGroups = project.groups?.some((group) => group.locked);
   const viewAlbumLabel = en ? "View album" : "Ver álbum";
   const viewVideoLabel = en ? "Watch video" : "Ver video";
+  const rootSource = noticeTrack ?? (images.length ? "fotos" : "videos");
+  const rootNotice = notices[rootSource];
+  const projectWithNotice: ViewerProject = {
+    ...project,
+    relatedNotice: (item, albumId) => {
+      const track = item.type === "image" ? "fotos" : "videos";
+      const sourceId = track === "fotos" ? albumId ?? item.groupId : item.id;
+      const specific = sourceId ? `${track}:${sourceId}` : track;
+      const key = notices[specific] ? specific : track;
+      const notice = notices[key];
+      return notice ? <RelatedWorkNotice key={key} notice={notice} en={en} /> : null;
+    },
+  };
 
   function openVideo(id: string) {
     setSelectedVideoId(id);
@@ -65,6 +82,7 @@ export function ProjectMedia({ project, en, directMediaId, directGroupId, spotli
 
   if (!project.media.length && !viewer && !hasLockedGroups) return null;
   return <section className="space-y-5">
+    {rootNotice && <RelatedWorkNotice key={rootSource} notice={rootNotice} en={en} />}
     {video?.videoProvider && video.videoId && <div className={`relative mx-auto w-full ${width} ${size !== "auto" ? "[&>div]:w-full" : ""}`}>
       <VideoEmbed key={video.id} provider={video.videoProvider} videoId={video.videoId} vertical={video.videoVertical}
         title={(en ? video.videoTitleEn || video.videoTitle : video.videoTitle) || project.title} />
@@ -125,8 +143,8 @@ export function ProjectMedia({ project, en, directMediaId, directGroupId, spotli
       {en ? "Browse all videos" : "Ver todos los videos"}
     </button>}
     <AnimatePresence>{viewer && <ProjectLightbox key={viewer} en={en}
-      project={viewer === "direct" ? { ...project, title: directAlbum?.name ?? project.title, activeAlbum: directAlbum, groups: [],
-        media: direct?.type === "image" ? [direct, ...images.filter((item) => item.id !== direct.id && item.groupId === direct.groupId)] : direct ? [direct] : images.filter((item) => selectedGroupId === "ungrouped" ? !item.groupId : item.groupId === selectedGroupId) } : project}
+      project={viewer === "direct" ? { ...projectWithNotice, title: directAlbum?.name ?? project.title, activeAlbum: directAlbum, groups: [],
+        media: direct?.type === "image" ? [direct, ...images.filter((item) => item.id !== direct.id && item.groupId === direct.groupId)] : direct ? [direct] : images.filter((item) => selectedGroupId === "ungrouped" ? !item.groupId : item.groupId === selectedGroupId) } : projectWithNotice}
       onClose={() => setViewer(null)} />}</AnimatePresence>
   </section>;
 }

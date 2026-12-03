@@ -227,6 +227,7 @@ model Participant {
 }
 
 model Project {
+  relatedWorks Json?
   spotlightVideoId String?
   spotlightVideoSize String @default("auto")
   id             String            @id @default(cuid())

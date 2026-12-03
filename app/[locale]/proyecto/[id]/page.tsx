@@ -17,6 +17,7 @@ import { ProjectQuickEdit } from "@/components/project-quick-edit";
 import { protectedCover } from "@/lib/protected-cover";
 import { publicProjectMedia } from "@/lib/project-video-visibility";
 import { ProtectedCover } from "@/components/protected-cover";
+import { relatedNotices } from "@/lib/related-work";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
 type PageProps = Props & { searchParams: Promise<{ media?: string | string[]; album?: string | string[]; editar?: string; recorrido?: string }> };
@@ -81,6 +82,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
   const behindScenes = locOrNull(project.behindScenes, project.behindScenesEn, locale);
   const category = track ? project.categories.find(({ category }) => category.id === categoryId)?.category : project.categories[0]?.category;
   const categoryTrack = track ?? (category && (["fotos", "videos"] as const).find((key) => roots[key]?.id === category.id));
+  const notices = await relatedNotices(project.relatedWorks, locale, track ? [track] : ["fotos", "videos"]);
   const design = settings?.portfolioEntranceDesign;
   const fallback = categoryTrack && !trackCategoryPageEnabled(design, categoryTrack)
     ? trackCategoryFallback(locale, categoryTrack, design) : undefined;
@@ -127,6 +129,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
       </div>
     </header>
     <ProjectMedia key={JSON.stringify([requested, album, track])} en={en} directMediaId={direct?.id} directGroupId={albumId}
+      notices={notices} noticeTrack={categoryTrack}
       spotlight={{ videoId: project.spotlightVideoId, size: project.spotlightVideoSize, editId: admin ? id : undefined }} project={{
       title, role, description, collaboratorName: collaborator?.name,
       editHref: admin ? `/admin/proyectos/${id}#datos-proyecto` : undefined,

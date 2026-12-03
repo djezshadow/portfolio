@@ -20,12 +20,43 @@ import { getSiteSettings } from "@/lib/site-settings";
 import { parseVideoUrl } from "@/lib/video-url";
 import { projectVideoVisibility } from "@/lib/project-video-visibility";
 import { isWorkDate, readWorkDate } from "@/lib/work-date";
+import { relatedDestinations, relatedInstagram } from "@/lib/related-work";
 
 async function assertAdmin() {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE_NAME)?.value;
   const valid = token ? await verifySessionToken(token) : false;
   if (!valid) throw new Error("No autorizado");
+}
+
+export async function saveRelatedWork(projectId: string, source: string, data: FormData) {
+  await assertAdmin();
+  const match = /^(fotos|videos)(?::([\w-]+))?$/.exec(source);
+  if (!match) throw new Error("Origen inválido.");
+  const [, track, sourceId] = match;
+  if (sourceId) {
+    const item = track === "fotos" ? await prisma.mediaGroup.findFirst({ where: { id: sourceId, projectId }, select: { id: true } })
+      : await prisma.media.findFirst({ where: { id: sourceId, projectId, type: "video" }, select: { id: true } });
+    if (!item) throw new Error("El álbum o video ya no existe.");
+  }
+  const selection = String(data.get("target") ?? "");
+  let target: string | null = selection;
+  if (selection === "instagram") target = relatedInstagram(String(data.get("instagram") ?? "").trim());
+  else if (selection) {
+    const options = await relatedDestinations(track === "fotos" ? "videos" : "fotos", "es", [selection.split(":")[0]]);
+    if (!options.some(({ value }) => value === selection)) throw new Error("Elegí un destino público disponible.");
+  }
+  if (target === null) throw new Error("Ingresá un enlace HTTPS de una publicación o reel de Instagram.");
+  const updated = target ? await prisma.$executeRaw`
+    UPDATE "Project" SET "relatedWorks" = COALESCE("relatedWorks", '{}'::jsonb) || jsonb_build_object(${source}::text, ${target}::text)
+    WHERE id = ${projectId}
+  ` : await prisma.$executeRaw`
+    UPDATE "Project" SET "relatedWorks" = COALESCE("relatedWorks", '{}'::jsonb) - ${source}::text
+    WHERE id = ${projectId}
+  `;
+  if (!updated) throw new Error("El proyecto ya no existe.");
+  revalidatePath(`/admin/proyectos/${projectId}`);
+  revalidatePath("/[locale]/proyecto/[id]", "page");
 }
 
 export async function saveProjectVideoSpotlight(projectId: string, data: FormData) {

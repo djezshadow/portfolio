@@ -62,6 +62,7 @@ type LightboxProject = {
   dateLabel?: string | null;
   editHref?: string;
   activeAlbum?: MediaGroupInfo;
+  relatedNotice?: (item: MediaItem, albumId?: string) => React.ReactNode;
   media: MediaItem[];
   /// Subcategorías del proyecto (item #13), ya en el orden en que se
   /// definieron. Si hay al menos una, el lightbox arranca mostrando un
@@ -386,6 +387,9 @@ export function ProjectLightbox({
               ×
             </button>
           </div>
+          {!zoomed && !showingPicker && current && current.videoVisibility !== "locked" && project.relatedNotice && (
+            <div className="shrink-0 px-3 [&:empty]:hidden">{project.relatedNotice(current, activeAlbum?.id)}</div>
+          )}
 
           {showingPicker ? (
             <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-6">

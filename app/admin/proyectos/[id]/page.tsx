@@ -16,6 +16,9 @@ import { SubmitButton } from "@/components/admin/submit-button";
 import { MediaGrid } from "@/components/admin/media-grid";
 import { toMonthInputValue } from "@/lib/date-range";
 import { getSiteSettings } from "@/lib/site-settings";
+import { RelatedWorkForm } from "@/components/admin/related-work-form";
+import { readRelatedWorks, relatedDestinations } from "@/lib/related-work";
+import { saveRelatedWork } from "./actions";
 
 function toDatetimeLocal(date: Date) {
   const pad = (n: number) => n.toString().padStart(2, "0");
@@ -44,6 +47,15 @@ export default async function EditProjectPage({ params, searchParams }: { params
   ]);
 
   if (!project) notFound();
+  const [photoDestinations, videoDestinations] = await Promise.all([relatedDestinations("fotos"), relatedDestinations("videos")]);
+  const related = readRelatedWorks(project.relatedWorks);
+  const sources = {
+    fotos: [{ key: "fotos", label: "Álbum principal" }, ...project.mediaGroups
+      .filter((group) => project.media.some((item) => item.type === "image" && item.groupId === group.id))
+      .map((group) => ({ key: `fotos:${group.id}`, label: group.name }))],
+    videos: [{ key: "videos", label: "Trabajo completo" }, ...project.media.filter((item) => item.type === "video")
+      .map((item, index) => ({ key: `videos:${item.id}`, label: item.videoTitle || `Video ${index + 1}` }))],
+  };
 
   const currentCategoryId = project.categories[0]?.categoryId ?? "";
   const publishState = !project.publishedAt ? "draft" : project.publishedAt > new Date() ? "scheduled" : "now";
@@ -88,6 +100,19 @@ export default async function EditProjectPage({ params, searchParams }: { params
       </div>
 
       <div className="mb-6"><AlbumWebpReducer projectId={project.id} groups={project.mediaGroups} /></div>
+      <details className="glass mb-6 rounded-xl p-4">
+        <summary className="cursor-pointer font-medium">Avisos de trabajos relacionados</summary>
+        <p className="my-3 text-sm text-[var(--ink-muted)]">Elegí qué mostrar al entrar al trabajo o abrir un álbum o video puntual.</p>
+        {(["fotos", "videos"] as const).map((direction) => <div key={direction} className="space-y-2">
+          <h2 className="mt-4 font-medium">{direction === "fotos" ? "Desde Fotos" : "Desde Videos"}</h2>
+          {sources[direction].map((source) => <details key={source.key} className="rounded-lg border p-3">
+            <summary className="cursor-pointer text-sm">{source.label}{related[source.key] ? " · Con aviso" : ""}</summary>
+            <RelatedWorkForm key={related[source.key] || "empty"} value={related[source.key] ?? ""}
+              options={direction === "fotos" ? videoDestinations : photoDestinations}
+              action={saveRelatedWork.bind(null, project.id, source.key)} />
+          </details>)}
+        </div>)}
+      </details>
       <form id="datos-proyecto" action={action} className="scroll-mt-28 space-y-6">
         {track && <input type="hidden" name="recorrido" value={track} />}
         <input type="hidden" name="originalCategoryId" value={currentCategoryId} />

@@ -21,7 +21,7 @@ export async function Footer({ locale, admin = false }: { locale: Locale; admin?
   const socials = footerSocials(settings);
 
   return (
-    <footer className="mt-8 shrink-0 border-t border-[var(--glass-border)] py-5 sm:mt-10 sm:py-6">
+    <footer data-portfolio-footer className="mt-8 shrink-0 border-t border-[var(--glass-border)] py-5 sm:mt-10 sm:py-6">
       {admin && <div className="mx-auto mb-3 flex max-w-6xl justify-center px-6">
         <AdminEditLink href="/admin/configuracion#redes" label="Editar pie y redes" inline />
       </div>}

@@ -1,5 +1,7 @@
 "use server";
 
+import { normalizeWhatsAppNumber } from "@/lib/whatsapp";
+
 import { portfolioTrack, type PortfolioTrack } from "@/lib/portfolio-track";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
@@ -239,12 +241,15 @@ export async function updateContactSettings(formData: FormData) {
   await assertAdmin();
 
   const contactEmail = (formData.get("contactEmail") as string)?.trim() || null;
+  const rawNumber = String(formData.get("whatsappNumber") ?? "").trim();
+  const whatsappNumber = normalizeWhatsAppNumber(rawNumber) ?? null;
+  if (rawNumber && !whatsappNumber) throw new Error("Ingresá el número de WhatsApp con código de país.");
 
   try {
     await prisma.siteSettings.upsert({
       where: { id: "default" },
-      update: { contactEmail },
-      create: { id: "default", contactEmail },
+      update: { contactEmail, whatsappNumber },
+      create: { id: "default", contactEmail, whatsappNumber },
     });
   } catch (err) {
     console.error("Error en updateContactSettings:", err);
@@ -254,6 +259,7 @@ export async function updateContactSettings(formData: FormData) {
   }
 
   revalidatePath("/admin/configuracion");
+  revalidatePath("/[locale]", "layout");
 }
 
 const VALID_HOME_SECTIONS = ["seleccion", "hero", "categorias", "novedades", "colaboradores", "instagram"];

@@ -481,6 +481,7 @@ model SiteSettings {
   /// depender de una variable de entorno y tener que redeployar para cambiarlo.
   /// Si queda vacío, se usa CONTACT_EMAIL_TO del .env como respaldo.
   contactEmail   String?
+  whatsappNumber String?
 
   /// Sección "Sobre mí / About Me" (item #21) — ultra personalizable:
   /// se puede prender/apagar del todo, el contenido se escribe en Markdown

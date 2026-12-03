@@ -57,6 +57,7 @@ export default async function ConfiguracionPage({ searchParams }: { searchParams
     logoSize: 64,
     logoSizeMobile: 40,
     contactEmail: null as string | null,
+    whatsappNumber: null as string | null,
     footerInstagramUrl: null as string | null,
     footerTiktokUrl: null as string | null,
     footerLinkedinUrl: null as string | null,
@@ -246,7 +247,14 @@ export default async function ConfiguracionPage({ searchParams }: { searchParams
             className="w-full rounded-lg border border-[var(--glass-border)] bg-transparent px-3 py-2"
           />
         </div>
-        <SubmitButton>Guardar mail de contacto</SubmitButton>
+          <label className="block space-y-1 text-sm">
+            <span>Número de WhatsApp</span>
+            <input type="tel" name="whatsappNumber" defaultValue={settings.whatsappNumber ?? ""}
+              pattern="[+]?[1-9][0-9]{6,14}" title="Ingresá el número completo con código de país, sin espacios."
+              className="w-full rounded-lg border border-[var(--glass-border)] bg-transparent px-3 py-2" />
+            <span className="block text-xs text-[var(--ink-muted)]">Incluí el código de país y escribilo sin espacios. Si lo dejás vacío, se ocultan los botones de WhatsApp.</span>
+          </label>
+          <SubmitButton>Guardar datos de contacto</SubmitButton>
       </form>
 
       {/* --- Footer / redes sociales --- */}

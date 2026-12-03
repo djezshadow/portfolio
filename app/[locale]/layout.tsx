@@ -50,7 +50,7 @@ export default async function LocaleLayout({
     headers(),
     prisma.siteSettings.findUnique({
       where: { id: "default" },
-      select: { konamiSoundUrl: true, photoKonamiSoundUrl: true, photoKonamiEnabled: true, randomCapsuleEnabled: true, maintenanceEnabled: true },
+      select: { konamiSoundUrl: true, photoKonamiSoundUrl: true, photoKonamiEnabled: true, randomCapsuleEnabled: true, maintenanceEnabled: true, whatsappNumber: true },
     }).catch(() => null),
   ]);
   return (
@@ -65,7 +65,7 @@ export default async function LocaleLayout({
         {children}
       </div>
       <Footer locale={locale} admin={admin} />
-      <FloatingPageActions en={locale === "en"} whatsapp={whatsappHref(process.env.NEXT_PUBLIC_WHATSAPP_NUMBER)} />
+      <FloatingPageActions en={locale === "en"} whatsapp={whatsappHref(easterEggSettings?.whatsappNumber)} />
       <style>{'.compat-return{display:none}html[data-legacy-full-mode="true"] .compat-return{display:block}'}</style>
       <div className={requestHeaders.get("x-portfolio-full-mode") === "1" ? undefined : "compat-return"} style={{ textAlign: "center", padding: "12px" }}>
         <a href={`/compat?lang=${locale}&modo=compatible`} style={{ textDecoration: "underline" }}>

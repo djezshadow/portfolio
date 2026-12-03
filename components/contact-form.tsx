@@ -2,9 +2,6 @@
 
 import { useActionState } from "react";
 import { sendContactMessage, type ContactState } from "@/app/[locale]/contacto/actions";
-import { whatsappHref } from "@/lib/whatsapp";
-
-const whatsapp = whatsappHref(process.env.NEXT_PUBLIC_WHATSAPP_NUMBER);
 const instagramHandle = process.env.NEXT_PUBLIC_INSTAGRAM_HANDLE || "djezshadow";
 
 type Dict = {
@@ -21,7 +18,7 @@ type Dict = {
   };
 };
 
-export function ContactForm({ dict, locale }: { dict: Dict; locale: string }) {
+export function ContactForm({ dict, locale, whatsapp }: { dict: Dict; locale: string; whatsapp?: string }) {
   const [state, formAction, pending] = useActionState<ContactState, FormData>(
     sendContactMessage,
     null

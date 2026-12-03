@@ -2,8 +2,9 @@
 
 import { useActionState } from "react";
 import { sendContactMessage, type ContactState } from "@/app/[locale]/contacto/actions";
+import { whatsappHref } from "@/lib/whatsapp";
 
-const whatsapp = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER;
+const whatsapp = whatsappHref(process.env.NEXT_PUBLIC_WHATSAPP_NUMBER);
 const instagramHandle = process.env.NEXT_PUBLIC_INSTAGRAM_HANDLE || "djezshadow";
 
 type Dict = {
@@ -75,7 +76,7 @@ export function ContactForm({ dict, locale }: { dict: Dict; locale: string }) {
 
       {whatsapp && (
         <a
-          href={`https://wa.me/${whatsapp}`}
+          href={whatsapp}
           target="_blank"
           rel="noopener noreferrer"
           data-cursor="magnetic"

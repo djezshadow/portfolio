@@ -550,7 +550,7 @@ body[data-lightbox-open="true"] {
   overflow: hidden;
 }
 
-body[data-lightbox-open="true"] [data-floating-nav] {
+body[data-lightbox-open="true"] :is([data-floating-nav], [data-floating-page-actions]) {
   display: none;
 }
 

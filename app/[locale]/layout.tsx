@@ -12,6 +12,8 @@ import { prisma } from "@/lib/prisma";
 import { SectionBackLink } from "@/components/section-back-link";
 import { isMaintenanceForced } from "@/lib/site-status";
 import { headers } from "next/headers";
+import { FloatingPageActions } from "@/components/floating-page-actions";
+import { whatsappHref } from "@/lib/whatsapp";
 
 const compatibilityScript = `(function () {
   var path = location.pathname.match(/^\\/(es|en)(?:\\/(catalogo|categoria|proyecto|sobre-mi|contacto)(?:\\/([^/]+))?)?\\/?$/);
@@ -63,6 +65,7 @@ export default async function LocaleLayout({
         {children}
       </div>
       <Footer locale={locale} admin={admin} />
+      <FloatingPageActions en={locale === "en"} whatsapp={whatsappHref(process.env.NEXT_PUBLIC_WHATSAPP_NUMBER)} />
       <style>{'.compat-return{display:none}html[data-legacy-full-mode="true"] .compat-return{display:block}'}</style>
       <div className={requestHeaders.get("x-portfolio-full-mode") === "1" ? undefined : "compat-return"} style={{ textAlign: "center", padding: "12px" }}>
         <a href={`/compat?lang=${locale}&modo=compatible`} style={{ textDecoration: "underline" }}>

@@ -62,7 +62,7 @@ export function confirmContactEmailHtml(opts: { name: string; confirmUrl: string
       ? {
           preheader: "Confirm your message to continue.",
           greeting: `Hey ${opts.name},`,
-          body: "Tap the button below to confirm it's really you — once confirmed, your message goes straight to DJEZSHADOW.",
+          body: "Open the link below and confirm to send your message to DJEZSHADOW. This link expires in 10 minutes and can only be used once.",
           button: "Confirm my message",
           fallback: "Button not working?",
           fallbackLink: "Confirm here",
@@ -71,7 +71,7 @@ export function confirmContactEmailHtml(opts: { name: string; confirmUrl: string
       : {
           preheader: "Confirmá tu mensaje para continuar.",
           greeting: `Hola ${opts.name},`,
-          body: "Tocá el botón de abajo para confirmar que sos vos — una vez confirmado, tu mensaje le llega directo a DJEZSHADOW.",
+          body: "Abrí el enlace de abajo y confirmá para enviar tu mensaje a DJEZSHADOW. El enlace vence en 10 minutos y se puede usar una sola vez.",
           button: "Confirmar mi mensaje",
           fallback: "¿El botón no funciona?",
           fallbackLink: "Confirmar acá",

@@ -50,8 +50,8 @@ export async function sendContactMessage(
   const subject = locale === "en" ? "Confirm your message to DJEZSHADOW" : "Confirmá tu mensaje a DJEZSHADOW";
   const text =
     locale === "en"
-      ? `Hey ${name},\n\nTap the link below to confirm it's really you and send your message to DJEZSHADOW:\n\n${confirmUrl}\n\nIf you didn't request this, just ignore this email.`
-      : `Hola ${name},\n\nTocá el link de abajo para confirmar que sos vos y que tu mensaje le llegue a DJEZSHADOW:\n\n${confirmUrl}\n\nSi no pediste esto, ignorá este mail.`;
+      ? `Hey ${name},\n\nOpen the link below and confirm to send your message to DJEZSHADOW:\n\n${confirmUrl}\n\nThis link expires in 10 minutes and can only be used once. If you didn't request this, ignore this email.`
+      : `Hola ${name},\n\nAbrí el enlace de abajo y confirmá para enviar tu mensaje a DJEZSHADOW:\n\n${confirmUrl}\n\nEl enlace vence en 10 minutos y se puede usar una sola vez. Si no pediste esto, ignorá este mail.`;
 
   const result = await sendEmail({
     to: email,

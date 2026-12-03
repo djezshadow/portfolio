@@ -4,6 +4,7 @@ export async function sendEmail(opts: {
   text: string;
   html?: string;
   replyTo?: string;
+  idempotencyKey?: string;
 }): Promise<{ ok: boolean; error?: string }> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
@@ -24,6 +25,7 @@ export async function sendEmail(opts: {
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
+        ...(opts.idempotencyKey ? { "Idempotency-Key": opts.idempotencyKey } : {}),
       },
       body: JSON.stringify({
         from,

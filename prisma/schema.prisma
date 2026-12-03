@@ -90,6 +90,13 @@ model PhotoOriginalCleanup {
   url String @id
 }
 
+model ContactConfirmation {
+  tokenHash String @id
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}
+
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")

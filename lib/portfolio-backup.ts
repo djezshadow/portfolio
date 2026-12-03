@@ -30,7 +30,7 @@ function* file(path: string, content: Buffer) {
   if (content.length % 512) yield padding(content.length);
 }
 
-const transient = new Set(["PhotoModeratorSession", "PhotoModeratorLoginLimit", "PrivateAlbumAttempt", "PhotoOriginalCleanup"]);
+const transient = new Set(["PhotoModeratorSession", "PhotoModeratorLoginLimit", "PrivateAlbumAttempt", "PhotoOriginalCleanup", "ContactConfirmation"]);
 
 export async function* portfolioBackup(signal: AbortSignal) {
   const database = await prisma.$transaction(async (tx) => {

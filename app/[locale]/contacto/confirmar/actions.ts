@@ -2,16 +2,24 @@
 
 import { sendEmail } from "@/lib/resend";
 import { getSiteSettings } from "@/lib/site-settings";
-import { verifyContactToken } from "@/lib/contact-token";
+import { contactTokenHash, verifyContactToken } from "@/lib/contact-token";
 import { newContactNotificationHtml } from "@/lib/email-templates";
+import { prisma } from "@/lib/prisma";
+import { redirect } from "next/navigation";
 
-export type ConfirmState = { ok: boolean; error?: string };
+type ConfirmState = "enviado" | "usado" | "vencido" | "error";
 
-export async function confirmContactMessage(token: string): Promise<ConfirmState> {
+export async function confirmContactMessage(token: string, language: string) {
+  const result = await confirmOnce(token);
+  const locale = language === "en" ? "en" : "es";
+  const params = new URLSearchParams({ estado: result });
+  if (result === "error") params.set("token", token);
+  redirect(`/${locale}/contacto/confirmar?${params}`);
+}
+
+async function confirmOnce(token: string): Promise<ConfirmState> {
   const data = await verifyContactToken(token);
-  if (!data) {
-    return { ok: false, error: "Este link ya venció o no es válido. Volvé a escribirme desde el formulario." };
-  }
+  if (!data) return "vencido";
 
   let to = process.env.CONTACT_EMAIL_TO || "";
   try {
@@ -20,8 +28,20 @@ export async function confirmContactMessage(token: string): Promise<ConfirmState
   } catch {
     // seguimos con el .env si la DB no está disponible
   }
-  if (!to) {
-    return { ok: false, error: "Falta configurar a dónde llegan los mensajes (CONTACT_EMAIL_TO)." };
+  if (!to || !process.env.RESEND_API_KEY) return "error";
+
+  const tokenHash = contactTokenHash(token);
+  try {
+    const now = new Date();
+    await prisma.contactConfirmation.deleteMany({ where: { expiresAt: { lte: now } } });
+    if (data.expiresAt.getTime() <= Date.now()) return "vencido";
+    const claim = await prisma.contactConfirmation.createMany({
+      data: { tokenHash, expiresAt: data.expiresAt }, skipDuplicates: true,
+    });
+    if (!claim.count) return "usado";
+  } catch (error) {
+    console.error("No se pudo registrar la confirmación de contacto", error);
+    return "error";
   }
 
   const result = await sendEmail({
@@ -33,10 +53,14 @@ export async function confirmContactMessage(token: string): Promise<ConfirmState
     // persona vio el sitio.
     html: newContactNotificationHtml({ name: data.name, email: data.email, message: data.message, locale: "es" }),
     replyTo: data.email,
+    idempotencyKey: `contact-confirmation/${tokenHash}`,
   });
 
   if (!result.ok) {
-    return { ok: false, error: result.error ?? "No se pudo enviar el mail." };
+    await prisma.contactConfirmation.deleteMany({ where: { tokenHash } }).catch((error) => {
+      console.error("No se pudo liberar la confirmación de contacto para reintentar", error);
+    });
+    return "error";
   }
-  return { ok: true };
+  return "enviado";
 }

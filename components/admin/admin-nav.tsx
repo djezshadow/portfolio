@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { portfolioTrack, type PortfolioTrack } from "@/lib/portfolio-track";
 import { LogoutButton } from "./logout-button";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -17,10 +17,46 @@ export function AdminNav() {
 
 function ScopedAdminNavigation() {
   const query = useSearchParams();
-  return <AdminNavigation track={portfolioTrack(query.get("recorrido"))} showSelector />;
+  const pathname = usePathname();
+  const [pendingCount, setPendingCount] = useState(0);
+
+  useEffect(() => {
+    const lifetime = new AbortController();
+    let loading = false;
+
+    async function updateCount() {
+      if (document.hidden || loading) return;
+      loading = true;
+      try {
+        const response = await fetch("/admin/notificaciones/contador", {
+          cache: "no-store", redirect: "error", signal: lifetime.signal,
+        });
+        if (!response.ok) return;
+        const { count } = await response.json();
+        if (!lifetime.signal.aborted && Number.isSafeInteger(count)) setPendingCount(count);
+      } catch {
+        // Conservá el último valor si falla una consulta y reintentá en el próximo ciclo.
+      } finally {
+        loading = false;
+      }
+    }
+
+    void updateCount();
+    const interval = window.setInterval(updateCount, 30_000);
+    document.addEventListener("visibilitychange", updateCount);
+    return () => {
+      lifetime.abort();
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", updateCount);
+    };
+  }, [pathname]);
+
+  return <AdminNavigation track={portfolioTrack(query.get("recorrido"))} showSelector pendingCount={pendingCount} />;
 }
 
-function AdminNavigation({ track, showSelector = false }: { track?: PortfolioTrack; showSelector?: boolean }) {
+function AdminNavigation({ track, showSelector = false, pendingCount = 0 }: {
+  track?: PortfolioTrack; showSelector?: boolean; pendingCount?: number;
+}) {
   const router = useRouter();
   const query = track ? `?recorrido=${track}` : "";
 
@@ -43,7 +79,14 @@ function AdminNavigation({ track, showSelector = false }: { track?: PortfolioTra
         <Link href={`/admin/privado${query}`} data-cursor="magnetic">Álbumes privados</Link>
         <Link href={`/admin/recorridos${query}`}>Fotos y Videos</Link>
         <Link href={`/admin/moderadores${query}`}>Moderadores</Link>
-        <Link href={`/admin/notificaciones${query}`}>Notificaciones</Link>
+        <Link href={`/admin/notificaciones${query}`} className="inline-flex items-center gap-1.5"
+          aria-label={pendingCount > 0 ? `Notificaciones, ${pendingCount} pendientes` : undefined}>
+          Notificaciones
+          {pendingCount > 0 && <span aria-hidden="true"
+            className="inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-[var(--accent)] px-1.5 text-xs font-bold tabular-nums text-[var(--bg)]">
+            {pendingCount}
+          </span>}
+        </Link>
         <Link href={`/admin/categorias${query}`} data-cursor="magnetic">Categorías</Link>
         <Link href={`/admin/colaboradores${query}`} data-cursor="magnetic">Colaboradores</Link>
         <Link href={`/admin/tipos-colaborador${query}`} data-cursor="magnetic">Tipos de relación</Link>

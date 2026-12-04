@@ -8,6 +8,7 @@ import { getSiteSettings } from "@/lib/site-settings";
 import { isManagedBlob } from "@/lib/managed-blob";
 import { watermarkPoint, watermarkPresetPoint } from "@/lib/watermark-point";
 import type { WatermarkReview } from "@/lib/watermark-review";
+import { moderatorHiddenContent, pendingWatermarkReview } from "@/lib/admin-notification-filters";
 
 const dateFormat = new Intl.DateTimeFormat("es-AR", {
   dateStyle: "medium", timeStyle: "short", timeZone: "America/Argentina/Buenos_Aires",
@@ -17,7 +18,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
   if (!(await isAdmin())) redirect("/admin/login");
   const { vista, marca } = await searchParams;
   const reviewed = vista === "revisadas";
-  const hidden = { moderationHiddenAt: { not: null }, moderationHiddenBy: { not: null } };
+  const hidden = moderatorHiddenContent;
   const [photos, pendingCount, projectMarks, privateMarks, settings] = await Promise.all([
     prisma.media.findMany({
       where: { ...hidden, moderationReviewedAt: reviewed ? { not: null } : null },
@@ -28,12 +29,12 @@ export default async function NotificationsPage({ searchParams }: { searchParams
       },
     }),
     prisma.media.count({ where: { ...hidden, moderationReviewedAt: null } }),
-    prisma.media.findMany({ where: { watermarkReviewId: { not: null } }, select: {
+    prisma.media.findMany({ where: pendingWatermarkReview, select: {
       id: true, altText: true, url: true, bakedFullUrl: true, watermarkReviewId: true, watermarkReview: true,
       watermarkEnabled: true, watermarkX: true, watermarkY: true, watermarkOpacityOverride: true, watermarkScaleOverride: true, watermarkPositionOverride: true,
       project: { select: { title: true } },
     } }),
-    prisma.privatePhoto.findMany({ where: { watermarkReviewId: { not: null } }, select: {
+    prisma.privatePhoto.findMany({ where: pendingWatermarkReview, select: {
       id: true, alt: true, watermarkReviewId: true, watermarkReview: true, watermarkX: true, watermarkY: true, watermarkOpacity: true, watermarkScale: true,
       album: { select: { name: true } },
     } }),

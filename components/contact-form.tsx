@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { sendContactMessage, type ContactState } from "@/app/[locale]/contacto/actions";
 const instagramHandle = process.env.NEXT_PUBLIC_INSTAGRAM_HANDLE || "djezshadow";
 
@@ -23,6 +23,20 @@ export function ContactForm({ dict, locale, whatsapp }: { dict: Dict; locale: st
     sendContactMessage,
     null
   );
+  const retryAt = state?.retryAt;
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!retryAt) return;
+    const update = () => setNow(Date.now());
+    update();
+    const interval = window.setInterval(() => {
+      update();
+      if (Date.now() >= retryAt) window.clearInterval(interval);
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, [retryAt]);
+  const seconds = retryAt ? Math.max(0, Math.ceil((retryAt - now) / 1000)) : 0;
+  const countdown = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
   return (
     <div className="space-y-8">
@@ -60,10 +74,15 @@ export function ContactForm({ dict, locale, whatsapp }: { dict: Dict; locale: st
 
         {state?.error && <p className="text-sm text-[var(--accent-contrast)]">{state.error}</p>}
         {state?.ok && <p className="text-sm text-accent">{dict.contact.success}</p>}
+        {seconds > 0 && <p id="contact-cooldown" className="text-sm">
+          {locale === "en" ? "You can send another message in " : "Podés enviar otro mensaje en "}
+          <strong role="timer" className="tabular-nums">{countdown}</strong>.
+        </p>}
 
         <button
           type="submit"
-          disabled={pending}
+          disabled={pending || seconds > 0}
+          aria-describedby={seconds > 0 ? "contact-cooldown" : undefined}
           data-cursor="magnetic"
           className="w-full rounded-full bg-[var(--accent)] py-3 font-mono text-sm text-[var(--bg)] disabled:opacity-50"
         >

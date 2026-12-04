@@ -3,8 +3,10 @@
 import { sendEmail } from "@/lib/resend";
 import { createContactToken } from "@/lib/contact-token";
 import { confirmContactEmailHtml } from "@/lib/email-templates";
+import { headers } from "next/headers";
+import { reserveContactSend } from "@/lib/contact-send-limit";
 
-export type ContactState = { ok: boolean; error?: string } | null;
+export type ContactState = { ok: boolean; error?: string; retryAt?: number } | null;
 
 /**
  * Paso 1 (estilo WeTransfer): en vez de mandarte el mensaje directo, le
@@ -28,6 +30,9 @@ export async function sendContactMessage(
   if (!name || !email || !message) {
     return { ok: false, error: locale === "en" ? "Fill in every field." : "Completá todos los campos." };
   }
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { ok: false, error: locale === "en" ? "Enter a valid email." : "Ingresá un correo válido." };
+  }
 
   if (!process.env.RESEND_API_KEY) {
     return {
@@ -40,6 +45,14 @@ export async function sendContactMessage(
   }
 
   const token = await createContactToken({ name, email, message });
+  let reservation;
+  try {
+    reservation = await reserveContactSend(email, await headers());
+  } catch (error) {
+    console.error("Falló el control de envíos de contacto", error);
+    return { ok: false, error: locale === "en" ? "Try again in a moment." : "Volvé a intentar en un momento." };
+  }
+  if (!reservation.allowed) return { ok: false, retryAt: reservation.retryAt };
   // Sin SITE_URL configurada, el link quedaba relativo ("/es/contacto/...")
   // — funciona bien DENTRO del sitio, pero no sirve para nada en un mail
   // (no hay "página actual" desde la que resolverlo). Con dominio propio
@@ -61,8 +74,8 @@ export async function sendContactMessage(
   });
 
   if (!result.ok) {
-    return { ok: false, error: result.error ?? "No se pudo enviar el mail." };
+    return { ok: false, retryAt: reservation.retryAt, error: result.error ?? "No se pudo enviar el mail." };
   }
 
-  return { ok: true };
+  return { ok: true, retryAt: reservation.retryAt };
 }

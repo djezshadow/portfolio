@@ -97,6 +97,12 @@ model ContactConfirmation {
   @@index([expiresAt])
 }
 
+model ContactSendLimit {
+  key       String   @id
+  count     Int
+  expiresAt DateTime
+}
+
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")

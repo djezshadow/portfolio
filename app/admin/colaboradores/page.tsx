@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { createCollaborator } from "./actions";
 import { getCollaboratorTypes } from "@/lib/collaborator-types";
 import { SubmitButton } from "@/components/admin/submit-button";
+import { CollaboratorLogoField } from "@/components/admin/collaborator-logo-field";
 
 export const dynamic = "force-dynamic";
 
@@ -100,10 +101,7 @@ export default async function ColaboradoresPage() {
           />
         </div>
 
-        <div>
-          <label className="mb-1 block font-mono text-[11px] text-[var(--ink-muted)]">Logo (opcional)</label>
-          <input name="logo" type="file" accept="image/*" className="w-full font-mono text-sm" />
-        </div>
+        <CollaboratorLogoField />
 
         <SubmitButton>Guardar colaborador</SubmitButton>
       </form>

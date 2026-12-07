@@ -8,6 +8,8 @@ import { DeleteButton } from "@/components/admin/delete-button";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { getCollaboratorTypes } from "@/lib/collaborator-types";
 import { ParticipantsPanel } from "@/components/admin/participants-panel";
+import { CollaboratorLogoField } from "@/components/admin/collaborator-logo-field";
+import { isManagedBlob } from "@/lib/managed-blob";
 
 export const dynamic = "force-dynamic";
 
@@ -95,12 +97,8 @@ export default async function EditCollaboratorPage({ params }: { params: Promise
           />
         </div>
 
-        <div>
-          <label className="mb-1 block font-mono text-[11px] text-[var(--ink-muted)]">
-            Reemplazar logo (opcional)
-          </label>
-          <input name="logo" type="file" accept="image/*" className="w-full font-mono text-sm" />
-        </div>
+        <CollaboratorLogoField currentLogo={collaborator.logoUrl ?? undefined}
+          canReframe={!!collaborator.logoUrl && isManagedBlob(collaborator.logoUrl)} />
 
         <SubmitButton>Guardar cambios</SubmitButton>
       </form>

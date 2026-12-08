@@ -13,10 +13,14 @@ export default async function InstagramAdminPage() {
     instagramFeedTitle: null as string | null,
     instagramFeedTitleEn: null as string | null,
   };
-  let posts: { id: string; url: string; title: string | null; caption: string | null; captionEn: string | null; section: string; coverImageUrl: string | null; fallbackYoutubeId: string | null; fallbackYoutubeVertical: boolean; preferYoutube: boolean }[] = [];
+  let posts: Awaited<ReturnType<typeof getPosts>> = [];
+  let collaborators: { id: string; name: string }[] = [];
   try {
-    settings = await getSiteSettings();
-    posts = await prisma.instagramPost.findMany({ orderBy: { order: "asc" } });
+    [settings, posts, collaborators] = await Promise.all([
+      getSiteSettings(),
+      getPosts(),
+      prisma.collaborator.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }),
+    ]);
   } catch (err) {
     console.error("No se pudo leer la config de Instagram (¿corriste prisma db push?):", err);
   }
@@ -83,6 +87,7 @@ export default async function InstagramAdminPage() {
       </p>
       <InstagramPostsPanel
         posts={posts}
+        collaborators={collaborators}
         addAction={addInstagramPost}
         editAction={updateInstagramPost}
         deleteAction={deleteInstagramPost}
@@ -91,4 +96,11 @@ export default async function InstagramAdminPage() {
       />
     </div>
   );
+}
+
+function getPosts() {
+  return prisma.instagramPost.findMany({
+    orderBy: { order: "asc" },
+    include: { collaborations: { select: { collaboratorId: true } } },
+  });
 }

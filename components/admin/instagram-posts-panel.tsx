@@ -15,7 +15,28 @@ type Post = {
   fallbackYoutubeId: string | null;
   fallbackYoutubeVertical: boolean;
   preferYoutube: boolean;
+  collaborations: { collaboratorId: string }[];
 };
+
+type CollaboratorOption = { id: string; name: string };
+
+function CollaborationFields({ collaborators, selected = [] }: {
+  collaborators: CollaboratorOption[]; selected?: Post["collaborations"];
+}) {
+  if (!collaborators.length) return null;
+  const chosen = new Set(selected.map(({ collaboratorId }) => collaboratorId));
+  return <details className="w-full rounded-lg border border-[var(--glass-border)] p-2 text-sm">
+    <summary className="cursor-pointer">Colaboradores{chosen.size > 0 ? ` (${chosen.size})` : ""}</summary>
+    <input type="hidden" name="editCollaborations" value="1" />
+    <p className="my-2 text-xs text-[var(--ink-muted)]">El post aparece en «Trabajos con» de cada colaborador seleccionado.</p>
+    <div className="max-h-48 space-y-1 overflow-y-auto">
+      {collaborators.map(({ id, name }) => <label key={id} className="flex min-h-8 items-center gap-2">
+        <input type="checkbox" name="collaboratorId" value={id} defaultChecked={chosen.has(id)} />
+        {name}
+      </label>)}
+    </div>
+  </details>;
+}
 
 function FallbackYoutubeField({ videoId, vertical, preferred }: { videoId?: string | null; vertical?: boolean; preferred?: boolean }) {
   return <div className="w-full space-y-2 text-sm">
@@ -41,6 +62,7 @@ const RING_GRADIENT = "linear-gradient(45deg, #feda75, #fa7e1e, #d62976, #962fbf
 
 export function InstagramPostsPanel({
   posts,
+  collaborators,
   addAction,
   editAction,
   deleteAction,
@@ -48,6 +70,7 @@ export function InstagramPostsPanel({
   reorderAction,
 }: {
   posts: Post[];
+  collaborators: CollaboratorOption[];
   addAction: (formData: FormData) => Promise<{ ok: boolean; error?: string }>;
   editAction: (postId: string, formData: FormData) => Promise<{ ok: boolean; error?: string }>;
   deleteAction: (postId: string, formData: FormData) => Promise<void>;
@@ -229,6 +252,7 @@ export function InstagramPostsPanel({
                     />
                     <div className="w-full"><CoverVariantsEditor owner={`instagram:${p.id}`} /></div>
                     {!isHighlight && <FallbackYoutubeField videoId={p.fallbackYoutubeId} vertical={p.fallbackYoutubeVertical} preferred={p.preferYoutube} />}
+                    {!isHighlight && <CollaborationFields collaborators={collaborators} selected={p.collaborations} />}
                     <input name="captionEn" defaultValue={p.captionEn ?? ""} placeholder="Descripción corta (EN)"
                       className="min-w-[10rem] flex-1 rounded-lg border border-[var(--glass-border)] bg-transparent px-2 py-1.5 text-sm" />
                     {(
@@ -291,6 +315,7 @@ export function InstagramPostsPanel({
             className="min-w-[10rem] flex-1 rounded-lg border border-[var(--glass-border)] bg-transparent px-2 py-1.5 text-sm"
           />
           {!isHighlight && <FallbackYoutubeField />}
+          {!isHighlight && <CollaborationFields collaborators={collaborators} />}
           <input name="captionEn" placeholder="Descripción corta (EN)"
             className="min-w-[10rem] flex-1 rounded-lg border border-[var(--glass-border)] bg-transparent px-2 py-1.5 text-sm" />
           <button

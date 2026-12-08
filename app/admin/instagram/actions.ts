@@ -120,6 +120,7 @@ export async function addInstagramPost(formData: FormData): Promise<{ ok: boolea
     // deja pasar tal cual lo escribimos.
     const count = await prisma.instagramPost.count({ where: { section } });
     await prisma.instagramPost.create({ data: { url, title, caption, captionEn, section, order: count, coverImageUrl,
+      collaborations: { create: instagramCollaborations(formData, section) ?? [] },
       fallbackYoutubeId: fallback.id, fallbackYoutubeVertical: fallback.vertical, preferYoutube: fallback.preferred } });
   } catch (err) {
     console.error("Error en addInstagramPost:", err);
@@ -140,6 +141,13 @@ export async function addInstagramPost(formData: FormData): Promise<{ ok: boolea
   revalidatePath("/admin/instagram");
   revalidatePath("/", "layout");
   return { ok: true };
+}
+
+function instagramCollaborations(formData: FormData, section: string) {
+  if (section !== "feed" || !formData.has("editCollaborations")) return undefined;
+  return [...new Set(formData.getAll("collaboratorId"))]
+    .filter((id): id is string => typeof id === "string" && Boolean(id))
+    .map((collaboratorId) => ({ collaboratorId }));
 }
 
 export async function updateInstagramPost(postId: string, formData: FormData): Promise<{ ok: boolean; error?: string }> {
@@ -174,7 +182,9 @@ export async function updateInstagramPost(postId: string, formData: FormData): P
       return { ok: false, error: "Las destacadas necesitan una foto de portada (círculo)." };
     }
 
+    const collaborations = instagramCollaborations(formData, current.section);
     await prisma.instagramPost.update({ where: { id: postId }, data: { url, title, caption, captionEn, coverImageUrl,
+      ...(collaborations && { collaborations: { deleteMany: {}, create: collaborations } }),
       fallbackYoutubeId: fallback.id, fallbackYoutubeVertical: fallback.vertical, preferYoutube: fallback.preferred } });
     if (current.coverImageUrl && current.coverImageUrl !== coverImageUrl) {
       await del(current.coverImageUrl).catch((error) => console.error("No se pudo borrar la portada anterior de Instagram:", error));

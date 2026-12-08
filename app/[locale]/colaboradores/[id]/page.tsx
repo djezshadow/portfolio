@@ -26,6 +26,13 @@ export default async function CollaboratorWork({ params, searchParams }: { param
     where: { id, ...publicCollaboratorWhere(track) },
     select: {
       name: true,
+      instagramCollaborations: {
+        where: { post: { section: "feed", ...(track && { OR: [
+          { portfolioTrack: null }, { portfolioTrack: { in: [track, "ambos"] } },
+        ] }) } },
+        orderBy: [{ post: { order: "asc" } }, { postId: "asc" }],
+        select: { post: { select: { id: true, url: true, caption: true, captionEn: true, coverImageUrl: true } } },
+      },
       projects: {
         where: { ...publicProjectWhere(), ...(track ? { categories: { some: {
           categoryId: { in: rootIds }, category: { isComingSoon: false },
@@ -109,7 +116,7 @@ export default async function CollaboratorWork({ params, searchParams }: { param
     </BackLink>
     {admin && <div><AdminEditLink href={`/admin/colaboradores/${id}`} label="Editar colaborador" inline /></div>}
     <h1 className="break-words font-display text-4xl sm:text-6xl">{en ? "Projects with" : "Trabajos con"} {collaborator.name}</h1>
-    {sections.length ? sections.map(({ video, byDate, dates }) => <section key={video ? "videos" : "fotos"} className="space-y-5">
+    {sections.map(({ video, byDate, dates }) => <section key={video ? "videos" : "fotos"} className="space-y-5">
       <h2 className="font-display text-2xl">{video ? "Videos" : (en ? "Photo albums" : "Álbumes de fotos")}</h2>
       {dates.map((date) => <div key={date} className="space-y-3">
         <h3 className="border-b border-[var(--glass-border)] pb-2 font-display text-xl">
@@ -119,6 +126,21 @@ export default async function CollaboratorWork({ params, searchParams }: { param
           {byDate.get(date)?.map(({ key, card }) => <WorkTile key={key} work={{ ...card, workDate: undefined }} locale={locale} admin={admin} sizing={card.videoPlayback?.vertical ? "aspect-[9/16] max-w-72 self-start" : undefined} />)}
         </div>
       </div>)}
-    </section>) : <p>{en ? "No published projects with this collaborator yet." : "Todavía no hay trabajos publicados con este colaborador."}</p>}
+    </section>)}
+    {collaborator.instagramCollaborations.length > 0 && <section className="space-y-5">
+      <h2 className="font-display text-2xl">Instagram</h2>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {collaborator.instagramCollaborations.map(({ post }) => <WorkTile key={post.id} locale={locale} admin={admin} work={{
+          id: post.id,
+          title: locOrNull(post.caption, post.captionEn, locale) || (en ? "Instagram post" : "Publicación de Instagram"),
+          poster: post.coverImageUrl,
+          role: "Instagram",
+          video: false,
+          source: { kind: "instagram", url: post.url },
+          editCoverHref: "/admin/instagram",
+        }} />)}
+      </div>
+    </section>}
+    {!sections.length && !collaborator.instagramCollaborations.length && <p>{en ? "No published projects with this collaborator yet." : "Todavía no hay trabajos publicados con este colaborador."}</p>}
   </main>;
 }

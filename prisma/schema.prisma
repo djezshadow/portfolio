@@ -211,6 +211,7 @@ model Collaborator {
   /// personas puntuales con su rol y redes, todo opcional.
   participants Participant[]
   projects  Project[]
+  instagramCollaborations InstagramCollaboration[]
 }
 
 /// Tipos de relación personalizables (item #14). isClient decide en qué
@@ -661,6 +662,17 @@ model InstagramPost {
   createdAt DateTime @default(now())
   /// Portada para el círculo de destacadas o para un post elegido en Inicio.
   coverImageUrl String?
+  collaborations InstagramCollaboration[]
+}
+
+model InstagramCollaboration {
+  postId         String
+  collaboratorId String
+  post           InstagramPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  collaborator   Collaborator @relation(fields: [collaboratorId], references: [id], onDelete: Cascade)
+
+  @@id([postId, collaboratorId])
+  @@index([collaboratorId])
 }
 
 /// Entrada del changelog/"Novedades" del home — pensada para agregar

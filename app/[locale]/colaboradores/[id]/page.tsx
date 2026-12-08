@@ -11,6 +11,8 @@ import { prisma } from "@/lib/prisma";
 import { projectPoster, publicProjectWhere, toWorkCard, workCardSelect } from "@/lib/public-projects";
 import { loc, locOrNull } from "@/lib/i18n/content";
 import { formatWorkDate } from "@/lib/work-date";
+import { InstagramEmbedItem } from "@/components/instagram-embed";
+import { protectedCover } from "@/lib/protected-cover";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +33,10 @@ export default async function CollaboratorWork({ params, searchParams }: { param
           { portfolioTrack: null }, { portfolioTrack: { in: [track, "ambos"] } },
         ] }) } },
         orderBy: [{ post: { order: "asc" } }, { postId: "asc" }],
-        select: { post: { select: { id: true, url: true, caption: true, captionEn: true, coverImageUrl: true } } },
+        select: { post: { select: {
+          id: true, url: true, caption: true, captionEn: true, coverImageUrl: true,
+          fallbackYoutubeId: true, fallbackYoutubeVertical: true, preferYoutube: true,
+        } } },
       },
       projects: {
         where: { ...publicProjectWhere(), ...(track ? { categories: { some: {
@@ -55,6 +60,15 @@ export default async function CollaboratorWork({ params, searchParams }: { param
     },
   });
   if (!collaborator) notFound();
+  const instagramPosts = await Promise.all(collaborator.instagramCollaborations.map(async ({ post }) => ({
+    id: post.id,
+    url: post.url,
+    caption: locOrNull(post.caption, post.captionEn, locale),
+    coverToken: await protectedCover(post.coverImageUrl, `instagram:${post.id}`).catch(() => null),
+    fallbackYoutubeId: track === "fotos" ? null : post.fallbackYoutubeId,
+    fallbackYoutubeVertical: post.fallbackYoutubeVertical,
+    preferYoutube: track !== "fotos" && post.preferYoutube,
+  })));
   const works = collaborator.projects.flatMap((project) => {
       const base = toWorkCard(project, locale);
       const editHref = `/admin/proyectos/${project.id}`;
@@ -127,20 +141,15 @@ export default async function CollaboratorWork({ params, searchParams }: { param
         </div>
       </div>)}
     </section>)}
-    {collaborator.instagramCollaborations.length > 0 && <section className="space-y-5">
+    {instagramPosts.length > 0 && <section className="space-y-5">
       <h2 className="font-display text-2xl">Instagram</h2>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {collaborator.instagramCollaborations.map(({ post }) => <WorkTile key={post.id} locale={locale} admin={admin} work={{
-          id: post.id,
-          title: locOrNull(post.caption, post.captionEn, locale) || (en ? "Instagram post" : "Publicación de Instagram"),
-          poster: post.coverImageUrl,
-          role: "Instagram",
-          video: false,
-          source: { kind: "instagram", url: post.url },
-          editCoverHref: "/admin/instagram",
-        }} />)}
+        {instagramPosts.map(({ id: postId, ...post }) => <div key={postId} className="relative min-w-0">
+          <InstagramEmbedItem {...post} en={en} />
+          {admin && <AdminEditLink href={`/admin/instagram#post-${postId}`} label="Editar publicación de Instagram" />}
+        </div>)}
       </div>
     </section>}
-    {!sections.length && !collaborator.instagramCollaborations.length && <p>{en ? "No published projects with this collaborator yet." : "Todavía no hay trabajos publicados con este colaborador."}</p>}
+    {!sections.length && !instagramPosts.length && <p>{en ? "No published projects with this collaborator yet." : "Todavía no hay trabajos publicados con este colaborador."}</p>}
   </main>;
 }

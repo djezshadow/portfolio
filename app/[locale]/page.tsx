@@ -17,6 +17,7 @@ import { getDictionary, type Locale } from "@/lib/i18n/dictionaries";
 import { loc, locOrNull } from "@/lib/i18n/content";
 import { getSiteSettings } from "@/lib/site-settings";
 import { festiveTitle } from "@/lib/festive-title";
+import { FestiveBanner } from "@/components/festive-banner";
 import { SiteLogo } from "@/components/site-logo";
 import { getProfile } from "@/lib/profile";
 import { CvDownloadLink } from "@/components/cv-download-link";
@@ -137,7 +138,7 @@ export default async function Home({ params, searchParams }: {
   const admin = await isPublicAdmin();
   const [query, settings] = await Promise.all([searchParams, getSiteSettings().catch(() => null)]);
   const greeting = festiveTitle(locale, settings);
-  const festiveHeading = greeting && <p className="mb-6 whitespace-pre-line break-words text-center font-display text-4xl font-bold leading-tight sm:text-6xl">{greeting}</p>;
+  const festiveHeading = greeting && <FestiveBanner title={greeting} preset={settings?.festivePreset} />;
   const track = portfolioTrack(query.recorrido);
   if (settings?.splitPortfolioEnabled && !track) {
     const [{ items: covers }, roots] = await Promise.all([getFeaturedCategories(locale, admin), getTrackCategories().catch(() => null)]);

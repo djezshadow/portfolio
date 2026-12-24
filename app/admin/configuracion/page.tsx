@@ -24,6 +24,7 @@ import { portfolioHomeSettings } from "@/lib/portfolio-home-settings";
 import type { Prisma } from "@prisma/client";
 import { portfolioTrack } from "@/lib/portfolio-track";
 import { updateFestiveSettings } from "./actions";
+import { FestiveSettingsForm } from "@/components/admin/festive-settings-form";
 
 export default async function ConfiguracionPage({ searchParams }: { searchParams: Promise<{ recorrido?: string }> }) {
   const track = portfolioTrack((await searchParams).recorrido);
@@ -67,6 +68,7 @@ export default async function ConfiguracionPage({ searchParams }: { searchParams
     footerCopyrightEs: null as string | null,
     footerCopyrightEn: null as string | null,
     festiveEnabled: false,
+    festivePreset: null as string | null,
     festiveTitle: null as string | null,
     festiveTitleEn: null as string | null,
     secretSpecsMessage: null as string | null,
@@ -265,23 +267,7 @@ export default async function ConfiguracionPage({ searchParams }: { searchParams
       </form>
 
       <h2 id="modo-festivo" className="mb-4 mt-12 scroll-mt-28 font-display text-xl">Modo festivo</h2>
-      <form action={updateFestiveSettings} className="glass space-y-4 rounded-2xl p-5">
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" name="festiveEnabled" defaultChecked={settings.festiveEnabled} />
-          Mostrar un saludo grande al principio de Inicio
-        </label>
-        <label className="block space-y-1 text-sm">
-          <span>Saludo (ES)</span>
-          <textarea name="festiveTitle" rows={2} maxLength={160} defaultValue={settings.festiveTitle ?? ""}
-            placeholder="FELIZ NAVIDAD" className="w-full rounded-lg border border-[var(--glass-border)] bg-transparent px-3 py-2" />
-        </label>
-        <label className="block space-y-1 text-sm">
-          <span>Saludo (EN, opcional)</span>
-          <textarea name="festiveTitleEn" rows={2} maxLength={160} defaultValue={settings.festiveTitleEn ?? ""}
-            placeholder="MERRY CHRISTMAS" className="w-full rounded-lg border border-[var(--glass-border)] bg-transparent px-3 py-2" />
-        </label>
-        <SubmitButton>Guardar modo festivo</SubmitButton>
-      </form>
+      <FestiveSettingsForm settings={settings} action={updateFestiveSettings} />
 
       <h2 id="redes" className="mb-1 mt-12 scroll-mt-28 font-display text-xl">Pie de página</h2>
       <p className="mb-4 text-sm text-[var(--ink-muted)]">

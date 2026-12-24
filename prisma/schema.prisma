@@ -530,6 +530,7 @@ model SiteSettings {
   footerCopyrightEs  String?
   footerCopyrightEn  String?
   festiveEnabled     Boolean @default(false)
+  festivePreset      String?
   festiveTitle       String?
   festiveTitleEn     String?
 

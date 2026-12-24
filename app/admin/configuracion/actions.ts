@@ -1,5 +1,7 @@
 "use server";
 
+import { readFestivePreset } from "@/lib/festive-title";
+
 import { normalizeWhatsAppNumber } from "@/lib/whatsapp";
 
 import { portfolioTrack, type PortfolioTrack } from "@/lib/portfolio-track";
@@ -377,8 +379,11 @@ export async function updateFestiveSettings(formData: FormData) {
   await assertAdmin();
   const values = {
     festiveEnabled: formData.get("festiveEnabled") === "on",
-    festiveTitle: String(formData.get("festiveTitle") ?? "").trim().slice(0, 160) || null,
-    festiveTitleEn: String(formData.get("festiveTitleEn") ?? "").trim().slice(0, 160) || null,
+    festivePreset: readFestivePreset(formData.get("festivePreset")),
+    ...(formData.has("festiveTitle") && {
+      festiveTitle: String(formData.get("festiveTitle") ?? "").trim().slice(0, 160) || null,
+      festiveTitleEn: String(formData.get("festiveTitleEn") ?? "").trim().slice(0, 160) || null,
+    }),
   };
   await prisma.siteSettings.upsert({
     where: { id: "default" }, update: values, create: { id: "default", ...values },

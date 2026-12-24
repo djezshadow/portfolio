@@ -3,6 +3,8 @@ import { getTrackCategories } from "@/lib/portfolio-categories";
 import { portfolioTrack, portfolioMediaType, type PortfolioTrack } from "@/lib/portfolio-track";
 import { publicProjectWhere, visibleProjectMediaWhere } from "@/lib/public-projects";
 import { formatWorkDate, isWorkDate, projectMediaWorkDate } from "@/lib/work-date";
+import { festiveTitle } from "@/lib/festive-title";
+import { footerCopyright } from "@/lib/footer-socials";
 
 export const dynamic = "force-dynamic";
 
@@ -84,6 +86,11 @@ export async function GET(request: Request) {
   let status = 200;
   let title = en ? "Portfolio" : "Portafolio";
   let body = "";
+  const copy = await prisma.siteSettings.findUnique({
+    where: { id: "default" },
+    select: { festiveEnabled: true, festiveTitle: true, festiveTitleEn: true, footerCopyrightEs: true, footerCopyrightEn: true },
+  }).catch(() => null);
+  const greeting = !projectId && !categorySlug && !section ? festiveTitle(locale, copy) : null;
 
   try {
     if (section === "sobre-mi" || section === "contacto") {
@@ -201,10 +208,10 @@ export async function GET(request: Request) {
     <body><div class="header"><div class="wrap"><a class="brand" href="${href()}">DJEZSHADOW®</a>
       <div class="nav">${link(href(), en ? "Home" : "Inicio")}${link(href({ recorrido: "fotos" }), titles.fotos)}${link(href({ recorrido: "videos" }), titles.videos)}
       ${link(href(sameView, en ? "es" : "en"), en ? "ES" : "EN")}</div></div></div>
-    <main class="wrap"><h1>${escape(title)}</h1>${body}</main>
+    <main class="wrap">${greeting ? `<p style="font-size:2.5em;font-weight:bold;text-align:center;white-space:pre-line;overflow-wrap:break-word">${escape(greeting)}</p>` : ""}<h1>${escape(title)}</h1>${body}</main>
     <div class="footer"><div class="wrap">${link(href({ seccion: "sobre-mi" }), en ? "About me" : "Sobre mí", "button")}
       ${link(href({ seccion: "contacto" }), en ? "Contact" : "Contacto", "button")}
-      ${link(modern, en ? "Full site" : "Versión completa", "button")}</div></div></body></html>`, {
+      ${link(modern, en ? "Full site" : "Versión completa", "button")}<p>${escape(footerCopyright(locale, copy))}</p></div></div></body></html>`, {
     status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
   });
 }

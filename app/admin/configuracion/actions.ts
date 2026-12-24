@@ -373,14 +373,32 @@ export async function updateKonamiSound(formData: FormData) {
   revalidatePath("/", "layout");
 }
 
+export async function updateFestiveSettings(formData: FormData) {
+  await assertAdmin();
+  const values = {
+    festiveEnabled: formData.get("festiveEnabled") === "on",
+    festiveTitle: String(formData.get("festiveTitle") ?? "").trim().slice(0, 160) || null,
+    festiveTitleEn: String(formData.get("festiveTitleEn") ?? "").trim().slice(0, 160) || null,
+  };
+  await prisma.siteSettings.upsert({
+    where: { id: "default" }, update: values, create: { id: "default", ...values },
+  });
+  revalidatePath("/admin/configuracion");
+  revalidatePath("/", "layout");
+}
+
 export async function updateFooterSocials(formData: FormData) {
   await assertAdmin();
 
   const field = (name: string) => (formData.get(name) as string)?.trim() || null;
-
+  const copyright = {
+    footerCopyrightEs: field("footerCopyrightEs")?.slice(0, 300) ?? null,
+    footerCopyrightEn: field("footerCopyrightEn")?.slice(0, 300) ?? null,
+  };
   await prisma.siteSettings.upsert({
     where: { id: "default" },
     update: {
+      ...copyright,
       footerInstagramUrl: field("footerInstagramUrl"),
       footerTiktokUrl: field("footerTiktokUrl"),
       footerLinkedinUrl: field("footerLinkedinUrl"),
@@ -388,6 +406,7 @@ export async function updateFooterSocials(formData: FormData) {
     },
     create: {
       id: "default",
+      ...copyright,
       footerInstagramUrl: field("footerInstagramUrl"),
       footerTiktokUrl: field("footerTiktokUrl"),
       footerLinkedinUrl: field("footerLinkedinUrl"),

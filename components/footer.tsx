@@ -11,6 +11,8 @@ export async function Footer({ locale, admin = false }: { locale: Locale; admin?
     footerTiktokUrl: null as string | null,
     footerLinkedinUrl: null as string | null,
     footerYoutubeUrl: null as string | null,
+    footerCopyrightEs: null as string | null,
+    footerCopyrightEn: null as string | null,
   };
   try {
     settings = await getSiteSettings();
@@ -54,7 +56,7 @@ export async function Footer({ locale, admin = false }: { locale: Locale; admin?
         ) : <span className="hidden md:block" />}
 
         <p className="text-center font-mono text-[10px] text-[var(--ink-muted)]">
-          {footerCopyright(locale)}
+          {footerCopyright(locale, settings)}
         </p>
       </div>
     </footer>

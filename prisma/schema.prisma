@@ -527,6 +527,11 @@ model SiteSettings {
   footerTiktokUrl    String?
   footerLinkedinUrl  String?
   footerYoutubeUrl   String?
+  footerCopyrightEs  String?
+  footerCopyrightEn  String?
+  festiveEnabled     Boolean @default(false)
+  festiveTitle       String?
+  festiveTitleEn     String?
 
   /// Orden custom del navbar (JSON: array de keys, ej:
   /// ["category:filmmaker","cv","contacto","colaboradores"]) — los items

@@ -22,6 +22,7 @@ export const maxDuration = 300;
 import { portfolioHomeSettings } from "@/lib/portfolio-home-settings";
 import type { Prisma } from "@prisma/client";
 import { portfolioTrack } from "@/lib/portfolio-track";
+import { updateFestiveSettings } from "./actions";
 
 export default async function ConfiguracionPage({ searchParams }: { searchParams: Promise<{ recorrido?: string }> }) {
   const track = portfolioTrack((await searchParams).recorrido);
@@ -62,6 +63,11 @@ export default async function ConfiguracionPage({ searchParams }: { searchParams
     footerTiktokUrl: null as string | null,
     footerLinkedinUrl: null as string | null,
     footerYoutubeUrl: null as string | null,
+    footerCopyrightEs: null as string | null,
+    footerCopyrightEn: null as string | null,
+    festiveEnabled: false,
+    festiveTitle: null as string | null,
+    festiveTitleEn: null as string | null,
     secretSpecsMessage: null as string | null,
     secretSpecsMessageEn: null as string | null,
     konamiMessage: null as string | null,
@@ -257,12 +263,37 @@ export default async function ConfiguracionPage({ searchParams }: { searchParams
           <SubmitButton>Guardar datos de contacto</SubmitButton>
       </form>
 
-      {/* --- Footer / redes sociales --- */}
-      <h2 id="redes" className="mb-1 mt-12 scroll-mt-28 font-display text-xl">Footer — redes sociales</h2>
+      <h2 id="modo-festivo" className="mb-4 mt-12 scroll-mt-28 font-display text-xl">Modo festivo</h2>
+      <form action={updateFestiveSettings} className="glass space-y-4 rounded-2xl p-5">
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" name="festiveEnabled" defaultChecked={settings.festiveEnabled} />
+          Mostrar un saludo grande al principio de Inicio
+        </label>
+        <label className="block space-y-1 text-sm">
+          <span>Saludo (ES)</span>
+          <textarea name="festiveTitle" rows={2} maxLength={160} defaultValue={settings.festiveTitle ?? ""}
+            placeholder="FELIZ NAVIDAD" className="w-full rounded-lg border border-[var(--glass-border)] bg-transparent px-3 py-2" />
+        </label>
+        <label className="block space-y-1 text-sm">
+          <span>Saludo (EN, opcional)</span>
+          <textarea name="festiveTitleEn" rows={2} maxLength={160} defaultValue={settings.festiveTitleEn ?? ""}
+            placeholder="MERRY CHRISTMAS" className="w-full rounded-lg border border-[var(--glass-border)] bg-transparent px-3 py-2" />
+        </label>
+        <SubmitButton>Guardar modo festivo</SubmitButton>
+      </form>
+
+      <h2 id="redes" className="mb-1 mt-12 scroll-mt-28 font-display text-xl">Pie de página</h2>
       <p className="mb-4 text-sm text-[var(--ink-muted)]">
         Aparecen al pie de todas las páginas. Dejá vacío el que no uses — no se muestra el ícono.
       </p>
       <form action={updateFooterSocials} className="glass grid grid-cols-1 gap-4 rounded-2xl p-5 sm:grid-cols-2">
+        {([["Es", "ES", settings.footerCopyrightEs], ["En", "EN", settings.footerCopyrightEn]] as const).map(([suffix, language, value]) =>
+          <label key={suffix} className="block space-y-1 text-sm">
+            <span>Copyright ({language})</span>
+            <input name={`footerCopyright${suffix}`} maxLength={300} defaultValue={value ?? ""}
+              className="w-full rounded-lg border border-[var(--glass-border)] bg-transparent px-3 py-2" />
+          </label>)}
+        <p className="text-xs text-[var(--ink-muted)] sm:col-span-2">Usá <code>{"{año}"}</code> para insertar el año actual. Si dejás un campo vacío, se usa el texto habitual de ese idioma.</p>
         <div>
           <label className="mb-1 block font-mono text-[11px] text-[var(--ink-muted)]">Instagram</label>
           <input name="footerInstagramUrl" defaultValue={settings.footerInstagramUrl ?? ""} placeholder="https://instagram.com/djezshadow" className="w-full rounded-lg border border-[var(--glass-border)] bg-transparent px-3 py-2" />
@@ -280,7 +311,7 @@ export default async function ConfiguracionPage({ searchParams }: { searchParams
           <input name="footerYoutubeUrl" defaultValue={settings.footerYoutubeUrl ?? ""} className="w-full rounded-lg border border-[var(--glass-border)] bg-transparent px-3 py-2" />
         </div>
         <div className="sm:col-span-2">
-          <SubmitButton>Guardar redes sociales</SubmitButton>
+          <SubmitButton>Guardar pie de página</SubmitButton>
         </div>
       </form>
 

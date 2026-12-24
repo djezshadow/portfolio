@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 
 const screenFields = {
   footerInstagramUrl: true, footerTiktokUrl: true, footerLinkedinUrl: true, footerYoutubeUrl: true,
+  footerCopyrightEs: true, footerCopyrightEn: true,
   maintenanceEnabled: true, notFoundTitle: true, notFoundTitleEn: true,
   maintenanceAllowAbout: true, maintenanceAllowContact: true,
   notFoundMessage: true, notFoundMessageEn: true, notFoundImageUrl: true, notFoundImageLayout: true,

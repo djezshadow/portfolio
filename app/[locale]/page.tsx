@@ -16,6 +16,7 @@ import { prisma } from "@/lib/prisma";
 import { getDictionary, type Locale } from "@/lib/i18n/dictionaries";
 import { loc, locOrNull } from "@/lib/i18n/content";
 import { getSiteSettings } from "@/lib/site-settings";
+import { festiveTitle } from "@/lib/festive-title";
 import { SiteLogo } from "@/components/site-logo";
 import { getProfile } from "@/lib/profile";
 import { CvDownloadLink } from "@/components/cv-download-link";
@@ -135,6 +136,8 @@ export default async function Home({ params, searchParams }: {
   const dict = getDictionary(locale);
   const admin = await isPublicAdmin();
   const [query, settings] = await Promise.all([searchParams, getSiteSettings().catch(() => null)]);
+  const greeting = festiveTitle(locale, settings);
+  const festiveHeading = greeting && <p className="mb-6 whitespace-pre-line break-words text-center font-display text-4xl font-bold leading-tight sm:text-6xl">{greeting}</p>;
   const track = portfolioTrack(query.recorrido);
   if (settings?.splitPortfolioEnabled && !track) {
     const [{ items: covers }, roots] = await Promise.all([getFeaturedCategories(locale, admin), getTrackCategories().catch(() => null)]);
@@ -153,6 +156,7 @@ export default async function Home({ params, searchParams }: {
         <PortfolioAccessibility en={locale === "en"} />
         <ThemeToggle />
       </div>
+      {festiveHeading}
       <div className={`flex flex-col gap-4 ${privatePosition === "left" || privatePosition === "right" ? "sm:flex-row" : ""}`}>
       {(privatePosition === "left" || privatePosition === "top") && privateLink}
       <div className={`grid flex-1 gap-4 ${design.layout === "stack" ? "" : "sm:grid-cols-2"}`}>
@@ -579,6 +583,7 @@ export default async function Home({ params, searchParams }: {
   return (
     <div className="portfolio-page mx-auto max-w-6xl px-6">
       <div className={fullscreenOpening ? "home-selected-opening" : undefined}>
+      {festiveHeading}
       {embeddedLogo && (embeddedLogo.noirUrl || embeddedLogo.neonUrl) && (
         <Reveal>
           {/* Logo "deslizable" (modo no-fijo): esquina superior izquierda

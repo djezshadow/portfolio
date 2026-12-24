@@ -30,6 +30,11 @@ export function footerSocials(settings: FooterSocialSettings | null) {
   });
 }
 
-export function footerCopyright(locale: "es" | "en") {
-  return `© ${new Date().getFullYear()} DJEZSHADOW®. ${locale === "en" ? "All rights reserved." : "Todos los derechos reservados."}`;
+export type FooterCopyrightSettings = { footerCopyrightEs?: string | null; footerCopyrightEn?: string | null };
+
+export function footerCopyright(locale: "es" | "en", settings?: FooterCopyrightSettings | null) {
+  const year = String(new Date().getFullYear());
+  const custom = locale === "en" ? settings?.footerCopyrightEn : settings?.footerCopyrightEs;
+  return custom?.trim().replaceAll("{año}", year)
+    || `© ${year} DJEZSHADOW®. ${locale === "en" ? "All rights reserved." : "Todos los derechos reservados."}`;
 }

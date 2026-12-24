@@ -1,8 +1,8 @@
 import { getMaintenanceCopy, getNotFoundCopy, notFoundImageFormats, readNotFoundImageLayout, type NotFoundCopySettings } from "@/lib/not-found-design";
-import { footerCopyright, footerSocials, type FooterSocialSettings } from "@/lib/footer-socials";
+import { footerCopyright, footerSocials, type FooterCopyrightSettings, type FooterSocialSettings } from "@/lib/footer-socials";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 
-type Settings = NotFoundCopySettings & FooterSocialSettings & {
+type Settings = NotFoundCopySettings & FooterSocialSettings & FooterCopyrightSettings & {
   maintenanceAllowAbout?: boolean; maintenanceAllowContact?: boolean;
   notFoundImageUrl?: string | null; notFoundImageLayout?: unknown;
   maintenanceTitle?: string | null; maintenanceTitleEn?: string | null;
@@ -107,7 +107,7 @@ export function siteErrorResponse(settings: Settings | null, locale: "es" | "en"
       </nav>
       ${socials.length ? `<nav class="footer-socials" aria-label="${en ? "Social media" : "Redes sociales"}">${socials.map(({ label, url, icon }) =>
         `<a href="${escape(url)}" target="_blank" rel="noopener noreferrer" aria-label="${label}">${icon}</a>`).join("")}</nav>` : ""}
-      <p>${escape(footerCopyright(locale))}</p>
+      <p>${escape(footerCopyright(locale, settings))}</p>
     </div></footer></body></html>`;
   return new Response(head ? null : body, { status, headers });
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { PhotoFileInput } from "@/components/admin/photo-file-input";
 import { CoverVariantsEditor } from "./cover-variants-editor";
 
 import { useState } from "react";
@@ -110,7 +111,7 @@ export function MediaGroupsPanel({
                   }}
                   className="flex flex-wrap items-center gap-2"
                 >
-                  <input type="file" name="image" accept="image/*" className="font-mono text-[11px]" />
+                  <PhotoFileInput name="image" accept="image/*" className="font-mono text-[11px]" />
                   <button
                     type="submit"
                     data-cursor="magnetic"

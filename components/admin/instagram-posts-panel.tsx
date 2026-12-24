@@ -1,5 +1,6 @@
 "use client";
 
+import { PhotoFileInput } from "@/components/admin/photo-file-input";
 import { useState, useTransition } from "react";
 import { compressImageForUpload } from "@/lib/compress-image";
 import { CoverVariantsEditor } from "./cover-variants-editor";
@@ -258,7 +259,7 @@ export function InstagramPostsPanel({
                     {(
                       <label className="flex items-center gap-2 font-mono text-[11px] text-[var(--ink-muted)]">
                         {isHighlight ? "Reemplazar portada" : "Portada opcional para Trabajos seleccionados y para el feed si Instagram no carga"}
-                        <input type="file" name="image" accept="image/*" className="text-xs" />
+                        <PhotoFileInput name="image" accept="image/*" className="text-xs" />
                       </label>
                     )}
                     <button
@@ -306,7 +307,7 @@ export function InstagramPostsPanel({
           {(
             <label className="flex items-center gap-2 font-mono text-[11px] text-[var(--ink-muted)]">
               {isHighlight ? "Portada (círculo)" : "Portada opcional para Trabajos seleccionados y para el feed si Instagram no carga"}
-              <input type="file" name="image" accept="image/*" required={isHighlight} className="text-xs" />
+              <PhotoFileInput name="image" accept="image/*" required={isHighlight} className="text-xs" />
             </label>
           )}
           <input

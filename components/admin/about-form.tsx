@@ -1,5 +1,6 @@
 "use client";
 
+import { PhotoFileInput } from "@/components/admin/photo-file-input";
 import { useState } from "react";
 import { markdownToHtml } from "@/lib/markdown";
 import { compressImageForUpload } from "@/lib/compress-image";
@@ -74,7 +75,7 @@ export function AboutForm({ action, initial }: Props) {
             </label>
           </div>
         )}
-        <input type="file" name="image" accept="image/*" className="font-mono text-sm" />
+        <PhotoFileInput name="image" accept="image/*" className="font-mono text-sm" />
         <CoverVariantsEditor owner="about" />
       </div>
 

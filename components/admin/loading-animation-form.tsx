@@ -1,5 +1,6 @@
 "use client";
 
+import { PhotoFileInput } from "@/components/admin/photo-file-input";
 import { useState } from "react";
 import { SubmitButton } from "./submit-button";
 
@@ -56,7 +57,7 @@ export function LoadingAnimationForm({
             </label>
           </div>
         )}
-        <input type="file" name="file" accept="image/gif,image/webp" className="font-mono text-sm" />
+        <PhotoFileInput name="file" accept="image/gif,image/webp" className="font-mono text-sm" />
       </div>
 
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">

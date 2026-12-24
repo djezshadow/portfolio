@@ -1,5 +1,6 @@
 "use client";
 
+import { PhotoFileInput } from "@/components/admin/photo-file-input";
 import { useState } from "react";
 import { compressImageForUpload } from "@/lib/compress-image";
 
@@ -150,7 +151,7 @@ export function AutoUpdatesPanel({
                     <label className="mb-1 block font-mono text-[10px] text-[var(--ink-muted)]">
                       Foto personalizada {c.imageUrl ? "(pisa la detectada sola)" : "(este ítem no trae foto propia)"}
                     </label>
-                    <input type="file" name="image" accept="image/*" className="font-mono text-xs" />
+                    <PhotoFileInput name="image" accept="image/*" className="font-mono text-xs" />
                     {c.imageUrlOverride && (
                       <label className="mt-1 flex items-center gap-2 font-mono text-[10px] text-[var(--ink-muted)]">
                         <input type="checkbox" name="removeImage" /> Quitar la foto personalizada

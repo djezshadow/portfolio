@@ -1,5 +1,6 @@
 "use client";
 
+import { PhotoFileInput } from "@/components/admin/photo-file-input";
 import { useEffect, useRef, useState } from "react";
 import { compressImageForUpload } from "@/lib/compress-image";
 import { notFoundImageFormats, readNotFoundImageLayout, defaultNotFoundImageLayout, maintenanceMinImageZoom } from "@/lib/not-found-design";
@@ -61,7 +62,10 @@ export function NotFoundForm({ action, initial, code = "404" }: {
         setImageUrl(result.imageUrl ?? null);
         setFile(null);
         setRemove(false);
-        if (fileInput.current) fileInput.current.value = "";
+        if (fileInput.current) {
+          fileInput.current.value = "";
+          fileInput.current.dispatchEvent(new Event("change", { bubbles: true }));
+        }
         setSaved(true);
       } catch {
         setError("No se pudo preparar o guardar la imagen.");
@@ -80,7 +84,7 @@ export function NotFoundForm({ action, initial, code = "404" }: {
       </div>
       <p className="text-xs text-[var(--ink-muted)]">Los campos vacíos usan el texto por defecto del idioma elegido.</p>
       <label className="block">Imagen o GIF animado (opcional)
-        <input ref={fileInput} type="file" name="image" accept="image/*" className="mt-2 block w-full text-xs"
+        <PhotoFileInput ref={fileInput} name="image" accept="image/*" className="mt-2 block w-full text-xs"
           onChange={(event) => {
             setFile(event.target.files?.[0] ?? null);
             if (event.target.files?.length) setRemove(false);

@@ -1,5 +1,6 @@
 "use client";
 
+import { PhotoFileInput } from "@/components/admin/photo-file-input";
 import { useEffect, useId, useState } from "react";
 
 export function CollaboratorLogoField({ currentLogo, canReframe = false }: {
@@ -19,7 +20,7 @@ export function CollaboratorLogoField({ currentLogo, canReframe = false }: {
     <label htmlFor={id} className="block font-mono text-[11px] text-[var(--ink-muted)]">
       {currentLogo ? "Reemplazar logo (opcional)" : "Logo (opcional)"}
     </label>
-    <input id={id} name="logo" type="file" accept="image/*" className="w-full font-mono text-sm"
+    <PhotoFileInput id={id} name="logo" accept="image/*" className="w-full font-mono text-sm"
       onChange={(event) => {
         const file = event.currentTarget.files?.[0];
         setUpload(file ? URL.createObjectURL(file) : undefined);

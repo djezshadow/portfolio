@@ -1,5 +1,6 @@
 "use client";
 
+import { PhotoFileInput } from "@/components/admin/photo-file-input";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { listCoverVariants, saveCoverVariant } from "@/app/admin/cover-variant-actions";
@@ -61,7 +62,10 @@ export function CoverVariantsEditor({ owner, sizes, sources = [] }: {
       const url = await saveCoverVariant(owner, data);
       const previousUrl = saved.find((item) => item.variant === variant)?.url;
       setSaved((current) => [...current.filter((item) => item.variant !== variant), ...(url ? [{ variant, url }] : [])]);
-      if (input) input.value = "";
+      if (input) {
+        input.value = "";
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+      }
       setCrop((current) => current && (current.variant === variant || current.source === previousUrl) ? null : current);
       setMessage(url ? "Portada guardada." : `Portada de ${coverVariants[variant].label.toLowerCase()} quitada. El sitio usará otra portada disponible.`);
       router.refresh();
@@ -94,7 +98,7 @@ export function CoverVariantsEditor({ owner, sizes, sources = [] }: {
         return (
         <div key={variant} className="space-y-1" data-cover-slot>
           <label className="block">{format.label} · {size.width} × {size.height} px ({size.ratio})
-            <input type="file" accept="image/jpeg,image/png,image/webp" aria-label={`Portada para ${format.label}`}
+            <PhotoFileInput accept="image/jpeg,image/png,image/webp" aria-label={`Portada para ${format.label}`}
               className="mt-1 block w-full min-w-0 text-xs" />
           </label>
           <p className="text-xs text-[var(--ink-muted)]">{installed ? "Portada personalizada guardada" : "Usa la portada de respaldo"}</p>

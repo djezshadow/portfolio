@@ -1,5 +1,6 @@
 "use client";
 
+import { PhotoFileInput } from "@/components/admin/photo-file-input";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -60,7 +61,7 @@ export function ProjectQuickEdit({ id, fields, photos, initiallyOpen = false, co
             </label>)}
           </div>}
           <label className="block text-sm">O subí una portada nueva
-            <input name="image" type="file" accept="image/jpeg,image/png,image/webp" className="mt-1 block w-full text-sm" />
+            <PhotoFileInput name="image" accept="image/jpeg,image/png,image/webp" className="mt-1 block w-full text-sm" />
           </label>
           <p className="text-xs text-[var(--ink-muted)]">Recomendado 1920 × 1440 px para esta portada 4:3.</p>
           <CoverVariantsEditor owner={`project:${id}`} />

@@ -1,5 +1,6 @@
 "use client";
 
+import { PhotoFileInput } from "@/components/admin/photo-file-input";
 import { useMemo, useRef, useState } from "react";
 import { SubmitButton } from "./submit-button";
 import { WatermarkOpacityControl, WatermarkScaleControl } from "./watermark-opacity-control";
@@ -101,10 +102,9 @@ export function WatermarkSettingsForm({
         <label className="mb-1 block font-mono text-[11px] text-[var(--ink-muted)]">
           {currentLogoUrl ? "Reemplazar logo" : "Subir logo (PNG o WebP, con fondo transparente)"}
         </label>
-        <input
+        <PhotoFileInput
           ref={fileInputRef}
           name="logo"
-          type="file"
           accept="image/png,image/webp"
           onChange={onFileChange}
           className="w-full font-mono text-sm"

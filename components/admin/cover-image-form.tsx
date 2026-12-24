@@ -1,5 +1,6 @@
 "use client";
 
+import { PhotoFileInput } from "@/components/admin/photo-file-input";
 import { useState } from "react";
 import { compressImageForUpload } from "@/lib/compress-image";
 
@@ -67,7 +68,7 @@ export function CoverImageForm({
             {existingPhotos.map((photo) => <option key={photo.id} value={photo.id}>{photo.label}</option>)}
           </select>
         </label>}
-        <input type="file" name="image" accept="image/*" className="font-mono text-sm" />
+        <PhotoFileInput name="image" accept="image/*" className="font-mono text-sm" />
         <button
           type="submit"
           disabled={pending}

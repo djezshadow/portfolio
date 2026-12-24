@@ -1,3 +1,4 @@
+import { PhotoFileInput } from "@/components/admin/photo-file-input";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { isAdmin } from "@/lib/private-albums";
@@ -64,7 +65,7 @@ export default async function AdminPrivateAlbums() {
       </section>
       <AlbumForm action={uploadAlbumPhoto.bind(null, album.id)} label="Subir fotos como WebP" photo>
         {album.groups.length > 0 && <AlbumGroupSelect groups={album.groups} />}
-        <input name="photo" type="file" accept="image/*" aria-label="Fotos" required multiple />
+        <PhotoFileInput name="photo" accept="image/*" aria-label="Fotos" required multiple />
         <input className={input} name="alt" aria-label="Descripción para las fotos" placeholder="Descripción opcional" maxLength={160} />
       </AlbumForm>
       <AlbumWebpReducer albumId={album.id} />

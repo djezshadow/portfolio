@@ -219,9 +219,10 @@ export function MediaDropzone({ applyVideo, groups = [] }: {
         )}
         data-cursor="magnetic"
       >
-        <p className="font-mono text-sm text-[var(--ink-muted)]">
-          Arrastrá fotos acá, o hacé click para elegir archivos
-        </p>
+        <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--accent)] px-4 text-sm font-semibold text-[var(--bg)] hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]">
+          <span aria-hidden="true">↑</span> Elegir fotos
+        </button>
+        <p className="mt-2 font-mono text-sm text-[var(--ink-muted)]">También podés arrastrarlas acá</p>
         <p className="mt-1 font-mono text-[10px] text-[var(--ink-muted)]">
           Se suben solas apenas las soltás — no hace falta nada más antes de guardar
         </p>
@@ -231,6 +232,7 @@ export function MediaDropzone({ applyVideo, groups = [] }: {
           multiple
           accept="image/*"
           className="hidden"
+          onClick={(event) => event.stopPropagation()}
           onChange={(e) => e.target.files && uploadFiles(e.target.files)}
         />
       </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { PhotoFileInput } from "@/components/admin/photo-file-input";
 import type { PortfolioTrack } from "@/lib/portfolio-track";
 import { useState } from "react";
 import { saveSelectedEntries } from "@/app/admin/configuracion/selected-work-actions";
@@ -220,7 +221,7 @@ export function SelectedWorkForm({ entries, layout, cueSize, fullscreen, scale, 
           </label>}
           <label className="block text-sm">
             Portada personalizada
-            <input type="file" name={`cover-${index}`} accept="image/jpeg,image/png,image/webp" className="mt-1 block w-full text-sm" />
+            <PhotoFileInput name={`cover-${index}`} accept="image/jpeg,image/png,image/webp" className="mt-1 block w-full text-sm" />
           </label>
           <p className="text-xs text-[var(--ink-muted)]">
             Usá 1920 × 1080 px (16:9 horizontal). Mantené lo importante cerca del centro, porque el encuadre se recorta según el tamaño de pantalla.

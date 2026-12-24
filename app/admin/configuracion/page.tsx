@@ -1,3 +1,4 @@
+import { PhotoFileInput } from "@/components/admin/photo-file-input";
 import Link from "next/link";
 import Image from "next/image";
 import { getSiteSettings } from "@/lib/site-settings";
@@ -119,7 +120,7 @@ export default async function ConfiguracionPage({ searchParams }: { searchParams
               <Image src={settings.logoNoirUrl} alt="Logo Noir" width={140} height={48} className="h-8 w-auto object-contain" />
             </div>
           )}
-          <input name="logoNoir" type="file" accept="image/png" className="w-full font-mono text-xs" />
+          <PhotoFileInput name="logoNoir" accept="image/png" className="w-full font-mono text-xs" />
           {settings.logoNoirUrl && (
             <label className="flex items-center gap-2 font-mono text-xs">
               <input type="checkbox" name="removeNoirLogo" /> Quitar y volver al texto
@@ -134,7 +135,7 @@ export default async function ConfiguracionPage({ searchParams }: { searchParams
               <Image src={settings.logoNeonUrl} alt="Logo Neón" width={140} height={48} className="h-8 w-auto object-contain" />
             </div>
           )}
-          <input name="logoNeon" type="file" accept="image/png" className="w-full font-mono text-xs" />
+          <PhotoFileInput name="logoNeon" accept="image/png" className="w-full font-mono text-xs" />
           {settings.logoNeonUrl && (
             <label className="flex items-center gap-2 font-mono text-xs">
               <input type="checkbox" name="removeNeonLogo" /> Quitar y volver al texto

@@ -1,5 +1,6 @@
 "use client";
 
+import { PhotoFileInput } from "@/components/admin/photo-file-input";
 import { useState, useTransition } from "react";
 import { compressImageForUpload } from "@/lib/compress-image";
 
@@ -197,7 +198,7 @@ export function UpdatesPanel({
                     <label className="mb-1 block font-mono text-[10px] text-[var(--ink-muted)]">
                       Foto {entry.imageUrl ? "(reemplaza la actual)" : "(opcional)"}
                     </label>
-                    <input type="file" name="image" accept="image/*" className="font-mono text-xs" />
+                    <PhotoFileInput name="image" accept="image/*" className="font-mono text-xs" />
                     {entry.imageUrl && (
                       <label className="mt-1 flex items-center gap-2 font-mono text-[10px] text-[var(--ink-muted)]">
                         <input type="checkbox" name="removeImage" /> Quitar la foto
@@ -276,7 +277,7 @@ export function UpdatesPanel({
         </div>
         <div>
           <label className="mb-1 block font-mono text-[10px] text-[var(--ink-muted)]">Foto (opcional)</label>
-          <input type="file" name="image" accept="image/*" className="font-mono text-xs" />
+          <PhotoFileInput name="image" accept="image/*" className="font-mono text-xs" />
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <label className="font-mono text-[11px] text-[var(--ink-muted)]">

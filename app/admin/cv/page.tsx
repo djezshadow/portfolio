@@ -1,3 +1,4 @@
+import { PhotoFileInput } from "@/components/admin/photo-file-input";
 import { getProfile } from "@/lib/profile";
 import { updateProfile, createSkill, deleteSkill, createExperience, updateExperience, deleteExperience } from "./actions";
 import { SubmitButton } from "@/components/admin/submit-button";
@@ -37,7 +38,7 @@ export default async function AdminCvPage() {
               </label>
             </div>
           )}
-          <input type="file" name="photo" accept="image/*" className="font-mono text-sm" />
+          <PhotoFileInput name="photo" accept="image/*" className="font-mono text-sm" />
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

@@ -14,6 +14,10 @@ import { isMaintenanceForced } from "@/lib/site-status";
 import { headers } from "next/headers";
 import { FloatingPageActions } from "@/components/floating-page-actions";
 import { whatsappHref } from "@/lib/whatsapp";
+import { festivePresets, festiveSiteTheme, fullFestiveTheme } from "@/lib/festive-title";
+import { CustomCursor } from "@/components/custom-cursor";
+import { getFestivePreview } from "@/lib/festive-preview";
+import { closeFestivePreview } from "@/app/admin/configuracion/actions";
 
 const compatibilityScript = `(function () {
   var path = location.pathname.match(/^\\/(es|en)(?:\\/(catalogo|categoria|proyecto|sobre-mi|contacto)(?:\\/([^/]+))?)?\\/?$/);
@@ -45,22 +49,29 @@ export default async function LocaleLayout({
 }) {
   const { locale: rawLocale } = await params;
   const locale: Locale = rawLocale === "en" ? "en" : "es";
-  const [admin, requestHeaders, easterEggSettings] = await Promise.all([
+  const [admin, requestHeaders, easterEggSettings, preview] = await Promise.all([
     isPublicAdmin(),
     headers(),
     prisma.siteSettings.findUnique({
       where: { id: "default" },
-      select: { konamiSoundUrl: true, photoKonamiSoundUrl: true, photoKonamiEnabled: true, randomCapsuleEnabled: true, maintenanceEnabled: true, whatsappNumber: true },
+      select: { konamiSoundUrl: true, photoKonamiSoundUrl: true, photoKonamiEnabled: true, randomCapsuleEnabled: true, maintenanceEnabled: true, whatsappNumber: true, festiveAutomatic: true },
     }).catch(() => null),
+    getFestivePreview(),
   ]);
+  const holiday = preview ? fullFestiveTheme(preview.festivePreset) : festiveSiteTheme(easterEggSettings?.festiveAutomatic);
   return (
     <PortfolioAccessibilityProvider>
     <script dangerouslySetInnerHTML={{ __html: compatibilityScript }} />
-    <div className="djez-public-layout djez-content-offset flex min-h-[calc(100svh-3.5rem)] w-full min-w-0 flex-col">
+    <div data-festive-theme={holiday} className="djez-public-layout djez-content-offset flex min-h-[calc(100svh-3.5rem)] w-full min-w-0 flex-col">
+      {holiday && <CustomCursor decoration={festivePresets[holiday].decoration} />}
       <MobileViewportWidth />
       <SetHtmlLang locale={locale} />
       <FloatingNav locale={locale} admin={admin} />
       <div className="djez-public-content w-full min-w-0 flex-1">
+        {preview && <form action={closeFestivePreview} className="relative z-10 mx-auto mt-3 flex w-fit flex-wrap items-center justify-center gap-3 rounded-full border border-[var(--glass-border)] bg-[var(--bg)] px-4 py-2 text-sm">
+          <span>Vista previa festiva</span>
+          <button type="submit" className="min-h-8 font-semibold underline">Salir de la vista previa</button>
+        </form>}
         <SectionBackLink section="public" />
         {children}
       </div>

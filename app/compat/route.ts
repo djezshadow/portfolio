@@ -3,7 +3,7 @@ import { getTrackCategories } from "@/lib/portfolio-categories";
 import { portfolioTrack, portfolioMediaType, type PortfolioTrack } from "@/lib/portfolio-track";
 import { publicProjectWhere, visibleProjectMediaWhere } from "@/lib/public-projects";
 import { formatWorkDate, isWorkDate, projectMediaWorkDate } from "@/lib/work-date";
-import { festivePresets, festiveTitle, readFestivePreset } from "@/lib/festive-title";
+import { activeFestiveBanner, festiveStyle } from "@/lib/festive-title";
 import { footerCopyright } from "@/lib/footer-socials";
 
 export const dynamic = "force-dynamic";
@@ -88,10 +88,11 @@ export async function GET(request: Request) {
   let body = "";
   const copy = await prisma.siteSettings.findUnique({
     where: { id: "default" },
-    select: { festiveEnabled: true, festivePreset: true, festiveTitle: true, festiveTitleEn: true, footerCopyrightEs: true, footerCopyrightEn: true },
+    select: { festiveEnabled: true, festivePreset: true, festiveTitle: true, festiveTitleEn: true, festiveAutomatic: true,
+      festiveDesign: true, festiveSchedule: true, footerCopyrightEs: true, footerCopyrightEn: true },
   }).catch(() => null);
-  const greeting = !projectId && !categorySlug && !section ? festiveTitle(locale, copy) : null;
-  const festiveStyle = festivePresets[readFestivePreset(copy?.festivePreset)];
+  const greeting = !projectId && !categorySlug && !section ? activeFestiveBanner(locale, copy) : null;
+  const style = festiveStyle(greeting?.preset, greeting?.design);
 
   try {
     if (section === "sobre-mi" || section === "contacto") {
@@ -209,7 +210,7 @@ export async function GET(request: Request) {
     <body><div class="header"><div class="wrap"><a class="brand" href="${href()}">DJEZSHADOW®</a>
       <div class="nav">${link(href(), en ? "Home" : "Inicio")}${link(href({ recorrido: "fotos" }), titles.fotos)}${link(href({ recorrido: "videos" }), titles.videos)}
       ${link(href(sameView, en ? "es" : "en"), en ? "ES" : "EN")}</div></div></div>
-    <main class="wrap">${greeting ? `<p style="padding:20px;border-radius:14px;background:${festiveStyle.colors[0]};color:${festiveStyle.accent};font-size:2em;font-weight:bold;text-align:center;white-space:pre-line;overflow-wrap:break-word"><span aria-hidden="true">${festiveStyle.decoration}</span><br>${escape(greeting)}</p>` : ""}<h1>${escape(title)}</h1>${body}</main>
+    <main class="wrap">${greeting ? `<p style="padding:20px;border-radius:14px;background:${style.colors[0]};color:${style.accent};font-size:2em;font-weight:bold;text-align:center;white-space:pre-line;overflow-wrap:break-word"><span aria-hidden="true">${escape(style.decoration)}</span><br>${escape(greeting.title)}</p>` : ""}<h1>${escape(title)}</h1>${body}</main>
     <div class="footer"><div class="wrap">${link(href({ seccion: "sobre-mi" }), en ? "About me" : "Sobre mí", "button")}
       ${link(href({ seccion: "contacto" }), en ? "Contact" : "Contacto", "button")}
       ${link(modern, en ? "Full site" : "Versión completa", "button")}<p>${escape(footerCopyright(locale, copy))}</p></div></div></body></html>`, {

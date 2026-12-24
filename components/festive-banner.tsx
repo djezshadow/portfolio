@@ -1,7 +1,7 @@
-import { festivePresets, readFestivePreset } from "@/lib/festive-title";
+import { festiveStyle, type FestiveDesign } from "@/lib/festive-title";
 
-export function FestiveBanner({ title, preset }: { title: string; preset?: string | null }) {
-  const style = festivePresets[readFestivePreset(preset)];
+export function FestiveBanner({ title, preset, design }: { title: string; preset?: string | null; design?: FestiveDesign }) {
+  const style = festiveStyle(preset, design);
   return <div className="relative isolate mb-6 overflow-hidden rounded-2xl border border-white/20 px-5 py-9 text-center shadow-lg sm:py-11"
     style={{
       color: style.accent,

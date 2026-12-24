@@ -12,7 +12,7 @@ import { motion, useMotionValue } from "framer-motion";
  * backdrop-filter — bug conocido de compositing en Chrome).
  * Se desactiva solo en touch y respeta prefers-reduced-motion.
  */
-export function CustomCursor() {
+export function CustomCursor({ decoration }: { decoration?: string }) {
   const [enabled, setEnabled] = useState(false);
   const [hovering, setHovering] = useState(false);
 
@@ -31,23 +31,26 @@ export function CustomCursor() {
       const target = e.target as HTMLElement;
       const magnetic = target.closest('[data-cursor="magnetic"]') as HTMLElement | null;
 
-      if (magnetic) {
+      if (magnetic && !decoration) {
         const rect = magnetic.getBoundingClientRect();
         x.set(rect.left + rect.width / 2 - BASE / 2);
         y.set(rect.top + rect.height / 2 - BASE / 2);
         setHovering(true);
       } else {
-        x.set(e.clientX - BASE / 2);
-        y.set(e.clientY - BASE / 2);
+        x.set(e.clientX + (decoration ? 12 : -BASE / 2));
+        y.set(e.clientY + (decoration ? 10 : -BASE / 2));
         setHovering(false);
       }
     };
 
     window.addEventListener("mousemove", move);
     return () => window.removeEventListener("mousemove", move);
-  }, [x, y]);
+  }, [decoration, x, y]);
 
   if (!enabled) return null;
+  if (decoration) return <motion.span aria-hidden="true"
+    className="pointer-events-none fixed left-0 top-0 z-[999] text-lg leading-none text-[var(--accent)] drop-shadow-sm"
+    style={{ x, y }}>{decoration}</motion.span>;
 
   return (
     <motion.div

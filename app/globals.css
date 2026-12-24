@@ -347,6 +347,54 @@ body:has([data-route-fallback]) .djez-route-pending {
   display: none;
 }
 
+.djez-public-layout[data-festive-theme="navidad"] {
+  --festive-glow: #18754d;
+  --festive-detail: #c43758;
+  --festive-symbol: "❄";
+}
+
+.djez-public-layout[data-festive-theme="anioNuevo"] {
+  --festive-glow: #a66715;
+  --festive-detail: #d7a940;
+  --festive-symbol: "✺";
+}
+
+.djez-public-layout[data-festive-theme="halloween"] {
+  --festive-glow: #783fb0;
+  --festive-detail: #e76f17;
+  --festive-symbol: "🎃";
+}
+
+.djez-public-layout[data-festive-theme] {
+  background:
+    radial-gradient(ellipse at left top, color-mix(in srgb, var(--festive-glow) 16%, transparent), transparent 55%),
+    radial-gradient(ellipse at right bottom, color-mix(in srgb, var(--festive-detail) 14%, transparent), transparent 55%);
+}
+
+.djez-public-layout[data-festive-theme] :is(.nav-surface, [data-portfolio-footer]) {
+  border-color: color-mix(in srgb, var(--festive-detail) 55%, var(--glass-border));
+}
+
+.djez-public-layout[data-festive-theme] [data-portfolio-footer] {
+  position: relative;
+}
+
+.djez-public-layout[data-festive-theme] [data-portfolio-footer]::before {
+  content: var(--festive-symbol) / "";
+  position: absolute;
+  inset: 0 auto auto 50%;
+  translate: -50% -50%;
+  padding: 0.1rem 0.5rem;
+  border-radius: 100%;
+  background: var(--bg);
+  color: var(--festive-detail);
+  pointer-events: none;
+}
+
+.djez-public-layout[data-festive-theme] :is(a, button):focus-visible {
+  outline-color: var(--festive-glow);
+}
+
 /* Los destinos de anclas pueden recibir foco al recargar con un fragmento. */
 .djez-public-layout :where(div, section, article, main, header, footer, h1, h2, h3):not([role]):is(:target, [tabindex="-1"]:focus) {
   outline: none;

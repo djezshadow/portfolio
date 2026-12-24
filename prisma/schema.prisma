@@ -531,6 +531,9 @@ model SiteSettings {
   footerCopyrightEn  String?
   festiveEnabled     Boolean @default(false)
   festivePreset      String?
+  festiveAutomatic   Boolean @default(true)
+  festiveDesign      Json?
+  festiveSchedule    Json?
   festiveTitle       String?
   festiveTitleEn     String?
 

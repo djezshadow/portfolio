@@ -1,12 +1,14 @@
 "use server";
 
-import { readFestivePreset } from "@/lib/festive-title";
+import { readFestiveDesign, readFestivePreset, readFestiveSchedule } from "@/lib/festive-title";
 
 import { normalizeWhatsAppNumber } from "@/lib/whatsapp";
 
 import { portfolioTrack, type PortfolioTrack } from "@/lib/portfolio-track";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { festivePreviewCookie } from "@/lib/festive-preview";
 import { put, del } from "@vercel/blob";
 import sharp from "sharp";
 import { parseVideoUrl } from "@/lib/video-url";
@@ -375,15 +377,56 @@ export async function updateKonamiSound(formData: FormData) {
   revalidatePath("/", "layout");
 }
 
+function festiveDraft(formData: FormData) {
+  return {
+    festivePreset: readFestivePreset(formData.get("festivePreset")),
+    festiveTitle: String(formData.get("festiveTitle") ?? "").trim().slice(0, 160) || null,
+    festiveTitleEn: String(formData.get("festiveTitleEn") ?? "").trim().slice(0, 160) || null,
+    festiveDesign: readFestiveDesign(Object.fromEntries(
+      ["start", "end", "ink", "decoration"].map(key => [key, formData.get(`festive-${key}`)]),
+    )),
+  };
+}
+
+export async function previewFestiveSettings(formData: FormData) {
+  await assertAdmin();
+  await openFestivePreview(festiveDraft(formData));
+}
+
+export async function previewScheduledFestiveSettings(index: number, formData: FormData) {
+  await assertAdmin();
+  const entries: unknown = JSON.parse(String(formData.get("festiveSchedule") ?? "[]"));
+  const [entry] = readFestiveSchedule(Array.isArray(entries) ? [entries[index]] : []);
+  if (!entry) throw new Error("Completá la fecha y el saludo para previsualizar.");
+  await openFestivePreview({
+    festivePreset: "personalizado", festiveTitle: entry.title, festiveTitleEn: entry.titleEn,
+    festiveDesign: entry.design,
+  });
+}
+
+async function openFestivePreview(draft: ReturnType<typeof festiveDraft>) {
+  (await cookies()).set(festivePreviewCookie, Buffer.from(JSON.stringify(draft)).toString("base64url"), {
+    httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production",
+    path: "/", maxAge: 3600,
+  });
+  redirect("/es");
+}
+
+export async function closeFestivePreview() {
+  await assertAdmin();
+  (await cookies()).delete(festivePreviewCookie);
+  redirect("/admin/configuracion#modo-festivo");
+}
+
 export async function updateFestiveSettings(formData: FormData) {
   await assertAdmin();
+  const { festivePreset, ...custom } = festiveDraft(formData);
   const values = {
     festiveEnabled: formData.get("festiveEnabled") === "on",
-    festivePreset: readFestivePreset(formData.get("festivePreset")),
-    ...(formData.has("festiveTitle") && {
-      festiveTitle: String(formData.get("festiveTitle") ?? "").trim().slice(0, 160) || null,
-      festiveTitleEn: String(formData.get("festiveTitleEn") ?? "").trim().slice(0, 160) || null,
-    }),
+    festiveAutomatic: formData.get("festiveAutomatic") === "on",
+    festivePreset,
+    festiveSchedule: readFestiveSchedule(JSON.parse(String(formData.get("festiveSchedule") ?? "[]"))),
+    ...(formData.has("festiveTitle") && custom),
   };
   await prisma.siteSettings.upsert({
     where: { id: "default" }, update: values, create: { id: "default", ...values },

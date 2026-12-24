@@ -23,7 +23,7 @@ export const maxDuration = 300;
 import { portfolioHomeSettings } from "@/lib/portfolio-home-settings";
 import type { Prisma } from "@prisma/client";
 import { portfolioTrack } from "@/lib/portfolio-track";
-import { updateFestiveSettings } from "./actions";
+import { previewFestiveSettings, previewScheduledFestiveSettings, updateFestiveSettings } from "./actions";
 import { FestiveSettingsForm } from "@/components/admin/festive-settings-form";
 
 export default async function ConfiguracionPage({ searchParams }: { searchParams: Promise<{ recorrido?: string }> }) {
@@ -68,6 +68,9 @@ export default async function ConfiguracionPage({ searchParams }: { searchParams
     footerCopyrightEs: null as string | null,
     footerCopyrightEn: null as string | null,
     festiveEnabled: false,
+    festiveAutomatic: true,
+    festiveDesign: null as unknown,
+    festiveSchedule: null as unknown,
     festivePreset: null as string | null,
     festiveTitle: null as string | null,
     festiveTitleEn: null as string | null,
@@ -267,7 +270,8 @@ export default async function ConfiguracionPage({ searchParams }: { searchParams
       </form>
 
       <h2 id="modo-festivo" className="mb-4 mt-12 scroll-mt-28 font-display text-xl">Modo festivo</h2>
-      <FestiveSettingsForm settings={settings} action={updateFestiveSettings} />
+      <FestiveSettingsForm settings={settings} action={updateFestiveSettings} previewAction={previewFestiveSettings}
+        previewScheduledAction={previewScheduledFestiveSettings} />
 
       <h2 id="redes" className="mb-1 mt-12 scroll-mt-28 font-display text-xl">Pie de página</h2>
       <p className="mb-4 text-sm text-[var(--ink-muted)]">

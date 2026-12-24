@@ -14,7 +14,7 @@ import { isMaintenanceForced } from "@/lib/site-status";
 import { headers } from "next/headers";
 import { FloatingPageActions } from "@/components/floating-page-actions";
 import { whatsappHref } from "@/lib/whatsapp";
-import { festivePresets, festiveSiteTheme, fullFestiveTheme } from "@/lib/festive-title";
+import { activeFestiveBanner, festivePresets, festiveSiteTheme, fullFestiveTheme } from "@/lib/festive-title";
 import { CustomCursor } from "@/components/custom-cursor";
 import { getFestivePreview } from "@/lib/festive-preview";
 import { closeFestivePreview } from "@/app/admin/configuracion/actions";
@@ -54,11 +54,14 @@ export default async function LocaleLayout({
     headers(),
     prisma.siteSettings.findUnique({
       where: { id: "default" },
-      select: { konamiSoundUrl: true, photoKonamiSoundUrl: true, photoKonamiEnabled: true, randomCapsuleEnabled: true, maintenanceEnabled: true, whatsappNumber: true, festiveAutomatic: true },
+      select: { konamiSoundUrl: true, photoKonamiSoundUrl: true, photoKonamiEnabled: true, randomCapsuleEnabled: true, maintenanceEnabled: true, whatsappNumber: true,
+        festiveAutomatic: true, festiveEnabled: true, festivePreset: true },
     }).catch(() => null),
     getFestivePreview(),
   ]);
-  const holiday = preview ? fullFestiveTheme(preview.festivePreset) : festiveSiteTheme(easterEggSettings?.festiveAutomatic);
+  const holiday = preview ? fullFestiveTheme(preview.festivePreset)
+    : festiveSiteTheme(easterEggSettings?.festiveAutomatic)
+      ?? fullFestiveTheme(activeFestiveBanner(locale, easterEggSettings)?.preset);
   return (
     <PortfolioAccessibilityProvider>
     <script dangerouslySetInnerHTML={{ __html: compatibilityScript }} />

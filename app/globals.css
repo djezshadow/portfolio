@@ -347,32 +347,62 @@ body:has([data-route-fallback]) .djez-route-pending {
   display: none;
 }
 
-.djez-public-layout[data-festive-theme="navidad"] {
+html:has([data-festive-theme="navidad"]) {
   --festive-glow: #18754d;
   --festive-detail: #c43758;
-  --festive-symbol: "❄";
+  --festive-symbol: "🎄";
+  --festive-light: #e7ad52;
 }
 
-.djez-public-layout[data-festive-theme="anioNuevo"] {
+html:has([data-festive-theme="anioNuevo"]) {
   --festive-glow: #a66715;
   --festive-detail: #d7a940;
   --festive-symbol: "✺";
+  --festive-light: #ffdf91;
 }
 
-.djez-public-layout[data-festive-theme="halloween"] {
+html:has([data-festive-theme="halloween"]) {
   --festive-glow: #783fb0;
   --festive-detail: #e76f17;
   --festive-symbol: "🎃";
+  --festive-light: #ffc26b;
 }
 
 .djez-public-layout[data-festive-theme] {
   background:
-    radial-gradient(ellipse at left top, color-mix(in srgb, var(--festive-glow) 16%, transparent), transparent 55%),
-    radial-gradient(ellipse at right bottom, color-mix(in srgb, var(--festive-detail) 14%, transparent), transparent 55%);
+    radial-gradient(ellipse at left top, color-mix(in srgb, var(--festive-glow) 30%, transparent), transparent 65%),
+    radial-gradient(ellipse at right bottom, color-mix(in srgb, var(--festive-detail) 26%, transparent), transparent 65%);
 }
 
-.djez-public-layout[data-festive-theme] :is(.nav-surface, [data-portfolio-footer]) {
-  border-color: color-mix(in srgb, var(--festive-detail) 55%, var(--glass-border));
+html:has([data-festive-theme]) :is(.djez-public-layout .nav-surface, [data-portfolio-mobile-sidebar], [data-portfolio-footer], [data-portfolio-timecode]) {
+  border-color: var(--festive-detail);
+  background: linear-gradient(120deg,
+    color-mix(in srgb, var(--festive-glow) 22%, var(--bg)),
+    color-mix(in srgb, var(--festive-detail) 18%, var(--bg)));
+}
+
+html:has([data-festive-theme]) [data-portfolio-mobile-sidebar]::after {
+  content: var(--festive-symbol) / "";
+  align-self: center;
+  margin-top: auto;
+  padding-top: 1rem;
+  font-size: 1.75rem;
+  pointer-events: none;
+}
+
+html:has([data-festive-theme]) [data-portfolio-timecode]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 5px;
+  background:
+    radial-gradient(circle at 6px 2px, var(--festive-light) 1.5px, transparent 2.5px) 0 0 / 30px 5px repeat-x,
+    radial-gradient(circle at 6px 2px, var(--festive-detail) 1.5px, transparent 2.5px) 15px 0 / 30px 5px repeat-x;
+  pointer-events: none;
+}
+
+html:has([data-festive-theme]) {
+  scrollbar-color: var(--festive-detail) var(--bg);
 }
 
 .djez-public-layout[data-festive-theme] [data-portfolio-footer] {

@@ -68,6 +68,7 @@ export function MobileNav({
                 // cerrarlo, como un sidebar nativo.
                 if (info.offset.x > 80 || info.velocity.x > 500) setOpen(false);
               }}
+              data-portfolio-mobile-sidebar
               className="nav-surface fixed inset-y-0 right-0 z-[200] flex w-[78%] max-w-xs flex-col gap-1 overflow-y-auto rounded-l-2xl p-6 pt-8 font-mono text-sm sm:hidden"
             >
               <button

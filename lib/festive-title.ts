@@ -9,7 +9,7 @@ type FestiveSettings = {
 };
 
 export const festivePresets = {
-  navidad: { label: "Navidad", es: "FELIZ NAVIDAD", en: "MERRY CHRISTMAS", decoration: "❄", colors: ["#143e31", "#7b2436"], accent: "#ffe3a4" },
+  navidad: { label: "Navidad", es: "FELIZ NAVIDAD", en: "MERRY CHRISTMAS", decoration: "🎄", colors: ["#143e31", "#7b2436"], accent: "#ffe3a4" },
   nochebuena: { label: "Nochebuena", es: "FELIZ NOCHEBUENA", en: "HAPPY CHRISTMAS EVE", decoration: "✦", colors: ["#151d40", "#42305d"], accent: "#ffe1a2" },
   anioNuevo: { label: "Año Nuevo", es: "FELIZ AÑO NUEVO", en: "HAPPY NEW YEAR", decoration: "✺", colors: ["#19141f", "#50371c"], accent: "#ffdf91" },
   anioViejo: { label: "Año Viejo", es: "FELIZ AÑO VIEJO", en: "HAPPY NEW YEAR’S EVE", decoration: "✷", colors: ["#222038", "#65402b"], accent: "#ffdfaa" },

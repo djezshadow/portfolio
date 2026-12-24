@@ -50,7 +50,7 @@ export function TimecodeBar() {
   const playheadX = useTransform(smoothProgress, [0, 1], ["0%", "100%"]);
 
   return (
-    <div className="glass glass-distort fixed inset-x-0 top-0 z-50 flex items-center gap-4 px-5 py-2">
+    <div data-portfolio-timecode className="glass glass-distort fixed inset-x-0 top-0 z-50 flex items-center gap-4 px-5 py-2">
       {photoMode ? <span className="shrink-0 font-mono text-[11px] text-accent"
         aria-label={pathname.startsWith("/en") ? "Shutter count" : "Contador de disparos"}>
         {pathname.startsWith("/en") ? "SHOTS" : "DISPAROS"} {String(Math.floor(Math.max(0, frame) / TOTAL_FRAMES * 36)).padStart(2, "0")}/36

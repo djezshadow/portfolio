@@ -49,7 +49,7 @@ export function CustomCursor({ decoration }: { decoration?: string }) {
 
   if (!enabled) return null;
   if (decoration) return <motion.span aria-hidden="true"
-    className="pointer-events-none fixed left-0 top-0 z-[999] text-lg leading-none text-[var(--accent)] drop-shadow-sm"
+    className="pointer-events-none fixed left-0 top-0 z-[999] grid size-8 place-items-center rounded-full border border-[var(--festive-detail)] bg-[var(--bg)] text-xl leading-none shadow-md"
     style={{ x, y }}>{decoration}</motion.span>;
 
   return (

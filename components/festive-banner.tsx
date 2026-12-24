@@ -13,7 +13,9 @@ export function FestiveBanner({ title, preset, design }: { title: string; preset
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 opacity-25"
       style={{ backgroundImage: "radial-gradient(currentColor 1px, transparent 1px), radial-gradient(currentColor 1px, transparent 1px)", backgroundSize: "37px 43px, 59px 57px", backgroundPosition: "0 0, 17px 23px" }} />
     <div aria-hidden="true" className="mb-2 flex items-center justify-center gap-4 text-2xl sm:text-3xl">
-      <span className="opacity-60">✦</span><span>{style.decoration}</span><span className="opacity-60">✦</span>
+      <span>{preset === "navidad" ? "⭐" : "✦"}</span>
+      <span>{style.decoration}</span>
+      <span>{preset === "navidad" ? "🥂" : "✦"}</span>
     </div>
     <p className="whitespace-pre-line break-words font-display text-3xl font-bold leading-tight sm:text-5xl">{title}</p>
   </div>;

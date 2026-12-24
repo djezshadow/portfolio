@@ -405,6 +405,42 @@ html:has([data-festive-theme]) {
   scrollbar-color: var(--festive-detail) var(--bg);
 }
 
+.djez-loading-festive,
+.djez-loading-festive-symbol {
+  display: none;
+}
+
+html:has([data-festive-theme]) .djez-loading-regular {
+  display: none;
+}
+
+html:has([data-festive-theme]) :is(.djez-loading-festive, .djez-loading-festive-symbol) {
+  display: block;
+}
+
+html:has([data-festive-theme]) :is(.djez-loading-surface, .djez-loading-card) {
+  background-image: linear-gradient(130deg,
+    color-mix(in srgb, var(--festive-glow) 38%, var(--bg)),
+    color-mix(in srgb, var(--festive-detail) 32%, var(--bg)));
+  border-color: var(--festive-detail);
+}
+
+html:has([data-festive-theme]) .djez-loading-card {
+  box-shadow: 0 12px 36px color-mix(in srgb, var(--festive-detail) 30%, transparent);
+}
+
+html:has([data-festive-theme]) .djez-loading-frames {
+  color: var(--festive-detail);
+}
+
+.djez-loading-festive-symbol::before {
+  content: var(--festive-symbol) / "";
+  display: block;
+  text-align: center;
+  font-size: 2rem;
+  line-height: 1.2;
+}
+
 .djez-public-layout[data-festive-theme] [data-portfolio-footer] {
   position: relative;
 }

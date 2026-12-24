@@ -30,8 +30,8 @@ export function Preloader() {
     <AnimatePresence>
       {visible && (
         <motion.div
-          className="fixed inset-0 z-[1000] flex items-center justify-center"
-          style={{ background: "var(--bg)" }}
+          className="djez-loading-surface fixed inset-0 z-[1000] flex items-center justify-center"
+          style={{ backgroundColor: "var(--bg)" }}
           initial={{ opacity: 1 }}
           exit={{ opacity: 0, filter: "blur(12px)" }}
           transition={{ duration: 0.6, ease: "easeInOut" }}
@@ -42,6 +42,7 @@ export function Preloader() {
             animate={{ letterSpacing: "0em", opacity: 1 }}
             transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
           >
+            <span aria-hidden="true" className="djez-loading-festive-symbol" />
             DJEZSHADOW<span className="text-accent">®</span>
           </motion.span>
         </motion.div>

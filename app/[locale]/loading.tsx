@@ -24,13 +24,14 @@ async function CustomLoading() {
   }
 
   if (!settings.loadingAnimationUrl) return <NavigationBadge />;
-  return (
-    <FullscreenLoading
+  return <>
+    <div className="djez-loading-regular"><FullscreenLoading
       customUrl={settings.loadingAnimationUrl}
       position={settings.loadingAnimationPosition}
       positionMobile={settings.loadingAnimationPositionMobile}
       size={settings.loadingAnimationSize}
       sizeMobile={settings.loadingAnimationSizeMobile}
-    />
-  );
+    /></div>
+    <div className="djez-loading-festive"><NavigationBadge /></div>
+  </>;
 }

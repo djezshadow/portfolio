@@ -3,7 +3,7 @@ import { getTrackCategories } from "@/lib/portfolio-categories";
 import { portfolioTrack, portfolioMediaType, type PortfolioTrack } from "@/lib/portfolio-track";
 import { publicProjectWhere, visibleProjectMediaWhere } from "@/lib/public-projects";
 import { formatWorkDate, isWorkDate, projectMediaWorkDate } from "@/lib/work-date";
-import { activeFestiveBanner, festiveStyle } from "@/lib/festive-title";
+import { activeFestiveBanner, festiveStyle, visitorTimeZone } from "@/lib/festive-title";
 import { footerCopyright } from "@/lib/footer-socials";
 
 export const dynamic = "force-dynamic";
@@ -91,7 +91,7 @@ export async function GET(request: Request) {
     select: { festiveEnabled: true, festivePreset: true, festiveTitle: true, festiveTitleEn: true, festiveAutomatic: true,
       festiveDesign: true, festiveSchedule: true, footerCopyrightEs: true, footerCopyrightEn: true },
   }).catch(() => null);
-  const greeting = !projectId && !categorySlug && !section ? activeFestiveBanner(locale, copy) : null;
+  const greeting = !projectId && !categorySlug && !section ? activeFestiveBanner(locale, copy, new Date(), visitorTimeZone(request.headers.get("x-vercel-ip-timezone"))) : null;
   const style = festiveStyle(greeting?.preset, greeting?.design);
 
   try {

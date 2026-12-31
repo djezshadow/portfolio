@@ -14,7 +14,7 @@ import { isMaintenanceForced } from "@/lib/site-status";
 import { headers } from "next/headers";
 import { FloatingPageActions } from "@/components/floating-page-actions";
 import { whatsappHref } from "@/lib/whatsapp";
-import { activeFestiveBanner, festivePresets, festiveSiteTheme, fullFestiveTheme } from "@/lib/festive-title";
+import { activeFestiveBanner, festivePresets, festiveSiteTheme, fullFestiveTheme, visitorTimeZone } from "@/lib/festive-title";
 import { CustomCursor } from "@/components/custom-cursor";
 import { getFestivePreview } from "@/lib/festive-preview";
 import { closeFestivePreview } from "@/app/admin/configuracion/actions";
@@ -59,9 +59,10 @@ export default async function LocaleLayout({
     }).catch(() => null),
     getFestivePreview(),
   ]);
+  const timeZone = visitorTimeZone(requestHeaders.get("x-vercel-ip-timezone"));
   const holiday = preview ? fullFestiveTheme(preview.festivePreset)
-    : festiveSiteTheme(easterEggSettings?.festiveAutomatic)
-      ?? fullFestiveTheme(activeFestiveBanner(locale, easterEggSettings)?.preset);
+    : festiveSiteTheme(easterEggSettings?.festiveAutomatic, new Date(), timeZone)
+      ?? fullFestiveTheme(activeFestiveBanner(locale, easterEggSettings, new Date(), timeZone)?.preset);
   return (
     <PortfolioAccessibilityProvider>
     <script dangerouslySetInnerHTML={{ __html: compatibilityScript }} />

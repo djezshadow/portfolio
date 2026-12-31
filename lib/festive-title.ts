@@ -67,22 +67,36 @@ const holidayPresets: Record<string, keyof typeof festivePresets> = {
   "10-31": "halloween",
 };
 
-const argentinaDate = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "America/Argentina/Buenos_Aires", year: "numeric", month: "2-digit", day: "2-digit",
-});
+const defaultTimeZone = "America/Argentina/Buenos_Aires";
 
-// Año Nuevo lleva el año que empieza, según la fecha de Argentina.
+// Zona horaria del visitante (la informa Vercel según su IP). Sin dato válido, Argentina.
+export function visitorTimeZone(value: string | null | undefined) {
+  if (!value) return defaultTimeZone;
+  try {
+    new Intl.DateTimeFormat("en-CA", { timeZone: value });
+    return value;
+  } catch {
+    return defaultTimeZone;
+  }
+}
+
+function dateParts(now: Date, timeZone: string) {
+  const format = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
+  return Object.fromEntries(format.formatToParts(now).map(({ type, value }) => [type, value]));
+}
+
+// Año Nuevo lleva el año que empieza, según la fecha del visitante.
 // En diciembre (saludo manual o vista previa) ya muestra el año siguiente.
-function presetTitle(preset: keyof typeof festivePresets, locale: "es" | "en", now: Date) {
+function presetTitle(preset: keyof typeof festivePresets, locale: "es" | "en", now: Date, timeZone: string) {
   const title = festivePresets[preset][locale];
   if (preset !== "anioNuevo") return title;
-  const parts = Object.fromEntries(argentinaDate.formatToParts(now).map(({ type, value }) => [type, value]));
+  const parts = dateParts(now, timeZone);
   return `${title} ${Number(parts.year) + (parts.month === "12" ? 1 : 0)}`;
 }
 
-export function festiveSiteTheme(automatic?: boolean | null, now = new Date()) {
+export function festiveSiteTheme(automatic?: boolean | null, now = new Date(), timeZone = defaultTimeZone) {
   if (automatic !== true) return undefined;
-  const parts = Object.fromEntries(argentinaDate.formatToParts(now).map(({ type, value }) => [type, value]));
+  const parts = dateParts(now, timeZone);
   const preset = holidayPresets[`${parts.month}-${parts.day}`];
   return fullFestiveTheme(preset);
 }
@@ -91,9 +105,9 @@ export function fullFestiveTheme(preset: unknown) {
   return preset === "navidad" || preset === "anioNuevo" || preset === "halloween" ? preset : undefined;
 }
 
-export function activeFestiveBanner(locale: "es" | "en", settings?: FestiveSettings | null, now = new Date()) {
+export function activeFestiveBanner(locale: "es" | "en", settings?: FestiveSettings | null, now = new Date(), timeZone = defaultTimeZone) {
   if (!settings) return null;
-  const parts = Object.fromEntries(argentinaDate.formatToParts(now).map(({ type, value }) => [type, value]));
+  const parts = dateParts(now, timeZone);
   const monthDay = `${parts.month}-${parts.day}`;
   const scheduled = readFestiveSchedule(settings.festiveSchedule)
     .find(item => item.date === `${parts.year}-${monthDay}`);
@@ -102,15 +116,15 @@ export function activeFestiveBanner(locale: "es" | "en", settings?: FestiveSetti
     preset: "personalizado" as const, design: scheduled.design,
   };
   const holiday = settings.festiveAutomatic !== false && holidayPresets[monthDay];
-  if (holiday) return { title: presetTitle(holiday, locale, now), preset: holiday };
-  const title = festiveTitle(locale, settings, now);
+  if (holiday) return { title: presetTitle(holiday, locale, now, timeZone), preset: holiday };
+  const title = festiveTitle(locale, settings, now, timeZone);
   return title ? { title, preset: readFestivePreset(settings.festivePreset), design: readFestiveDesign(settings.festiveDesign) } : null;
 }
 
-export function festiveTitle(locale: "es" | "en", settings?: FestiveSettings | null, now = new Date()) {
+export function festiveTitle(locale: "es" | "en", settings?: FestiveSettings | null, now = new Date(), timeZone = defaultTimeZone) {
   if (!settings?.festiveEnabled) return null;
   const preset = readFestivePreset(settings.festivePreset);
-  if (preset !== "personalizado") return presetTitle(preset, locale, now);
+  if (preset !== "personalizado") return presetTitle(preset, locale, now, timeZone);
   return (locale === "en" ? settings.festiveTitleEn?.trim() : undefined)
     || settings.festiveTitle?.trim()
     || (locale === "en" ? "MERRY CHRISTMAS" : "FELIZ NAVIDAD");

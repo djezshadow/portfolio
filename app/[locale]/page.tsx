@@ -16,7 +16,8 @@ import { prisma } from "@/lib/prisma";
 import { getDictionary, type Locale } from "@/lib/i18n/dictionaries";
 import { loc, locOrNull } from "@/lib/i18n/content";
 import { getSiteSettings } from "@/lib/site-settings";
-import { activeFestiveBanner, festiveTitle } from "@/lib/festive-title";
+import { activeFestiveBanner, festiveTitle, visitorTimeZone } from "@/lib/festive-title";
+import { headers } from "next/headers";
 import { getFestivePreview } from "@/lib/festive-preview";
 import { FestiveBanner } from "@/components/festive-banner";
 import { SiteLogo } from "@/components/site-logo";
@@ -138,9 +139,10 @@ export default async function Home({ params, searchParams }: {
   const dict = getDictionary(locale);
   const admin = await isPublicAdmin();
   const [query, settings, preview] = await Promise.all([searchParams, getSiteSettings().catch(() => null), getFestivePreview()]);
+  const timeZone = visitorTimeZone((await headers()).get("x-vercel-ip-timezone"));
   const greeting = preview
-    ? { title: festiveTitle(locale, preview), preset: preview.festivePreset, design: preview.festiveDesign }
-    : activeFestiveBanner(locale, settings);
+    ? { title: festiveTitle(locale, preview, new Date(), timeZone), preset: preview.festivePreset, design: preview.festiveDesign }
+    : activeFestiveBanner(locale, settings, new Date(), timeZone);
   const festiveHeading = greeting?.title && <FestiveBanner title={greeting.title} preset={greeting.preset} design={greeting.design} />;
   const track = portfolioTrack(query.recorrido);
   if (settings?.splitPortfolioEnabled && !track) {

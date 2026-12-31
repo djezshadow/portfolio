@@ -42,7 +42,7 @@ export function FestiveSettingsForm({ settings, action, previewAction, previewSc
       <input type="checkbox" name="festiveAutomatic" defaultChecked={settings.festiveAutomatic} />
       Activar el calendario festivo anual
     </label>
-    <p className="text-xs text-[var(--ink-muted)]">24/12 Nochebuena · 25/12 Navidad · 31/12 Año Viejo · 1/1 Año Nuevo · 31/10 Halloween. Horario de Argentina.</p>
+    <p className="text-xs text-[var(--ink-muted)]">24/12 Nochebuena · 25/12 Navidad · 31/12 Año Viejo · 1/1 al 7/1 Año Nuevo (con el año) · 31/10 Halloween. Horario de Argentina.</p>
     <label className="flex items-center gap-2 text-sm">
       <input type="checkbox" name="festiveEnabled" defaultChecked={settings.festiveEnabled} />
       Mostrar el saludo manual en días sin un saludo programado

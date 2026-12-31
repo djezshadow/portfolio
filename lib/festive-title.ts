@@ -61,12 +61,24 @@ export function festiveStyle(preset: unknown, design?: FestiveDesign) {
 
 const holidayPresets: Record<string, keyof typeof festivePresets> = {
   "12-24": "nochebuena", "12-25": "navidad", "12-31": "anioViejo",
-  "01-01": "anioNuevo", "10-31": "halloween",
+  // Año Nuevo dura una semana: del 1 al 7 de enero.
+  "01-01": "anioNuevo", "01-02": "anioNuevo", "01-03": "anioNuevo", "01-04": "anioNuevo",
+  "01-05": "anioNuevo", "01-06": "anioNuevo", "01-07": "anioNuevo",
+  "10-31": "halloween",
 };
 
 const argentinaDate = new Intl.DateTimeFormat("en-CA", {
   timeZone: "America/Argentina/Buenos_Aires", year: "numeric", month: "2-digit", day: "2-digit",
 });
+
+// Año Nuevo lleva el año que empieza, según la fecha de Argentina.
+// En diciembre (saludo manual o vista previa) ya muestra el año siguiente.
+function presetTitle(preset: keyof typeof festivePresets, locale: "es" | "en", now: Date) {
+  const title = festivePresets[preset][locale];
+  if (preset !== "anioNuevo") return title;
+  const parts = Object.fromEntries(argentinaDate.formatToParts(now).map(({ type, value }) => [type, value]));
+  return `${title} ${Number(parts.year) + (parts.month === "12" ? 1 : 0)}`;
+}
 
 export function festiveSiteTheme(automatic?: boolean | null, now = new Date()) {
   if (automatic !== true) return undefined;
@@ -90,15 +102,15 @@ export function activeFestiveBanner(locale: "es" | "en", settings?: FestiveSetti
     preset: "personalizado" as const, design: scheduled.design,
   };
   const holiday = settings.festiveAutomatic !== false && holidayPresets[monthDay];
-  if (holiday) return { title: festivePresets[holiday][locale], preset: holiday };
-  const title = festiveTitle(locale, settings);
+  if (holiday) return { title: presetTitle(holiday, locale, now), preset: holiday };
+  const title = festiveTitle(locale, settings, now);
   return title ? { title, preset: readFestivePreset(settings.festivePreset), design: readFestiveDesign(settings.festiveDesign) } : null;
 }
 
-export function festiveTitle(locale: "es" | "en", settings?: FestiveSettings | null) {
+export function festiveTitle(locale: "es" | "en", settings?: FestiveSettings | null, now = new Date()) {
   if (!settings?.festiveEnabled) return null;
   const preset = readFestivePreset(settings.festivePreset);
-  if (preset !== "personalizado") return festivePresets[preset][locale];
+  if (preset !== "personalizado") return presetTitle(preset, locale, now);
   return (locale === "en" ? settings.festiveTitleEn?.trim() : undefined)
     || settings.festiveTitle?.trim()
     || (locale === "en" ? "MERRY CHRISTMAS" : "FELIZ NAVIDAD");
